@@ -1,16 +1,36 @@
 import { useMemo, useState } from 'react';
-import { ChevronDown, ChevronRight, Lock, Pencil, Plus, Search, Settings, Trash2 } from 'lucide-react';
-import type { Project } from '../../shared/types';
+import {
+  Activity,
+  Check,
+  ChevronDown,
+  ChevronRight,
+  Lock,
+  Pencil,
+  Plus,
+  Search,
+  Settings,
+  Star,
+  StickyNote,
+  Trash2,
+} from 'lucide-react';
+import type { Project, UptimeResult } from '../../shared/types';
+import { ProjectAvatar } from './ProjectAvatar';
 
 interface SidebarProps {
   projects: Project[];
   openProjectIds: Set<string>;
   activeProjectId: string | null;
   hasPin: boolean;
+  uptimeById: Record<string, UptimeResult>;
   onOpenProject: (projectId: string) => void;
   onAddClick: () => void;
   onEditClick: (project: Project) => void;
   onDeleteClick: (project: Project) => void;
+  onTogglePin: (projectId: string) => void;
+  onNotesClick: (project: Project) => void;
+  onRenameCategory: (oldName: string, newName: string) => void;
+  onReorder: (orderedIds: string[], movedId?: string, newCategory?: string) => void;
+  onCheckUptime: () => void;
   onLockClick: () => void;
   onSettingsClick: () => void;
 }
@@ -28,27 +48,42 @@ export function Sidebar({
   openProjectIds,
   activeProjectId,
   hasPin,
+  uptimeById,
   onOpenProject,
   onAddClick,
   onEditClick,
   onDeleteClick,
+  onTogglePin,
+  onNotesClick,
+  onRenameCategory,
+  onReorder,
+  onCheckUptime,
   onLockClick,
   onSettingsClick,
 }: SidebarProps) {
   const [query, setQuery] = useState('');
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+  const [editingCat, setEditingCat] = useState<string | null>(null);
+  const [editingCatValue, setEditingCatValue] = useState('');
+  const [draggedId, setDraggedId] = useState<string | null>(null);
+  const [dragOverId, setDragOverId] = useState<string | null>(null);
 
-  const grouped = useMemo(() => {
+  const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const filtered = q
+    return q
       ? projects.filter(
           (p) =>
             p.name.toLowerCase().includes(q) ||
             p.category.toLowerCase().includes(q) ||
-            p.url.toLowerCase().includes(q),
+            p.url.toLowerCase().includes(q) ||
+            p.notes.toLowerCase().includes(q),
         )
       : projects;
+  }, [projects, query]);
 
+  const pinnedProjects = useMemo(() => filtered.filter((p) => p.pinned), [filtered]);
+
+  const grouped = useMemo(() => {
     const map = new Map<string, Project[]>();
     for (const p of filtered) {
       const cat = p.category || 'Genel';
@@ -57,10 +92,167 @@ export function Sidebar({
       map.set(cat, list);
     }
     return Array.from(map.entries());
-  }, [projects, query]);
+  }, [filtered]);
+
+  const isCheckingAny = useMemo(
+    () => Object.values(uptimeById).some((u) => u.status === 'checking'),
+    [uptimeById],
+  );
 
   const toggleCategory = (cat: string) => {
     setCollapsed((prev) => ({ ...prev, [cat]: !prev[cat] }));
+  };
+
+  const commitRename = () => {
+    if (editingCat && editingCatValue.trim() && editingCatValue.trim() !== editingCat) {
+      onRenameCategory(editingCat, editingCatValue.trim());
+    }
+    setEditingCat(null);
+    setEditingCatValue('');
+  };
+
+  const handleDropOnProject = (targetProject: Project) => {
+    if (!draggedId || draggedId === targetProject.id) {
+      setDraggedId(null);
+      setDragOverId(null);
+      return;
+    }
+    const ids = projects.map((p) => p.id).filter((id) => id !== draggedId);
+    const targetIdx = ids.indexOf(targetProject.id);
+    ids.splice(targetIdx >= 0 ? targetIdx : ids.length, 0, draggedId);
+    onReorder(ids, draggedId, targetProject.category);
+    setDraggedId(null);
+    setDragOverId(null);
+  };
+
+  const handleDropOnCategory = (category: string) => {
+    if (!draggedId) return;
+    const ids = projects.map((p) => p.id);
+    onReorder(ids, draggedId, category);
+    setDraggedId(null);
+    setDragOverId(null);
+  };
+
+  const renderProjectRow = (project: Project, keyPrefix: string) => {
+    const isOpen = openProjectIds.has(project.id);
+    const isActive = project.id === activeProjectId;
+    const uptime = uptimeById[project.id];
+    const hasNotesOrLinks = Boolean(project.notes?.trim() || project.extraLinks?.length);
+
+    let uptimeTitle = 'Durum bilinmiyor';
+    if (uptime?.status === 'up') {
+      uptimeTitle = `Çevrimiçi (${uptime.statusCode ?? 'OK'} • ${uptime.latencyMs ?? 0} ms)`;
+    } else if (uptime?.status === 'down') {
+      uptimeTitle = uptime.statusCode
+        ? `Hata (HTTP ${uptime.statusCode})`
+        : 'Erişilemiyor / Zaman aşımı';
+    } else if (uptime?.status === 'checking') {
+      uptimeTitle = 'Kontrol ediliyor...';
+    }
+
+    return (
+      <div
+        key={`${keyPrefix}-${project.id}`}
+        draggable
+        onDragStart={() => setDraggedId(project.id)}
+        onDragOver={(e) => {
+          e.preventDefault();
+          if (dragOverId !== project.id) setDragOverId(project.id);
+        }}
+        onDragLeave={() => {
+          if (dragOverId === project.id) setDragOverId(null);
+        }}
+        onDrop={(e) => {
+          e.preventDefault();
+          handleDropOnProject(project);
+        }}
+        onDragEnd={() => {
+          setDraggedId(null);
+          setDragOverId(null);
+        }}
+        className={`project-item ${isActive ? 'active' : ''} ${dragOverId === project.id ? 'drag-over' : ''}`}
+        onClick={() => onOpenProject(project.id)}
+      >
+        <div className="project-icon">
+          <ProjectAvatar
+            faviconUrl={project.faviconUrl}
+            icon={project.icon}
+            color={project.color}
+          />
+          <span
+            className={`project-status-dot ${
+              uptime?.status === 'down'
+                ? 'down'
+                : uptime?.status === 'up'
+                  ? 'up'
+                  : isOpen
+                    ? 'open'
+                    : ''
+            }`}
+            title={`${isOpen ? 'Sekme açık' : 'Kapalı'} • ${uptimeTitle}`}
+          />
+        </div>
+
+        <div className="project-meta">
+          <div className="project-name-row">
+            <span className="project-name">{project.name}</span>
+            {uptime?.status === 'up' && typeof uptime.latencyMs === 'number' && (
+              <span className="latency-pill" title={uptimeTitle}>
+                {uptime.latencyMs}ms
+              </span>
+            )}
+          </div>
+          <div className="project-host">{getHostname(project.url)}</div>
+        </div>
+
+        <div className="project-actions">
+          <button
+            type="button"
+            className={`icon-btn ${project.pinned ? 'pinned' : ''}`}
+            title={project.pinned ? 'Sabitlemeyi kaldır' : 'Üste sabitle'}
+            onClick={(e) => {
+              e.stopPropagation();
+              onTogglePin(project.id);
+            }}
+          >
+            <Star size={12} fill={project.pinned ? 'currentColor' : 'none'} />
+          </button>
+          <button
+            type="button"
+            className={`icon-btn ${hasNotesOrLinks ? 'has-note' : ''}`}
+            title="Notlar ve Ek Linkler"
+            onClick={(e) => {
+              e.stopPropagation();
+              onNotesClick(project);
+            }}
+          >
+            <StickyNote size={12} />
+          </button>
+          <button
+            type="button"
+            className="icon-btn"
+            title="Düzenle"
+            onClick={(e) => {
+              e.stopPropagation();
+              onEditClick(project);
+            }}
+          >
+            <Pencil size={12} />
+          </button>
+          <button
+            type="button"
+            className="icon-btn danger"
+            title="Sil"
+            onClick={(e) => {
+              e.stopPropagation();
+              onDeleteClick(project);
+            }}
+          >
+            <Trash2 size={12} />
+          </button>
+        </div>
+      </div>
+    );
   };
 
   return (
@@ -71,10 +263,20 @@ export function Sidebar({
             <span className="brand-dot" />
             MasterAdmin
           </div>
-          <button type="button" className="btn-primary" onClick={onAddClick}>
-            <Plus size={14} />
-            Proje Ekle
-          </button>
+          <div className="brand-actions">
+            <button
+              type="button"
+              className="icon-btn"
+              title="Tüm sitelerin canlı durumunu kontrol et"
+              onClick={onCheckUptime}
+            >
+              <Activity size={14} className={isCheckingAny ? 'spin' : ''} />
+            </button>
+            <button type="button" className="btn-primary btn-sm" onClick={onAddClick}>
+              <Plus size={14} />
+              Ekle
+            </button>
+          </div>
         </div>
 
         <div className="search-box">
@@ -82,7 +284,7 @@ export function Sidebar({
           <input
             type="text"
             className="search-input"
-            placeholder="Proje veya URL ara..."
+            placeholder="Proje, grup veya not ara..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
@@ -90,6 +292,23 @@ export function Sidebar({
       </div>
 
       <div className="sidebar-list">
+        {pinnedProjects.length > 0 && (
+          <div className="category-group">
+            <div className="category-header-row">
+              <button
+                type="button"
+                className="category-header"
+                onClick={() => toggleCategory('__pinned__')}
+              >
+                {collapsed.__pinned__ ? <ChevronRight size={13} /> : <ChevronDown size={13} />}
+                <Star size={11} fill="currentColor" style={{ color: '#f59e0b' }} />
+                <span>Sabitlenenler ({pinnedProjects.length})</span>
+              </button>
+            </div>
+            {!collapsed.__pinned__ && pinnedProjects.map((p) => renderProjectRow(p, 'pin'))}
+          </div>
+        )}
+
         {grouped.length === 0 ? (
           <div style={{ padding: '16px 8px', color: 'var(--text-muted)', textAlign: 'center' }}>
             {projects.length === 0
@@ -99,69 +318,62 @@ export function Sidebar({
         ) : (
           grouped.map(([category, items]) => {
             const isCollapsed = Boolean(collapsed[category]);
+            const isRenaming = editingCat === category;
             return (
-              <div key={category} className="category-group">
-                <button
-                  type="button"
-                  className="category-header"
-                  onClick={() => toggleCategory(category)}
-                >
-                  {isCollapsed ? <ChevronRight size={13} /> : <ChevronDown size={13} />}
-                  <span>
-                    {category} ({items.length})
-                  </span>
-                </button>
-
-                {!isCollapsed &&
-                  items.map((project) => {
-                    const isOpen = openProjectIds.has(project.id);
-                    const isActive = project.id === activeProjectId;
-                    return (
-                      <div
-                        key={project.id}
-                        className={`project-item ${isActive ? 'active' : ''}`}
-                        onClick={() => onOpenProject(project.id)}
+              <div
+                key={category}
+                className="category-group"
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  handleDropOnCategory(category);
+                }}
+              >
+                <div className="category-header-row">
+                  {isRenaming ? (
+                    <div className="category-rename-box">
+                      <input
+                        className="category-rename-input"
+                        value={editingCatValue}
+                        onChange={(e) => setEditingCatValue(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') commitRename();
+                          if (e.key === 'Escape') setEditingCat(null);
+                        }}
+                        autoFocus
+                      />
+                      <button type="button" className="icon-btn" onClick={commitRename} title="Kaydet">
+                        <Check size={12} />
+                      </button>
+                    </div>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        className="category-header"
+                        onClick={() => toggleCategory(category)}
                       >
-                        <div className="project-icon" style={{ background: project.color }}>
-                          <span>{project.icon}</span>
-                          <span
-                            className={`project-status-dot ${isOpen ? 'open' : ''}`}
-                            title={isOpen ? 'Sekme açık' : 'Kapalı'}
-                          />
-                        </div>
+                        {isCollapsed ? <ChevronRight size={13} /> : <ChevronDown size={13} />}
+                        <span>
+                          {category} ({items.length})
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        className="icon-btn category-edit-btn"
+                        title="Grubu yeniden adlandır"
+                        onClick={() => {
+                          setEditingCat(category);
+                          setEditingCatValue(category);
+                        }}
+                      >
+                        <Pencil size={11} />
+                      </button>
+                    </>
+                  )}
+                </div>
 
-                        <div className="project-meta">
-                          <div className="project-name">{project.name}</div>
-                          <div className="project-host">{getHostname(project.url)}</div>
-                        </div>
-
-                        <div className="project-actions">
-                          <button
-                            type="button"
-                            className="icon-btn"
-                            title="Düzenle"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              onEditClick(project);
-                            }}
-                          >
-                            <Pencil size={13} />
-                          </button>
-                          <button
-                            type="button"
-                            className="icon-btn danger"
-                            title="Sil"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              onDeleteClick(project);
-                            }}
-                          >
-                            <Trash2 size={13} />
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
+                {!isCollapsed && items.map((p) => renderProjectRow(p, 'cat'))}
               </div>
             );
           })

@@ -11,6 +11,11 @@ function makeProject(id: string, url = `https://${id}.example.com/admin`): Proje
     color: '#3b82f6',
     icon: 'P',
     createdAt: '2026-12-19T00:00:00.000Z',
+    pinned: false,
+    order: 0,
+    faviconUrl: null,
+    notes: '',
+    extraLinks: [],
   };
 }
 
@@ -139,5 +144,47 @@ describe('ViewManager', () => {
 
     manager.navigate('p1', 'home');
     expect(views.get('persist:project-p1')?.loadURL).toHaveBeenLastCalledWith('https://p1.example.com/admin');
+  });
+
+  it('suspends a tab to free memory and wakes it cleanly on activation', () => {
+    const { host, views } = createFakeHost();
+    const manager = new ViewManager(host, () => {});
+    const p1 = makeProject('p1');
+    const p2 = makeProject('p2');
+
+    manager.openTab(p1);
+    manager.openTab(p2);
+    const oldView = views.get('persist:project-p1');
+
+    manager.suspendTab('p1');
+    expect(oldView?.destroyed).toBe(true);
+    expect(manager.getSnapshot().tabs.find((t) => t.projectId === 'p1')?.suspended).toBe(true);
+
+    manager.activateTab('p1');
+    expect(manager.getSnapshot().tabs.find((t) => t.projectId === 'p1')?.suspended).toBe(false);
+    expect(views.get('persist:project-p1')).not.toBe(oldView);
+    expect(views.get('persist:project-p1')?.visible).toBe(true);
+  });
+
+  it('splits viewport 50/50 when splitProjectId is set', () => {
+    const { host, views } = createFakeHost();
+    const manager = new ViewManager(host, () => {});
+    manager.setBounds({ x: 200, y: 80, width: 1004, height: 600 });
+
+    const p1 = makeProject('p1');
+    const p2 = makeProject('p2');
+    manager.openTab(p1);
+    manager.openTab(p2);
+
+    manager.setSplitTab('p1');
+    expect(manager.getSnapshot().splitProjectId).toBe('p1');
+    expect(views.get('persist:project-p2')?.visible).toBe(true);
+    expect(views.get('persist:project-p1')?.visible).toBe(true);
+    expect(views.get('persist:project-p2')?.bounds).toEqual({ x: 200, y: 80, width: 500, height: 600 });
+    expect(views.get('persist:project-p1')?.bounds).toEqual({ x: 704, y: 80, width: 500, height: 600 });
+
+    manager.setSplitTab(null);
+    expect(views.get('persist:project-p2')?.bounds).toEqual({ x: 200, y: 80, width: 1004, height: 600 });
+    expect(views.get('persist:project-p1')?.visible).toBe(false);
   });
 });

@@ -1,13 +1,43 @@
-import { ArrowLeft, ArrowRight, ExternalLink, Home, RotateCw, Square } from 'lucide-react';
-import type { NavAction, TabState } from '../../shared/types';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Columns2,
+  ExternalLink,
+  Home,
+  RotateCw,
+  Square,
+  StickyNote,
+  X,
+} from 'lucide-react';
+import type { NavAction, Project, TabState } from '../../shared/types';
 
 interface ToolbarProps {
   tab: TabState;
-  onNavigate: (action: NavAction) => void;
+  project?: Project;
+  allTabs: TabState[];
+  splitTab: TabState | null;
+  projectsById: Map<string, Project>;
+  onNavigate: (projectId: string, action: NavAction) => void;
   onOpenExternal: (url: string) => void;
+  onOpenNotes: (project: Project) => void;
+  onSetSplit: (projectId: string | null) => void;
 }
 
-export function Toolbar({ tab, onNavigate, onOpenExternal }: ToolbarProps) {
+export function Toolbar({
+  tab,
+  project,
+  allTabs,
+  splitTab,
+  projectsById,
+  onNavigate,
+  onOpenExternal,
+  onOpenNotes,
+  onSetSplit,
+}: ToolbarProps) {
+  const splitCandidates = allTabs.filter((t) => t.projectId !== tab.projectId);
+  const splitProject = splitTab ? projectsById.get(splitTab.projectId) : undefined;
+  const hasNotesOrLinks = Boolean(project?.notes?.trim() || project?.extraLinks?.length);
+
   return (
     <div className="toolbar">
       <button
@@ -15,7 +45,7 @@ export function Toolbar({ tab, onNavigate, onOpenExternal }: ToolbarProps) {
         className="icon-btn"
         disabled={!tab.canGoBack}
         title="Geri"
-        onClick={() => onNavigate('back')}
+        onClick={() => onNavigate(tab.projectId, 'back')}
       >
         <ArrowLeft size={15} />
       </button>
@@ -25,7 +55,7 @@ export function Toolbar({ tab, onNavigate, onOpenExternal }: ToolbarProps) {
         className="icon-btn"
         disabled={!tab.canGoForward}
         title="İleri"
-        onClick={() => onNavigate('forward')}
+        onClick={() => onNavigate(tab.projectId, 'forward')}
       >
         <ArrowRight size={15} />
       </button>
@@ -35,7 +65,7 @@ export function Toolbar({ tab, onNavigate, onOpenExternal }: ToolbarProps) {
           type="button"
           className="icon-btn"
           title="Durdur"
-          onClick={() => onNavigate('stop')}
+          onClick={() => onNavigate(tab.projectId, 'stop')}
         >
           <Square size={13} />
         </button>
@@ -43,8 +73,8 @@ export function Toolbar({ tab, onNavigate, onOpenExternal }: ToolbarProps) {
         <button
           type="button"
           className="icon-btn"
-          title="Yenile"
-          onClick={() => onNavigate('reload')}
+          title="Yenile (Ctrl+R)"
+          onClick={() => onNavigate(tab.projectId, 'reload')}
         >
           <RotateCw size={14} />
         </button>
@@ -54,7 +84,7 @@ export function Toolbar({ tab, onNavigate, onOpenExternal }: ToolbarProps) {
         type="button"
         className="icon-btn"
         title="Kayıtlı Admin URL'sine dön"
-        onClick={() => onNavigate('home')}
+        onClick={() => onNavigate(tab.projectId, 'home')}
       >
         <Home size={15} />
       </button>
@@ -62,6 +92,64 @@ export function Toolbar({ tab, onNavigate, onOpenExternal }: ToolbarProps) {
       <div className="url-bar" title={tab.url}>
         {tab.url}
       </div>
+
+      {project && (
+        <button
+          type="button"
+          className={`toolbar-chip ${hasNotesOrLinks ? 'accent' : ''}`}
+          title="Proje Notları ve Ek Linkler"
+          onClick={() => onOpenNotes(project)}
+        >
+          <StickyNote size={13} />
+          <span>Notlar{project.extraLinks.length > 0 ? ` (${project.extraLinks.length})` : ''}</span>
+        </button>
+      )}
+
+      {splitTab ? (
+        <div className="split-control">
+          <Columns2 size={13} />
+          <span className="split-control-name">{splitProject?.name ?? splitTab.title}</span>
+          <button
+            type="button"
+            className="icon-btn"
+            title="Sağ ekranı yenile"
+            onClick={() => onNavigate(splitTab.projectId, 'reload')}
+          >
+            <RotateCw size={12} />
+          </button>
+          <button
+            type="button"
+            className="icon-btn"
+            title="Bölünmüş ekranı kapat"
+            onClick={() => onSetSplit(null)}
+          >
+            <X size={13} />
+          </button>
+        </div>
+      ) : (
+        splitCandidates.length > 0 && (
+          <div className="split-picker" title="İkinci bir açık sekmeyi sağda yan yana aç">
+            <Columns2 size={13} />
+            <select
+              className="split-select"
+              value=""
+              onChange={(e) => {
+                if (e.target.value) onSetSplit(e.target.value);
+              }}
+            >
+              <option value="">Yan Yana Aç...</option>
+              {splitCandidates.map((cand) => {
+                const p = projectsById.get(cand.projectId);
+                return (
+                  <option key={cand.projectId} value={cand.projectId}>
+                    {p?.name ?? cand.title}
+                  </option>
+                );
+              })}
+            </select>
+          </div>
+        )
+      )}
 
       <button
         type="button"

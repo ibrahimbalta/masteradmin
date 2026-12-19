@@ -1,17 +1,19 @@
 import { app, BrowserWindow } from 'electron';
 import { join } from 'node:path';
-import type { LockState, UpdateStatus } from '../shared/types';
-import { ElectronViewHost } from './electronViewHost';
+import type { LockState, ShortcutAction, UpdateStatus } from '../shared/types';
+import { ElectronViewHost, matchShortcut } from './electronViewHost';
 import { registerIpcHandlers, type LockController } from './ipc';
 import { SettingsStore } from './settingsStore';
 import { ProjectStore } from './store';
 import { resolveIconPath, TrayController } from './tray';
 import { UpdaterController } from './updater';
+import { UptimeMonitor } from './uptimeMonitor';
 import { ViewManager } from './viewManager';
 
 let mainWindow: BrowserWindow | null = null;
 let viewManager: ViewManager | null = null;
 let trayController: TrayController | null = null;
+let uptimeMonitor: UptimeMonitor | null = null;
 let isQuitting = false;
 
 const gotLock = app.requestSingleInstanceLock();
@@ -35,8 +37,8 @@ function createMainWindow(): void {
   mainWindow = new BrowserWindow({
     width: 1380,
     height: 860,
-    minWidth: 900,
-    minHeight: 600,
+    minWidth: 960,
+    minHeight: 620,
     title: 'MasterAdmin',
     icon: resolveIconPath(),
     backgroundColor: '#0b1120',
@@ -88,17 +90,34 @@ function createMainWindow(): void {
     },
   };
 
-  const host = new ElectronViewHost(mainWindow, () => {
-    if (settingsStore.hasPin()) {
-      lockController.lock();
-    }
-  });
-
-  viewManager = new ViewManager(host, (snapshot) => {
+  const dispatchAppShortcut = (action: ShortcutAction) => {
+    if (locked) return;
     if (mainWindow && !mainWindow.isDestroyed()) {
-      mainWindow.webContents.send('tabs:updated', snapshot);
+      mainWindow.webContents.send('shortcuts:action', action);
     }
-  });
+  };
+
+  const host = new ElectronViewHost(
+    mainWindow,
+    () => {
+      if (settingsStore.hasPin()) {
+        lockController.lock();
+      }
+    },
+    dispatchAppShortcut,
+  );
+
+  viewManager = new ViewManager(
+    host,
+    (snapshot) => {
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send('tabs:updated', snapshot);
+      }
+    },
+    (projectId, faviconUrl) => {
+      store.setFavicon(projectId, faviconUrl);
+    },
+  );
   viewManager.setLocked(locked);
 
   const updater = new UpdaterController((status: UpdateStatus) => {
@@ -107,15 +126,36 @@ function createMainWindow(): void {
     }
   });
 
-  registerIpcHandlers(store, viewManager, settingsStore, lockController, updater);
+  uptimeMonitor = new UptimeMonitor(
+    () => store.list(),
+    (results) => {
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send('uptime:updated', results);
+      }
+    },
+  );
 
-  // Ctrl+L inside shell UI
+  registerIpcHandlers(
+    mainWindow,
+    store,
+    viewManager,
+    settingsStore,
+    lockController,
+    updater,
+    uptimeMonitor,
+  );
+
   mainWindow.webContents.on('before-input-event', (event, input) => {
-    if (input.type === 'keyDown' && (input.control || input.meta) && !input.alt && input.key.toLowerCase() === 'l') {
+    const matched = matchShortcut(input);
+    if (!matched) return;
+    if (matched.lock) {
       if (settingsStore.hasPin()) {
         event.preventDefault();
         lockController.lock();
       }
+    } else if (matched.action) {
+      event.preventDefault();
+      dispatchAppShortcut(matched.action);
     }
   });
 
@@ -143,6 +183,8 @@ function createMainWindow(): void {
   });
 
   mainWindow.on('closed', () => {
+    uptimeMonitor?.stop();
+    uptimeMonitor = null;
     viewManager?.destroyAll();
     viewManager = null;
     trayController?.destroy();
@@ -157,7 +199,11 @@ function createMainWindow(): void {
     void mainWindow.loadFile(join(__dirname, '../../dist/index.html'));
   }
 
-  // Silent update check 5s after startup
+  // Start uptime checks & silent update check after startup
+  setTimeout(() => {
+    uptimeMonitor?.start();
+  }, 1500);
+
   setTimeout(() => {
     void updater.check(true);
   }, 5000);

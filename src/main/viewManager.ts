@@ -19,6 +19,7 @@ export interface ManagedView {
       | 'did-navigate'
       | 'did-navigate-in-page'
       | 'page-title-updated'
+      | 'page-favicon-updated'
       | 'did-fail-load',
     listener: (...args: unknown[]) => void,
   ): void;
@@ -33,7 +34,7 @@ export interface ViewHost {
 
 interface TabEntry {
   project: Project;
-  view: ManagedView;
+  view: ManagedView | null;
   state: TabState;
 }
 
@@ -50,6 +51,7 @@ export class ViewManager {
   private readonly entries = new Map<string, TabEntry>();
   private readonly order: string[] = [];
   private activeProjectId: string | null = null;
+  private splitProjectId: string | null = null;
   private bounds: ViewBounds = { x: 240, y: 84, width: 800, height: 600 };
   private overlayHidden = false;
   private locked = false;
@@ -57,11 +59,13 @@ export class ViewManager {
   constructor(
     private readonly host: ViewHost,
     private readonly onChange: (snapshot: TabsSnapshot) => void,
+    private readonly onFavicon?: (projectId: string, faviconUrl: string) => void,
   ) {}
 
   getSnapshot(): TabsSnapshot {
     return {
       activeProjectId: this.activeProjectId,
+      splitProjectId: this.splitProjectId,
       tabs: this.order
         .map((id) => this.entries.get(id)?.state)
         .filter((s): s is TabState => Boolean(s))
@@ -76,13 +80,9 @@ export class ViewManager {
       return this.activateTab(project.id);
     }
 
-    const partition = `persist:project-${project.id}`;
-    const view = this.host.createView(partition);
-    this.host.attachView(view);
-
     const entry: TabEntry = {
       project,
-      view,
+      view: null,
       state: {
         projectId: project.id,
         url: project.url,
@@ -91,25 +91,88 @@ export class ViewManager {
         canGoBack: false,
         canGoForward: false,
         loadError: null,
+        suspended: false,
+        faviconUrl: project.faviconUrl ?? null,
       },
     };
 
-    this.bindViewEvents(entry);
     this.entries.set(project.id, entry);
     this.order.push(project.id);
     this.activeProjectId = project.id;
 
+    this.mountView(entry, project.url);
     this.syncVisibilityAndBounds();
-    view.loadURL(project.url);
     this.emit();
     return this.getSnapshot();
   }
 
   activateTab(projectId: string): TabsSnapshot {
-    if (!this.entries.has(projectId)) {
+    const entry = this.entries.get(projectId);
+    if (!entry) {
       return this.getSnapshot();
     }
+    if (this.splitProjectId === projectId) {
+      this.splitProjectId = null;
+    }
     this.activeProjectId = projectId;
+    if (entry.state.suspended || !entry.view) {
+      this.mountView(entry, entry.state.url || entry.project.url);
+    }
+    this.syncVisibilityAndBounds();
+    this.emit();
+    return this.getSnapshot();
+  }
+
+  suspendTab(projectId: string): TabsSnapshot {
+    const entry = this.entries.get(projectId);
+    if (!entry || entry.state.suspended) {
+      return this.getSnapshot();
+    }
+
+    if (entry.view) {
+      this.host.detachView(entry.view);
+      entry.view.destroy();
+      entry.view = null;
+    }
+
+    entry.state.suspended = true;
+    entry.state.isLoading = false;
+    entry.state.loadError = null;
+
+    if (this.splitProjectId === projectId) {
+      this.splitProjectId = null;
+    }
+
+    if (this.activeProjectId === projectId) {
+      const other = this.order.find((id) => id !== projectId && !this.entries.get(id)?.state.suspended);
+      if (other) {
+        this.activeProjectId = other;
+      }
+    }
+
+    this.syncVisibilityAndBounds();
+    this.emit();
+    return this.getSnapshot();
+  }
+
+  setSplitTab(projectId: string | null): TabsSnapshot {
+    if (!projectId) {
+      this.splitProjectId = null;
+      this.syncVisibilityAndBounds();
+      this.emit();
+      return this.getSnapshot();
+    }
+
+    const entry = this.entries.get(projectId);
+    if (!entry || projectId === this.activeProjectId) {
+      return this.getSnapshot();
+    }
+
+    if (entry.state.suspended || !entry.view) {
+      this.mountView(entry, entry.state.url || entry.project.url);
+    }
+
+    this.splitProjectId = projectId;
     this.syncVisibilityAndBounds();
     this.emit();
     return this.getSnapshot();
@@ -124,12 +187,28 @@ export class ViewManager {
     const idx = this.order.indexOf(projectId);
     this.order.splice(idx, 1);
     this.entries.delete(projectId);
-    this.host.detachView(entry.view);
-    entry.view.destroy();
+    if (entry.view) {
+      this.host.detachView(entry.view);
+      entry.view.destroy();
+      entry.view = null;
+    }
+
+    if (this.splitProjectId === projectId) {
+      this.splitProjectId = null;
+    }
 
     if (this.activeProjectId === projectId) {
       const nextId = this.order[idx] ?? this.order[idx - 1] ?? null;
       this.activeProjectId = nextId;
+      if (this.splitProjectId === nextId) {
+        this.splitProjectId = null;
+      }
+      if (nextId) {
+        const nextEntry = this.entries.get(nextId);
+        if (nextEntry && (nextEntry.state.suspended || !nextEntry.view)) {
+          this.mountView(nextEntry, nextEntry.state.url || nextEntry.project.url);
+        }
+      }
     }
 
     this.syncVisibilityAndBounds();
@@ -141,6 +220,9 @@ export class ViewManager {
     const entry = this.entries.get(project.id);
     if (entry) {
       entry.project = project;
+      if (project.faviconUrl) {
+        entry.state.faviconUrl = project.faviconUrl;
+      }
       this.emit();
     }
   }
@@ -148,6 +230,13 @@ export class ViewManager {
   navigate(projectId: string, action: NavAction): void {
     const entry = this.entries.get(projectId);
     if (!entry) return;
+
+    if (entry.state.suspended || !entry.view) {
+      this.mountView(entry, action === 'home' ? entry.project.url : entry.state.url || entry.project.url);
+      this.syncVisibilityAndBounds();
+      this.emit();
+      return;
+    }
 
     switch (action) {
       case 'back':
@@ -193,32 +282,57 @@ export class ViewManager {
     }
   }
 
-  private bindViewEvents(entry: TabEntry): void {
+  private mountView(entry: TabEntry, urlToLoad: string): void {
+    const partition = `persist:project-${entry.project.id}`;
+    const view = this.host.createView(partition);
+    this.host.attachView(view);
+    entry.view = view;
+    entry.state.suspended = false;
+    entry.state.isLoading = true;
+    entry.state.loadError = null;
+    this.bindViewEvents(entry, view);
+    view.loadURL(urlToLoad);
+  }
+
+  private bindViewEvents(entry: TabEntry, view: ManagedView): void {
     const syncNav = () => {
-      entry.state.url = entry.view.getURL() || entry.state.url;
-      entry.state.canGoBack = entry.view.canGoBack();
-      entry.state.canGoForward = entry.view.canGoForward();
-      const title = entry.view.getTitle();
+      if (entry.view !== view) return;
+      entry.state.url = view.getURL() || entry.state.url;
+      entry.state.canGoBack = view.canGoBack();
+      entry.state.canGoForward = view.canGoForward();
+      const title = view.getTitle();
       if (title) entry.state.title = title;
       this.emit();
     };
 
-    entry.view.on('did-start-loading', () => {
+    view.on('did-start-loading', () => {
+      if (entry.view !== view) return;
       entry.state.isLoading = true;
       entry.state.loadError = null;
       this.emit();
     });
 
-    entry.view.on('did-stop-loading', () => {
+    view.on('did-stop-loading', () => {
+      if (entry.view !== view) return;
       entry.state.isLoading = false;
       syncNav();
     });
 
-    entry.view.on('did-navigate', syncNav);
-    entry.view.on('did-navigate-in-page', syncNav);
-    entry.view.on('page-title-updated', syncNav);
+    view.on('did-navigate', syncNav);
+    view.on('did-navigate-in-page', syncNav);
+    view.on('page-title-updated', syncNav);
 
-    entry.view.on('did-fail-load', (_event, errorCode, errorDescription, _validatedURL, isMainFrame) => {
+    view.on('page-favicon-updated', (_event, favicons) => {
+      if (entry.view !== view) return;
+      if (Array.isArray(favicons) && typeof favicons[0] === 'string' && favicons[0]) {
+        entry.state.faviconUrl = favicons[0];
+        this.onFavicon?.(entry.project.id, favicons[0]);
+        this.emit();
+      }
+    });
+
+    view.on('did-fail-load', (_event, errorCode, errorDescription, _validatedURL, isMainFrame) => {
+      if (entry.view !== view) return;
       if (errorCode === -3 || isMainFrame === false) {
         return;
       }
@@ -230,17 +344,40 @@ export class ViewManager {
   }
 
   private syncVisibilityAndBounds(): void {
+    const canShow = !this.locked && !this.overlayHidden && this.bounds.width > 0 && this.bounds.height > 0;
+    const splitEntry =
+      this.splitProjectId && this.splitProjectId !== this.activeProjectId
+        ? this.entries.get(this.splitProjectId)
+        : undefined;
+    const isSplit = Boolean(canShow && splitEntry && splitEntry.view && !splitEntry.state.suspended);
+
+    const gap = 4;
+    const leftWidth = isSplit ? Math.floor((this.bounds.width - gap) / 2) : this.bounds.width;
+    const rightX = this.bounds.x + leftWidth + gap;
+    const rightWidth = this.bounds.width - leftWidth - gap;
+
     for (const [id, entry] of this.entries) {
-      const shouldShow =
-        !this.locked &&
-        !this.overlayHidden &&
-        id === this.activeProjectId &&
-        this.bounds.width > 0 &&
-        this.bounds.height > 0;
-      if (shouldShow) {
-        entry.view.setBounds(this.bounds);
+      if (!entry.view) continue;
+
+      if (canShow && id === this.activeProjectId && !entry.state.suspended) {
+        entry.view.setBounds({
+          x: this.bounds.x,
+          y: this.bounds.y,
+          width: leftWidth,
+          height: this.bounds.height,
+        });
+        entry.view.setVisible(true);
+      } else if (isSplit && id === this.splitProjectId) {
+        entry.view.setBounds({
+          x: rightX,
+          y: this.bounds.y,
+          width: rightWidth,
+          height: this.bounds.height,
+        });
+        entry.view.setVisible(true);
+      } else {
+        entry.view.setVisible(false);
       }
-      entry.view.setVisible(shouldShow);
     }
   }
 

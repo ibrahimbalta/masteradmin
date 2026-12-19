@@ -13,6 +13,8 @@ const PALETTE = [
   '#6366f1',
 ];
 
+const PRESET_CATEGORIES = ['Müşteri Projeleri', 'Kendi Projelerim', 'Test / Staging', 'Genel'];
+
 interface ProjectModalProps {
   initial?: Project | null;
   categories: string[];
@@ -23,11 +25,13 @@ interface ProjectModalProps {
 export function ProjectModal({ initial, categories, onClose, onSubmit }: ProjectModalProps) {
   const [name, setName] = useState(initial?.name ?? '');
   const [url, setUrl] = useState(initial?.url ?? '');
-  const [category, setCategory] = useState(initial?.category ?? 'Genel');
+  const [category, setCategory] = useState(initial?.category ?? 'Müşteri Projeleri');
   const [icon, setIcon] = useState(initial?.icon ?? '');
   const [color, setColor] = useState(initial?.color ?? PALETTE[0]);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+
+  const allCategories = Array.from(new Set([...PRESET_CATEGORIES, ...categories]));
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -83,49 +87,61 @@ export function ProjectModal({ initial, categories, onClose, onSubmit }: Project
           />
         </div>
 
-        <div className="form-row">
-          <div className="form-field">
-            <label htmlFor="project-category">Kategori</label>
-            <input
-              id="project-category"
-              className="form-input"
-              list="category-options"
-              placeholder="Genel / Müşteriler"
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-            />
-            <datalist id="category-options">
-              {categories.map((cat) => (
-                <option key={cat} value={cat} />
-              ))}
-            </datalist>
+        <div className="form-field">
+          <label htmlFor="project-category">Grup / Kategori</label>
+          <input
+            id="project-category"
+            className="form-input"
+            list="category-options"
+            placeholder="ör. Müşteri Projeleri, Kendi Projelerim..."
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+          />
+          <datalist id="category-options">
+            {allCategories.map((cat) => (
+              <option key={cat} value={cat} />
+            ))}
+          </datalist>
+          <div className="category-pills">
+            {PRESET_CATEGORIES.map((preset) => (
+              <button
+                key={preset}
+                type="button"
+                className={`category-pill ${category === preset ? 'active' : ''}`}
+                onClick={() => setCategory(preset)}
+              >
+                {preset}
+              </button>
+            ))}
           </div>
+        </div>
 
+        <div className="form-row">
           <div className="form-field">
             <label htmlFor="project-icon">İkon (Emoji / Harf)</label>
             <input
               id="project-icon"
               className="form-input"
               maxLength={4}
-              placeholder="Boşsa baş harf"
+              placeholder="Boşsa site logosu/harf"
               value={icon}
               onChange={(e) => setIcon(e.target.value)}
             />
           </div>
-        </div>
 
-        <div className="form-field">
-          <label>Renk</label>
-          <div className="color-palette">
-            {PALETTE.map((swatch) => (
-              <button
-                key={swatch}
-                type="button"
-                className={`color-swatch ${color === swatch ? 'selected' : ''}`}
-                style={{ background: swatch }}
-                onClick={() => setColor(swatch)}
-              />
-            ))}
+          <div className="form-field">
+            <label>Renk</label>
+            <div className="color-palette">
+              {PALETTE.map((swatch) => (
+                <button
+                  key={swatch}
+                  type="button"
+                  className={`color-swatch ${color === swatch ? 'selected' : ''}`}
+                  style={{ background: swatch }}
+                  onClick={() => setColor(swatch)}
+                />
+              ))}
+            </div>
           </div>
         </div>
 

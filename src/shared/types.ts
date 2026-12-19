@@ -1,3 +1,9 @@
+export interface ProjectExtraLink {
+  id: string;
+  label: string;
+  url: string;
+}
+
 export interface Project {
   id: string;
   name: string;
@@ -6,6 +12,11 @@ export interface Project {
   color: string;
   icon: string;
   createdAt: string;
+  pinned: boolean;
+  order: number;
+  faviconUrl: string | null;
+  notes: string;
+  extraLinks: ProjectExtraLink[];
 }
 
 export interface ProjectInput {
@@ -14,6 +25,9 @@ export interface ProjectInput {
   category?: string;
   color?: string;
   icon?: string;
+  pinned?: boolean;
+  notes?: string;
+  extraLinks?: ProjectExtraLink[];
 }
 
 export interface TabState {
@@ -24,11 +38,14 @@ export interface TabState {
   canGoBack: boolean;
   canGoForward: boolean;
   loadError: string | null;
+  suspended: boolean;
+  faviconUrl: string | null;
 }
 
 export interface TabsSnapshot {
   tabs: TabState[];
   activeProjectId: string | null;
+  splitProjectId: string | null;
 }
 
 export interface ViewBounds {
@@ -71,18 +88,45 @@ export interface UpdateStatus {
   message?: string;
 }
 
+export interface UptimeResult {
+  projectId: string;
+  status: 'up' | 'down' | 'checking' | 'unknown';
+  statusCode?: number;
+  latencyMs?: number;
+  checkedAt?: string;
+}
+
+export type ShortcutAction =
+  | { type: 'command-palette' }
+  | { type: 'close-tab' }
+  | { type: 'reload-tab' }
+  | { type: 'select-tab-index'; index: number };
+
+export interface ImportSummary {
+  added: number;
+  skipped: number;
+  projects: Project[];
+}
+
 export interface MasterAdminApi {
   projects: {
     list: () => Promise<Project[]>;
     create: (input: ProjectInput) => Promise<Project>;
     update: (id: string, input: ProjectInput) => Promise<Project>;
     remove: (id: string) => Promise<void>;
+    togglePin: (id: string) => Promise<Project>;
+    renameCategory: (oldName: string, newName: string) => Promise<Project[]>;
+    reorder: (orderedIds: string[], movedId?: string, newCategory?: string) => Promise<Project[]>;
+    exportToFile: () => Promise<{ canceled: boolean; filePath?: string }>;
+    importFromFile: () => Promise<{ canceled: boolean; summary?: ImportSummary }>;
   };
   tabs: {
     getState: () => Promise<TabsSnapshot>;
     open: (projectId: string) => Promise<TabsSnapshot>;
     activate: (projectId: string) => Promise<TabsSnapshot>;
     close: (projectId: string) => Promise<TabsSnapshot>;
+    suspend: (projectId: string) => Promise<TabsSnapshot>;
+    setSplit: (projectId: string | null) => Promise<TabsSnapshot>;
     navigate: (projectId: string, action: NavAction) => Promise<void>;
     onUpdated: (listener: (snapshot: TabsSnapshot) => void) => () => void;
   };
@@ -111,6 +155,14 @@ export interface MasterAdminApi {
     download: () => Promise<void>;
     install: () => Promise<void>;
     onStatus: (listener: (status: UpdateStatus) => void) => () => void;
+  };
+  uptime: {
+    getAll: () => Promise<Record<string, UptimeResult>>;
+    checkAll: () => Promise<Record<string, UptimeResult>>;
+    onUpdated: (listener: (results: Record<string, UptimeResult>) => void) => () => void;
+  };
+  shortcuts: {
+    onAction: (listener: (action: ShortcutAction) => void) => () => void;
   };
 }
 

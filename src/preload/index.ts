@@ -5,8 +5,10 @@ import type {
   NavAction,
   ProjectInput,
   SettingsPatch,
+  ShortcutAction,
   TabsSnapshot,
   UpdateStatus,
+  UptimeResult,
   ViewBounds,
 } from '../shared/types';
 
@@ -16,12 +18,21 @@ const api: MasterAdminApi = {
     create: (input: ProjectInput) => ipcRenderer.invoke('projects:create', input),
     update: (id: string, input: ProjectInput) => ipcRenderer.invoke('projects:update', id, input),
     remove: (id: string) => ipcRenderer.invoke('projects:remove', id),
+    togglePin: (id: string) => ipcRenderer.invoke('projects:togglePin', id),
+    renameCategory: (oldName: string, newName: string) =>
+      ipcRenderer.invoke('projects:renameCategory', oldName, newName),
+    reorder: (orderedIds: string[], movedId?: string, newCategory?: string) =>
+      ipcRenderer.invoke('projects:reorder', orderedIds, movedId, newCategory),
+    exportToFile: () => ipcRenderer.invoke('projects:exportToFile'),
+    importFromFile: () => ipcRenderer.invoke('projects:importFromFile'),
   },
   tabs: {
     getState: () => ipcRenderer.invoke('tabs:getState'),
     open: (projectId: string) => ipcRenderer.invoke('tabs:open', projectId),
     activate: (projectId: string) => ipcRenderer.invoke('tabs:activate', projectId),
     close: (projectId: string) => ipcRenderer.invoke('tabs:close', projectId),
+    suspend: (projectId: string) => ipcRenderer.invoke('tabs:suspend', projectId),
+    setSplit: (projectId: string | null) => ipcRenderer.invoke('tabs:setSplit', projectId),
     navigate: (projectId: string, action: NavAction) =>
       ipcRenderer.invoke('tabs:navigate', projectId, action),
     onUpdated: (listener: (snapshot: TabsSnapshot) => void) => {
@@ -74,6 +85,30 @@ const api: MasterAdminApi = {
       ipcRenderer.on('updater:status', handler);
       return () => {
         ipcRenderer.removeListener('updater:status', handler);
+      };
+    },
+  },
+  uptime: {
+    getAll: () => ipcRenderer.invoke('uptime:getAll'),
+    checkAll: () => ipcRenderer.invoke('uptime:checkAll'),
+    onUpdated: (listener: (results: Record<string, UptimeResult>) => void) => {
+      const handler = (_event: Electron.IpcRendererEvent, results: Record<string, UptimeResult>) => {
+        listener(results);
+      };
+      ipcRenderer.on('uptime:updated', handler);
+      return () => {
+        ipcRenderer.removeListener('uptime:updated', handler);
+      };
+    },
+  },
+  shortcuts: {
+    onAction: (listener: (action: ShortcutAction) => void) => {
+      const handler = (_event: Electron.IpcRendererEvent, action: ShortcutAction) => {
+        listener(action);
+      };
+      ipcRenderer.on('shortcuts:action', handler);
+      return () => {
+        ipcRenderer.removeListener('shortcuts:action', handler);
       };
     },
   },

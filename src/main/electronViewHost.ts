@@ -1,5 +1,5 @@
 import { BrowserWindow, session, WebContentsView } from 'electron';
-import type { ViewBounds } from '../shared/types';
+import type { ShortcutAction, ViewBounds } from '../shared/types';
 import type { ManagedView, ViewHost } from './viewManager';
 
 function isSafeHttpUrl(raw: string): boolean {
@@ -9,6 +9,21 @@ function isSafeHttpUrl(raw: string): boolean {
   } catch {
     return false;
   }
+}
+
+export function matchShortcut(input: Electron.Input): { lock?: boolean; action?: ShortcutAction } | null {
+  if (input.type !== 'keyDown' || !(input.control || input.meta) || input.alt) {
+    return null;
+  }
+  const key = input.key.toLowerCase();
+  if (key === 'l') return { lock: true };
+  if (key === 'k') return { action: { type: 'command-palette' } };
+  if (key === 'w') return { action: { type: 'close-tab' } };
+  if (key === 'r') return { action: { type: 'reload-tab' } };
+  if (/^[1-9]$/.test(key)) {
+    return { action: { type: 'select-tab-index', index: Number(key) - 1 } };
+  }
+  return null;
 }
 
 class ElectronManagedView implements ManagedView {
@@ -67,6 +82,7 @@ class ElectronManagedView implements ManagedView {
       | 'did-navigate'
       | 'did-navigate-in-page'
       | 'page-title-updated'
+      | 'page-favicon-updated'
       | 'did-fail-load',
     listener: (...args: unknown[]) => void,
   ): void {
@@ -84,6 +100,7 @@ export class ElectronViewHost implements ViewHost {
   constructor(
     private readonly mainWindow: BrowserWindow,
     private readonly onLockShortcut?: () => void,
+    private readonly onAppShortcut?: (action: ShortcutAction) => void,
   ) {}
 
   createView(partition: string): ManagedView {
@@ -98,9 +115,14 @@ export class ElectronViewHost implements ViewHost {
     });
 
     nativeView.webContents.on('before-input-event', (event, input) => {
-      if (input.type === 'keyDown' && (input.control || input.meta) && !input.alt && input.key.toLowerCase() === 'l') {
+      const matched = matchShortcut(input);
+      if (!matched) return;
+      if (matched.lock) {
         event.preventDefault();
         this.onLockShortcut?.();
+      } else if (matched.action) {
+        event.preventDefault();
+        this.onAppShortcut?.(matched.action);
       }
     });
 

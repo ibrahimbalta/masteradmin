@@ -9,10 +9,14 @@ import type {
   SettingsPatch,
   TabsSnapshot,
   UpdateStatus,
+  UptimeResult,
 } from '../shared/types';
+import { CommandPalette } from './components/CommandPalette';
 import { ErrorBanner } from './components/ErrorBanner';
 import { LockScreen } from './components/LockScreen';
+import { ProjectAvatar } from './components/ProjectAvatar';
 import { ProjectModal } from './components/ProjectModal';
+import { ProjectNotesModal } from './components/ProjectNotesModal';
 import { SettingsModal } from './components/SettingsModal';
 import { Sidebar } from './components/Sidebar';
 import { TabBar } from './components/TabBar';
@@ -21,7 +25,11 @@ import { UpdateBanner } from './components/UpdateBanner';
 
 export function App() {
   const [projects, setProjects] = useState<Project[]>([]);
-  const [snapshot, setSnapshot] = useState<TabsSnapshot>({ tabs: [], activeProjectId: null });
+  const [snapshot, setSnapshot] = useState<TabsSnapshot>({
+    tabs: [],
+    activeProjectId: null,
+    splitProjectId: null,
+  });
   const [settings, setSettings] = useState<AppSettings>({
     hasPin: false,
     lockOnStartup: false,
@@ -30,14 +38,19 @@ export function App() {
   const [lockState, setLockState] = useState<LockState>({ locked: false, hasPin: false });
   const [updateStatus, setUpdateStatus] = useState<UpdateStatus>({ state: 'idle' });
   const [updateDismissed, setUpdateDismissed] = useState(false);
+  const [uptimeById, setUptimeById] = useState<Record<string, UptimeResult>>({});
 
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const [editingProject, setEditingProject] = useState<Project | null>(null);
+  const [notesProject, setNotesProject] = useState<Project | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Project | null>(null);
 
   const viewportRef = useRef<HTMLDivElement | null>(null);
+  const snapshotRef = useRef(snapshot);
+  snapshotRef.current = snapshot;
 
   const projectsById = useMemo(() => {
     const map = new Map<string, Project>();
@@ -51,7 +64,7 @@ export function App() {
   );
 
   const categories = useMemo(() => {
-    const set = new Set<string>(['Genel']);
+    const set = new Set<string>(['Müşteri Projeleri', 'Kendi Projelerim', 'Genel']);
     for (const p of projects) {
       if (p.category) set.add(p.category);
     }
@@ -60,6 +73,14 @@ export function App() {
 
   const activeTab = useMemo(
     () => snapshot.tabs.find((t) => t.projectId === snapshot.activeProjectId) ?? null,
+    [snapshot],
+  );
+
+  const splitTab = useMemo(
+    () =>
+      snapshot.splitProjectId
+        ? snapshot.tabs.find((t) => t.projectId === snapshot.splitProjectId) ?? null
+        : null,
     [snapshot],
   );
 
@@ -83,21 +104,70 @@ export function App() {
       window.masterAdmin.settings.get(),
       window.masterAdmin.lock.getState(),
       window.masterAdmin.updater.getStatus(),
-    ]).then(([projList, tabState, appSettings, initialLock, initialUpdate]) => {
+      window.masterAdmin.uptime.getAll(),
+    ]).then(([projList, tabState, appSettings, initialLock, initialUpdate, initialUptime]) => {
       if (!active) return;
       setProjects(projList);
       setSnapshot(tabState);
       setSettings(appSettings);
       setLockState(initialLock);
       setUpdateStatus(initialUpdate);
+      setUptimeById(initialUptime);
     });
 
-    const unsubTabs = window.masterAdmin.tabs.onUpdated((next) => setSnapshot(next));
+    const unsubTabs = window.masterAdmin.tabs.onUpdated((next) => {
+      setSnapshot(next);
+      // Sync newly captured favicons into project list state
+      setProjects((prev) => {
+        let changed = false;
+        const updated = prev.map((p) => {
+          const tab = next.tabs.find((t) => t.projectId === p.id);
+          if (tab?.faviconUrl && tab.faviconUrl !== p.faviconUrl) {
+            changed = true;
+            return { ...p, faviconUrl: tab.faviconUrl };
+          }
+          return p;
+        });
+        return changed ? updated : prev;
+      });
+    });
+
     const unsubLock = window.masterAdmin.lock.onChanged((next) => setLockState(next));
+
     const unsubUpdater = window.masterAdmin.updater.onStatus((next) => {
       setUpdateStatus(next);
       if (next.state === 'available' || next.state === 'downloaded') {
         setUpdateDismissed(false);
+      }
+    });
+
+    const unsubUptime = window.masterAdmin.uptime.onUpdated((results) => {
+      setUptimeById(results);
+    });
+
+    const unsubShortcuts = window.masterAdmin.shortcuts.onAction((action) => {
+      const current = snapshotRef.current;
+      switch (action.type) {
+        case 'command-palette':
+          setPaletteOpen((v) => !v);
+          break;
+        case 'close-tab':
+          if (current.activeProjectId) {
+            void window.masterAdmin.tabs.close(current.activeProjectId);
+          }
+          break;
+        case 'reload-tab':
+          if (current.activeProjectId) {
+            void window.masterAdmin.tabs.navigate(current.activeProjectId, 'reload');
+          }
+          break;
+        case 'select-tab-index': {
+          const target = current.tabs[action.index];
+          if (target) {
+            void window.masterAdmin.tabs.activate(target.projectId);
+          }
+          break;
+        }
       }
     });
 
@@ -106,6 +176,8 @@ export function App() {
       unsubTabs();
       unsubLock();
       unsubUpdater();
+      unsubUptime();
+      unsubShortcuts();
     };
   }, []);
 
@@ -127,6 +199,8 @@ export function App() {
     lockState.locked ||
     modalOpen ||
     settingsOpen ||
+    paletteOpen ||
+    Boolean(notesProject) ||
     Boolean(deleteTarget) ||
     Boolean(activeTab?.loadError);
 
@@ -150,9 +224,19 @@ export function App() {
     setSnapshot(next);
   };
 
-  const handleNavigate = (action: NavAction) => {
-    if (!activeTab) return;
-    void window.masterAdmin.tabs.navigate(activeTab.projectId, action);
+  const handleSuspendTab = async (projectId: string) => {
+    const next = await window.masterAdmin.tabs.suspend(projectId);
+    setSnapshot(next);
+  };
+
+  const handleSetSplit = async (projectId: string | null) => {
+    const next = await window.masterAdmin.tabs.setSplit(projectId);
+    setSnapshot(next);
+    requestAnimationFrame(syncBounds);
+  };
+
+  const handleNavigate = (projectId: string, action: NavAction) => {
+    void window.masterAdmin.tabs.navigate(projectId, action);
   };
 
   const handleSaveProject = async (input: ProjectInput) => {
@@ -166,6 +250,26 @@ export function App() {
       setSnapshot(next);
       requestAnimationFrame(syncBounds);
     }
+  };
+
+  const handleSaveNotes = async (id: string, input: ProjectInput) => {
+    const updated = await window.masterAdmin.projects.update(id, input);
+    setProjects((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
+  };
+
+  const handleTogglePin = async (projectId: string) => {
+    const updated = await window.masterAdmin.projects.togglePin(projectId);
+    setProjects((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
+  };
+
+  const handleRenameCategory = async (oldName: string, newName: string) => {
+    const next = await window.masterAdmin.projects.renameCategory(oldName, newName);
+    setProjects(next);
+  };
+
+  const handleReorder = async (orderedIds: string[], movedId?: string, newCategory?: string) => {
+    const next = await window.masterAdmin.projects.reorder(orderedIds, movedId, newCategory);
+    setProjects(next);
   };
 
   const handleConfirmDelete = async () => {
@@ -208,6 +312,14 @@ export function App() {
     setSettings(next);
   };
 
+  const handleImportJson = async () => {
+    const res = await window.masterAdmin.projects.importFromFile();
+    if (!res.canceled && res.summary) {
+      setProjects(res.summary.projects);
+    }
+    return res;
+  };
+
   return (
     <div className="app-shell">
       {!updateDismissed && (
@@ -222,11 +334,14 @@ export function App() {
       <TabBar
         tabs={snapshot.tabs}
         activeProjectId={snapshot.activeProjectId}
+        splitProjectId={snapshot.splitProjectId}
         projectsById={projectsById}
         sidebarOpen={sidebarOpen}
         onToggleSidebar={() => setSidebarOpen((v) => !v)}
         onSelectTab={handleActivateTab}
         onCloseTab={handleCloseTab}
+        onSuspendTab={handleSuspendTab}
+        onOpenPalette={() => setPaletteOpen(true)}
       />
 
       <div className="app-body">
@@ -236,6 +351,7 @@ export function App() {
             openProjectIds={openProjectIds}
             activeProjectId={snapshot.activeProjectId}
             hasPin={settings.hasPin}
+            uptimeById={uptimeById}
             onOpenProject={handleOpenProject}
             onAddClick={() => {
               setEditingProject(null);
@@ -246,6 +362,11 @@ export function App() {
               setModalOpen(true);
             }}
             onDeleteClick={(project) => setDeleteTarget(project)}
+            onTogglePin={(id) => void handleTogglePin(id)}
+            onNotesClick={(project) => setNotesProject(project)}
+            onRenameCategory={(oldName, newName) => void handleRenameCategory(oldName, newName)}
+            onReorder={(ids, movedId, newCat) => void handleReorder(ids, movedId, newCat)}
+            onCheckUptime={() => void window.masterAdmin.uptime.checkAll()}
             onLockClick={handleLockClick}
             onSettingsClick={() => setSettingsOpen(true)}
           />
@@ -255,8 +376,14 @@ export function App() {
           {activeTab && (
             <Toolbar
               tab={activeTab}
+              project={projectsById.get(activeTab.projectId)}
+              allTabs={snapshot.tabs}
+              splitTab={splitTab}
+              projectsById={projectsById}
               onNavigate={handleNavigate}
               onOpenExternal={(url) => void window.masterAdmin.shell.openExternal(url)}
+              onOpenNotes={(project) => setNotesProject(project)}
+              onSetSplit={(id) => void handleSetSplit(id)}
             />
           )}
 
@@ -290,9 +417,13 @@ export function App() {
                         className="quick-card"
                         onClick={() => void handleOpenProject(p.id)}
                       >
-                        <span className="project-icon" style={{ background: p.color }}>
-                          {p.icon}
-                        </span>
+                        <div className="project-icon">
+                          <ProjectAvatar
+                            faviconUrl={p.faviconUrl}
+                            icon={p.icon}
+                            color={p.color}
+                          />
+                        </div>
                         <span className="project-name">{p.name}</span>
                       </button>
                     ))}
@@ -303,9 +434,21 @@ export function App() {
               <ErrorBanner
                 message={activeTab.loadError}
                 url={activeTab.url}
-                onRetry={() => handleNavigate('reload')}
+                onRetry={() => handleNavigate(activeTab.projectId, 'reload')}
                 onOpenExternal={() => void window.masterAdmin.shell.openExternal(activeTab.url)}
               />
+            ) : activeTab.suspended ? (
+              <div className="empty-state">
+                <h2>Bu Sekme Uyutuldu</h2>
+                <p>RAM tasarrufu için duraklatıldı. Oturumun ve çerezlerin saklanıyor.</p>
+                <button
+                  type="button"
+                  className="btn-primary"
+                  onClick={() => void handleActivateTab(activeTab.projectId)}
+                >
+                  Sekmeyi Uyandır
+                </button>
+              </div>
             ) : null}
           </div>
         </main>
@@ -323,6 +466,31 @@ export function App() {
         />
       )}
 
+      {notesProject && (
+        <ProjectNotesModal
+          project={notesProject}
+          onClose={() => setNotesProject(null)}
+          onSave={handleSaveNotes}
+          onOpenExternal={(url) => void window.masterAdmin.shell.openExternal(url)}
+        />
+      )}
+
+      {paletteOpen && (
+        <CommandPalette
+          projects={projects}
+          hasPin={settings.hasPin}
+          onClose={() => setPaletteOpen(false)}
+          onOpenProject={(id) => void handleOpenProject(id)}
+          onAddProject={() => {
+            setEditingProject(null);
+            setModalOpen(true);
+          }}
+          onCheckUptime={() => void window.masterAdmin.uptime.checkAll()}
+          onLock={handleLockClick}
+          onOpenSettings={() => setSettingsOpen(true)}
+        />
+      )}
+
       {settingsOpen && (
         <SettingsModal
           settings={settings}
@@ -331,6 +499,8 @@ export function App() {
           onUpdateSettings={handleUpdateSettings}
           onSetPin={handleSetPin}
           onRemovePin={handleRemovePin}
+          onExportJson={() => window.masterAdmin.projects.exportToFile()}
+          onImportJson={handleImportJson}
           onCheckUpdate={async () => {
             await window.masterAdmin.updater.check();
           }}

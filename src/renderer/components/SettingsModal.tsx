@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
-import { Download, RefreshCw, Shield, X } from 'lucide-react';
-import type { AppSettings, SettingsPatch, UpdateStatus } from '../../shared/types';
+import { Download, FolderInput, FolderOutput, RefreshCw, Shield, X } from 'lucide-react';
+import type { AppSettings, ImportSummary, SettingsPatch, UpdateStatus } from '../../shared/types';
 
 interface SettingsModalProps {
   settings: AppSettings;
@@ -9,6 +9,8 @@ interface SettingsModalProps {
   onUpdateSettings: (patch: SettingsPatch) => Promise<void>;
   onSetPin: (newPin: string, currentPin?: string) => Promise<void>;
   onRemovePin: (currentPin: string) => Promise<void>;
+  onExportJson: () => Promise<{ canceled: boolean; filePath?: string }>;
+  onImportJson: () => Promise<{ canceled: boolean; summary?: ImportSummary }>;
   onCheckUpdate: () => Promise<void>;
   onDownloadUpdate: () => Promise<void>;
   onInstallUpdate: () => Promise<void>;
@@ -26,6 +28,8 @@ export function SettingsModal({
   onUpdateSettings,
   onSetPin,
   onRemovePin,
+  onExportJson,
+  onImportJson,
   onCheckUpdate,
   onDownloadUpdate,
   onInstallUpdate,
@@ -34,6 +38,7 @@ export function SettingsModal({
   const [newPin, setNewPin] = useState('');
   const [confirmPin, setConfirmPin] = useState('');
   const [pinMsg, setPinMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [backupMsg, setBackupMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
   const handlePinSubmit = async (e: FormEvent) => {
@@ -77,6 +82,33 @@ export function SettingsModal({
       setPinMsg({ type: 'err', text: cleanIpcError(err) });
     } finally {
       setBusy(false);
+    }
+  };
+
+  const handleExport = async () => {
+    setBackupMsg(null);
+    try {
+      const res = await onExportJson();
+      if (!res.canceled) {
+        setBackupMsg({ type: 'ok', text: `Proje listesi dışa aktarıldı.` });
+      }
+    } catch (err) {
+      setBackupMsg({ type: 'err', text: cleanIpcError(err) });
+    }
+  };
+
+  const handleImport = async () => {
+    setBackupMsg(null);
+    try {
+      const res = await onImportJson();
+      if (!res.canceled && res.summary) {
+        setBackupMsg({
+          type: 'ok',
+          text: `${res.summary.added} proje eklendi (${res.summary.skipped} zaten kayıtlı/atlandı).`,
+        });
+      }
+    } catch (err) {
+      setBackupMsg({ type: 'err', text: cleanIpcError(err) });
     }
   };
 
@@ -175,6 +207,28 @@ export function SettingsModal({
             />
             <span>Uygulama açılışında kilitli başlat</span>
           </label>
+        </section>
+
+        <section className="settings-section">
+          <div className="settings-section-title">Yedekleme & Paylaşım (JSON)</div>
+          <p className="settings-hint">
+            Proje listeni, gruplarını, notlarını ve ek linklerini JSON olarak dışa aktar veya başka bilgisayardan içe aktar (oturum çerezleri ve şifreler dahil edilmez).
+          </p>
+          {backupMsg && (
+            <div className={backupMsg.type === 'err' ? 'form-error' : 'form-success'}>
+              {backupMsg.text}
+            </div>
+          )}
+          <div className="pin-actions">
+            <button type="button" className="btn-secondary" onClick={() => void handleExport()}>
+              <FolderOutput size={14} />
+              Dışa Aktar (JSON)
+            </button>
+            <button type="button" className="btn-secondary" onClick={() => void handleImport()}>
+              <FolderInput size={14} />
+              İçe Aktar (JSON)
+            </button>
+          </div>
         </section>
 
         <section className="settings-section">

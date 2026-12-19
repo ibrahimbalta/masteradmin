@@ -81,4 +81,46 @@ describe('ProjectStore', () => {
     const store = new ProjectStore(filePath);
     expect(store.list()).toEqual([]);
   });
+
+  it('supports pinning, category renaming, reordering, notes, extraLinks, and JSON export/import', () => {
+    const store = new ProjectStore(filePath);
+    const p1 = store.create({
+      name: 'Müşteri A',
+      url: 'https://a.example.com/admin',
+      category: 'Müşteri Projeleri',
+      notes: 'Cache temizle',
+      extraLinks: [{ id: '1', label: 'Canlı Site', url: 'https://a.example.com' }],
+    });
+    const p2 = store.create({
+      name: 'Kendi Projem',
+      url: 'https://b.example.com/admin',
+      category: 'Kendi Projelerim',
+    });
+
+    const pinned = store.togglePin(p2.id);
+    expect(pinned.pinned).toBe(true);
+
+    store.renameCategory('Müşteri Projeleri', 'Aktif Müşteriler');
+    expect(store.get(p1.id)?.category).toBe('Aktif Müşteriler');
+
+    store.reorder([p2.id, p1.id]);
+    expect(store.list().map((p) => p.id)).toEqual([p2.id, p1.id]);
+
+    store.setFavicon(p1.id, 'https://a.example.com/favicon.ico');
+    expect(store.get(p1.id)?.faviconUrl).toBe('https://a.example.com/favicon.ico');
+
+    const exported = store.exportJson();
+    const otherFile = join(dir, 'other.json');
+    const store2 = new ProjectStore(otherFile);
+    const summary = store2.importJson(exported);
+    expect(summary.added).toBe(2);
+    expect(summary.skipped).toBe(0);
+    expect(store2.list()[1].notes).toBe('Cache temizle');
+    expect(store2.list()[1].extraLinks).toHaveLength(1);
+
+    // Re-importing same JSON skips duplicates
+    const dupSummary = store2.importJson(exported);
+    expect(dupSummary.added).toBe(0);
+    expect(dupSummary.skipped).toBe(2);
+  });
 });

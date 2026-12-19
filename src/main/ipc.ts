@@ -1,8 +1,10 @@
-import { ipcMain, session, shell } from 'electron';
+import { BrowserWindow, dialog, ipcMain, session, shell } from 'electron';
+import { readFileSync, writeFileSync } from 'node:fs';
 import type { LockState, NavAction, ProjectInput, SettingsPatch, ViewBounds } from '../shared/types';
 import { SettingsStore } from './settingsStore';
 import { normalizeAdminUrl, ProjectStore } from './store';
 import { UpdaterController } from './updater';
+import { UptimeMonitor } from './uptimeMonitor';
 import { ViewManager } from './viewManager';
 
 export interface LockController {
@@ -13,15 +15,21 @@ export interface LockController {
 }
 
 export function registerIpcHandlers(
+  mainWindow: BrowserWindow,
   store: ProjectStore,
   viewManager: ViewManager,
   settingsStore: SettingsStore,
   lockController: LockController,
   updater: UpdaterController,
+  uptimeMonitor: UptimeMonitor,
 ): void {
   ipcMain.handle('projects:list', () => store.list());
 
-  ipcMain.handle('projects:create', (_event, input: ProjectInput) => store.create(input));
+  ipcMain.handle('projects:create', (_event, input: ProjectInput) => {
+    const created = store.create(input);
+    void uptimeMonitor.checkOne(created);
+    return created;
+  });
 
   ipcMain.handle('projects:update', (_event, id: string, input: ProjectInput) => {
     const updated = store.update(id, input);
@@ -40,6 +48,46 @@ export function registerIpcHandlers(
     }
   });
 
+  ipcMain.handle('projects:togglePin', (_event, id: string) => store.togglePin(id));
+
+  ipcMain.handle('projects:renameCategory', (_event, oldName: string, newName: string) =>
+    store.renameCategory(oldName, newName),
+  );
+
+  ipcMain.handle(
+    'projects:reorder',
+    (_event, orderedIds: string[], movedId?: string, newCategory?: string) =>
+      store.reorder(orderedIds, movedId, newCategory),
+  );
+
+  ipcMain.handle('projects:exportToFile', async () => {
+    const result = await dialog.showSaveDialog(mainWindow, {
+      title: 'Proje Listesini Dışa Aktar',
+      defaultPath: 'masteradmin-projeler.json',
+      filters: [{ name: 'JSON Dosyası', extensions: ['json'] }],
+    });
+    if (result.canceled || !result.filePath) {
+      return { canceled: true };
+    }
+    writeFileSync(result.filePath, store.exportJson(), 'utf8');
+    return { canceled: false, filePath: result.filePath };
+  });
+
+  ipcMain.handle('projects:importFromFile', async () => {
+    const result = await dialog.showOpenDialog(mainWindow, {
+      title: 'Proje Listesini İçe Aktar',
+      properties: ['openFile'],
+      filters: [{ name: 'JSON Dosyası', extensions: ['json'] }],
+    });
+    if (result.canceled || !result.filePaths[0]) {
+      return { canceled: true };
+    }
+    const raw = readFileSync(result.filePaths[0], 'utf8');
+    const summary = store.importJson(raw);
+    void uptimeMonitor.checkAll();
+    return { canceled: false, summary };
+  });
+
   ipcMain.handle('tabs:getState', () => viewManager.getSnapshot());
 
   ipcMain.handle('tabs:open', (_event, projectId: string) => {
@@ -53,6 +101,12 @@ export function registerIpcHandlers(
   ipcMain.handle('tabs:activate', (_event, projectId: string) => viewManager.activateTab(projectId));
 
   ipcMain.handle('tabs:close', (_event, projectId: string) => viewManager.closeTab(projectId));
+
+  ipcMain.handle('tabs:suspend', (_event, projectId: string) => viewManager.suspendTab(projectId));
+
+  ipcMain.handle('tabs:setSplit', (_event, projectId: string | null) =>
+    viewManager.setSplitTab(projectId),
+  );
 
   ipcMain.handle('tabs:navigate', (_event, projectId: string, action: NavAction) => {
     viewManager.navigate(projectId, action);
@@ -102,4 +156,8 @@ export function registerIpcHandlers(
   ipcMain.handle('updater:check', () => updater.check(false));
   ipcMain.handle('updater:download', () => updater.download());
   ipcMain.handle('updater:install', () => updater.install());
+
+  // Uptime
+  ipcMain.handle('uptime:getAll', () => uptimeMonitor.getAll());
+  ipcMain.handle('uptime:checkAll', () => uptimeMonitor.checkAll());
 }
