@@ -1267,3 +1267,153 @@ input {
   grid-template-columns: 1fr 1.4fr auto;
   gap: 6px;
 }
+
+/* Sleek Custom Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.22);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.42);
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* Themes */
+:root[data-theme='obsidian'] {
+  --bg-canvas: #09090b;
+  --bg-surface: #121216;
+  --bg-elevated: #1c1c24;
+  --bg-hover: #272733;
+  --border: #1f1f29;
+  --border-strong: #2e2e3d;
+  --accent: #8b5cf6;
+  --accent-hover: #7c3aed;
+}
+
+:root[data-theme='emerald'] {
+  --bg-canvas: #041310;
+  --bg-surface: #0a1f1a;
+  --bg-elevated: #122e27;
+  --bg-hover: #193d34;
+  --border: #122c26;
+  --border-strong: #1e463d;
+  --accent: #10b981;
+  --accent-hover: #059669;
+}
+
+:root[data-theme='ocean'] {
+  --bg-canvas: #06131f;
+  --bg-surface: #0c1e2e;
+  --bg-elevated: #132c42;
+  --bg-hover: #1b3b57;
+  --border: #132a3e;
+  --border-strong: #204463;
+  --accent: #06b6d4;
+  --accent-hover: #0891b2;
+}
+
+:root[data-theme='light'] {
+  --bg-canvas: #f1f5f9;
+  --bg-surface: #ffffff;
+  --bg-elevated: #e2e8f0;
+  --bg-hover: #cbd5e1;
+  --border: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+}
+
+:root[data-theme='light'] .tab-close:hover {
+  background: rgba(15, 23, 42, 0.08);
+}
+
+:root[data-theme='light'] .lock-screen {
+  background: rgba(241, 245, 249, 0.94);
+}
+
+/* Theme Picker */
+.theme-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+}
+
+.theme-card {
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.theme-card:hover {
+  border-color: var(--accent);
+}
+
+.theme-card.active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.theme-preview {
+  width: 100%;
+  height: 24px;
+  border-radius: 4px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  display: grid;
+  place-items: center;
+}
+
+.theme-preview-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.theme-label {
+  font-size: 11px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+/* Credential Chip & Password Input */
+.toolbar-chip.success {
+  border-color: rgba(16, 185, 129, 0.5);
+  color: #34d399;
+}
+
+.password-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.password-field .form-input {
+  width: 100%;
+  padding-right: 34px;
+}
+
+.password-toggle {
+  position: absolute;
+  right: 4px;
+}

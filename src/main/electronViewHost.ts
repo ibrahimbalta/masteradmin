@@ -75,6 +75,10 @@ class ElectronManagedView implements ManagedView {
     return this.nativeView.webContents.getTitle();
   }
 
+  executeJavaScript(code: string): Promise<unknown> {
+    return this.nativeView.webContents.executeJavaScript(code, true);
+  }
+
   on(
     event:
       | 'did-start-loading'

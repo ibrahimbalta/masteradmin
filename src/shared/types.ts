@@ -57,15 +57,31 @@ export interface ViewBounds {
 
 export type NavAction = 'back' | 'forward' | 'reload' | 'stop' | 'home';
 
+export type ThemeId = 'midnight' | 'obsidian' | 'emerald' | 'ocean' | 'light';
+
 export interface AppSettings {
   hasPin: boolean;
   lockOnStartup: boolean;
   closeToTray: boolean;
+  theme: ThemeId;
 }
 
 export interface SettingsPatch {
   lockOnStartup?: boolean;
   closeToTray?: boolean;
+  theme?: ThemeId;
+}
+
+export interface ProjectCredentials {
+  username: string;
+  password: string;
+  autoLogin: boolean;
+}
+
+export interface CredentialSummary {
+  hasCredentials: boolean;
+  username: string;
+  autoLogin: boolean;
 }
 
 export interface LockState {
@@ -163,6 +179,13 @@ export interface MasterAdminApi {
   };
   shortcuts: {
     onAction: (listener: (action: ShortcutAction) => void) => () => void;
+  };
+  credentials: {
+    get: (projectId: string) => Promise<ProjectCredentials | null>;
+    save: (projectId: string, creds: ProjectCredentials) => Promise<CredentialSummary>;
+    remove: (projectId: string) => Promise<void>;
+    listSummaries: () => Promise<Record<string, CredentialSummary>>;
+    fillNow: (projectId: string, submit?: boolean) => Promise<boolean>;
   };
 }
 

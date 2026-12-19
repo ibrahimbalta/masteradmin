@@ -1,6 +1,14 @@
 import { BrowserWindow, dialog, ipcMain, session, shell } from 'electron';
 import { readFileSync, writeFileSync } from 'node:fs';
-import type { LockState, NavAction, ProjectInput, SettingsPatch, ViewBounds } from '../shared/types';
+import type {
+  LockState,
+  NavAction,
+  ProjectCredentials,
+  ProjectInput,
+  SettingsPatch,
+  ViewBounds,
+} from '../shared/types';
+import { CredentialStore } from './credentialStore';
 import { SettingsStore } from './settingsStore';
 import { normalizeAdminUrl, ProjectStore } from './store';
 import { UpdaterController } from './updater';
@@ -22,6 +30,7 @@ export function registerIpcHandlers(
   lockController: LockController,
   updater: UpdaterController,
   uptimeMonitor: UptimeMonitor,
+  credentialStore: CredentialStore,
 ): void {
   ipcMain.handle('projects:list', () => store.list());
 
@@ -40,6 +49,7 @@ export function registerIpcHandlers(
   ipcMain.handle('projects:remove', async (_event, id: string) => {
     viewManager.closeTab(id);
     store.remove(id);
+    credentialStore.remove(id);
     try {
       const ses = session.fromPartition(`persist:project-${id}`);
       await ses.clearStorageData();
@@ -160,4 +170,19 @@ export function registerIpcHandlers(
   // Uptime
   ipcMain.handle('uptime:getAll', () => uptimeMonitor.getAll());
   ipcMain.handle('uptime:checkAll', () => uptimeMonitor.checkAll());
+
+  // Credentials (encrypted via safeStorage)
+  ipcMain.handle('credentials:get', (_event, projectId: string) => credentialStore.get(projectId));
+  ipcMain.handle('credentials:save', (_event, projectId: string, creds: ProjectCredentials) =>
+    credentialStore.save(projectId, creds),
+  );
+  ipcMain.handle('credentials:remove', (_event, projectId: string) => {
+    credentialStore.remove(projectId);
+  });
+  ipcMain.handle('credentials:listSummaries', () => credentialStore.listSummaries());
+  ipcMain.handle('credentials:fillNow', async (_event, projectId: string, submit?: boolean) => {
+    const creds = credentialStore.get(projectId);
+    if (!creds) return false;
+    return viewManager.fillCredentials(projectId, creds, submit);
+  });
 }

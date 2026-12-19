@@ -4,34 +4,39 @@ import {
   Columns2,
   ExternalLink,
   Home,
+  KeyRound,
   RotateCw,
   Square,
   StickyNote,
   X,
 } from 'lucide-react';
-import type { NavAction, Project, TabState } from '../../shared/types';
+import type { CredentialSummary, NavAction, Project, TabState } from '../../shared/types';
 
 interface ToolbarProps {
   tab: TabState;
   project?: Project;
+  credentialSummary?: CredentialSummary;
   allTabs: TabState[];
   splitTab: TabState | null;
   projectsById: Map<string, Project>;
   onNavigate: (projectId: string, action: NavAction) => void;
   onOpenExternal: (url: string) => void;
   onOpenNotes: (project: Project) => void;
+  onOpenCredentials: (project: Project) => void;
   onSetSplit: (projectId: string | null) => void;
 }
 
 export function Toolbar({
   tab,
   project,
+  credentialSummary,
   allTabs,
   splitTab,
   projectsById,
   onNavigate,
   onOpenExternal,
   onOpenNotes,
+  onOpenCredentials,
   onSetSplit,
 }: ToolbarProps) {
   const splitCandidates = allTabs.filter((t) => t.projectId !== tab.projectId);
@@ -92,6 +97,22 @@ export function Toolbar({
       <div className="url-bar" title={tab.url}>
         {tab.url}
       </div>
+
+      {project && (
+        <button
+          type="button"
+          className={`toolbar-chip ${credentialSummary?.hasCredentials ? 'success' : ''}`}
+          title={
+            credentialSummary?.hasCredentials
+              ? `Kayıtlı giriş: ${credentialSummary.username} (düzenle / doldur)`
+              : 'Otomatik giriş için kullanıcı adı ve şifre kaydet'
+          }
+          onClick={() => onOpenCredentials(project)}
+        >
+          <KeyRound size={13} />
+          <span>{credentialSummary?.hasCredentials ? 'Şifre Kayıtlı' : 'Şifre Kaydet'}</span>
+        </button>
+      )}
 
       {project && (
         <button

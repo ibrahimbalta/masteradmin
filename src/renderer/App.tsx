@@ -2,9 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Plus } from 'lucide-react';
 import type {
   AppSettings,
+  CredentialSummary,
   LockState,
   NavAction,
   Project,
+  ProjectCredentials,
   ProjectInput,
   SettingsPatch,
   TabsSnapshot,
@@ -12,6 +14,7 @@ import type {
   UptimeResult,
 } from '../shared/types';
 import { CommandPalette } from './components/CommandPalette';
+import { CredentialModal } from './components/CredentialModal';
 import { ErrorBanner } from './components/ErrorBanner';
 import { LockScreen } from './components/LockScreen';
 import { ProjectAvatar } from './components/ProjectAvatar';
@@ -34,11 +37,13 @@ export function App() {
     hasPin: false,
     lockOnStartup: false,
     closeToTray: true,
+    theme: 'midnight',
   });
   const [lockState, setLockState] = useState<LockState>({ locked: false, hasPin: false });
   const [updateStatus, setUpdateStatus] = useState<UpdateStatus>({ state: 'idle' });
   const [updateDismissed, setUpdateDismissed] = useState(false);
   const [uptimeById, setUptimeById] = useState<Record<string, UptimeResult>>({});
+  const [credSummaries, setCredSummaries] = useState<Record<string, CredentialSummary>>({});
 
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
@@ -46,6 +51,7 @@ export function App() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [editingProject, setEditingProject] = useState<Project | null>(null);
   const [notesProject, setNotesProject] = useState<Project | null>(null);
+  const [credProject, setCredProject] = useState<Project | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Project | null>(null);
 
   const viewportRef = useRef<HTMLDivElement | null>(null);
@@ -64,7 +70,7 @@ export function App() {
   );
 
   const categories = useMemo(() => {
-    const set = new Set<string>(['Müşteri Projeleri', 'Kendi Projelerim', 'Genel']);
+    const set = new Set<string>(['Müşteri Projeleri', 'Kendi Projelerim', 'Sosyal Medya', 'Genel']);
     for (const p of projects) {
       if (p.category) set.add(p.category);
     }
@@ -105,7 +111,8 @@ export function App() {
       window.masterAdmin.lock.getState(),
       window.masterAdmin.updater.getStatus(),
       window.masterAdmin.uptime.getAll(),
-    ]).then(([projList, tabState, appSettings, initialLock, initialUpdate, initialUptime]) => {
+      window.masterAdmin.credentials.listSummaries(),
+    ]).then(([projList, tabState, appSettings, initialLock, initialUpdate, initialUptime, creds]) => {
       if (!active) return;
       setProjects(projList);
       setSnapshot(tabState);
@@ -113,6 +120,7 @@ export function App() {
       setLockState(initialLock);
       setUpdateStatus(initialUpdate);
       setUptimeById(initialUptime);
+      setCredSummaries(creds);
     });
 
     const unsubTabs = window.masterAdmin.tabs.onUpdated((next) => {
@@ -201,12 +209,17 @@ export function App() {
     settingsOpen ||
     paletteOpen ||
     Boolean(notesProject) ||
+    Boolean(credProject) ||
     Boolean(deleteTarget) ||
     Boolean(activeTab?.loadError);
 
   useEffect(() => {
     void window.masterAdmin.view.setOverlayHidden(shouldHideNativeView);
   }, [shouldHideNativeView]);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = settings.theme || 'midnight';
+  }, [settings.theme]);
 
   const handleOpenProject = async (projectId: string) => {
     const next = await window.masterAdmin.tabs.open(projectId);
@@ -312,6 +325,20 @@ export function App() {
     setSettings(next);
   };
 
+  const handleSaveCredentials = async (projectId: string, creds: ProjectCredentials) => {
+    const summary = await window.masterAdmin.credentials.save(projectId, creds);
+    setCredSummaries((prev) => ({ ...prev, [projectId]: summary }));
+  };
+
+  const handleRemoveCredentials = async (projectId: string) => {
+    await window.masterAdmin.credentials.remove(projectId);
+    setCredSummaries((prev) => {
+      const next = { ...prev };
+      delete next[projectId];
+      return next;
+    });
+  };
+
   const handleImportJson = async () => {
     const res = await window.masterAdmin.projects.importFromFile();
     if (!res.canceled && res.summary) {
@@ -377,12 +404,14 @@ export function App() {
             <Toolbar
               tab={activeTab}
               project={projectsById.get(activeTab.projectId)}
+              credentialSummary={credSummaries[activeTab.projectId]}
               allTabs={snapshot.tabs}
               splitTab={splitTab}
               projectsById={projectsById}
               onNavigate={handleNavigate}
               onOpenExternal={(url) => void window.masterAdmin.shell.openExternal(url)}
               onOpenNotes={(project) => setNotesProject(project)}
+              onOpenCredentials={(project) => setCredProject(project)}
               onSetSplit={(id) => void handleSetSplit(id)}
             />
           )}
@@ -472,6 +501,16 @@ export function App() {
           onClose={() => setNotesProject(null)}
           onSave={handleSaveNotes}
           onOpenExternal={(url) => void window.masterAdmin.shell.openExternal(url)}
+        />
+      )}
+
+      {credProject && (
+        <CredentialModal
+          project={credProject}
+          onClose={() => setCredProject(null)}
+          onSave={handleSaveCredentials}
+          onRemove={handleRemoveCredentials}
+          onFillNow={(id, submit) => window.masterAdmin.credentials.fillNow(id, submit)}
         />
       )}
 

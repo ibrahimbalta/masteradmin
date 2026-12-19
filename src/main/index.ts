@@ -1,6 +1,7 @@
-import { app, BrowserWindow } from 'electron';
+import { app, BrowserWindow, safeStorage } from 'electron';
 import { join } from 'node:path';
 import type { LockState, ShortcutAction, UpdateStatus } from '../shared/types';
+import { CredentialStore, type SecretCipher } from './credentialStore';
 import { ElectronViewHost, matchShortcut } from './electronViewHost';
 import { registerIpcHandlers, type LockController } from './ipc';
 import { SettingsStore } from './settingsStore';
@@ -33,6 +34,12 @@ function createMainWindow(): void {
   const userData = app.getPath('userData');
   const store = new ProjectStore(join(userData, 'projects.json'));
   const settingsStore = new SettingsStore(join(userData, 'settings.json'));
+  const cipher: SecretCipher = {
+    isAvailable: () => safeStorage.isEncryptionAvailable(),
+    encrypt: (plain) => safeStorage.encryptString(plain).toString('base64'),
+    decrypt: (encoded) => safeStorage.decryptString(Buffer.from(encoded, 'base64')),
+  };
+  const credentialStore = new CredentialStore(join(userData, 'credentials.json'), cipher);
 
   mainWindow = new BrowserWindow({
     width: 1380,
@@ -117,6 +124,7 @@ function createMainWindow(): void {
     (projectId, faviconUrl) => {
       store.setFavicon(projectId, faviconUrl);
     },
+    (projectId) => credentialStore.get(projectId),
   );
   viewManager.setLocked(locked);
 
@@ -143,6 +151,7 @@ function createMainWindow(): void {
     lockController,
     updater,
     uptimeMonitor,
+    credentialStore,
   );
 
   mainWindow.webContents.on('before-input-event', (event, input) => {

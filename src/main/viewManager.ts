@@ -1,4 +1,4 @@
-import type { NavAction, Project, TabsSnapshot, TabState, ViewBounds } from '../shared/types';
+import type { NavAction, Project, ProjectCredentials, TabsSnapshot, TabState, ViewBounds } from '../shared/types';
 
 export interface ManagedView {
   loadURL(url: string): void;
@@ -12,6 +12,7 @@ export interface ManagedView {
   canGoForward(): boolean;
   getURL(): string;
   getTitle(): string;
+  executeJavaScript?(code: string): Promise<unknown>;
   on(
     event:
       | 'did-start-loading'
@@ -36,6 +37,8 @@ interface TabEntry {
   project: Project;
   view: ManagedView | null;
   state: TabState;
+  lastAutoLoginUrl?: string;
+  lastAutoLoginAt?: number;
 }
 
 function clampBounds(bounds: ViewBounds): ViewBounds {
@@ -60,6 +63,7 @@ export class ViewManager {
     private readonly host: ViewHost,
     private readonly onChange: (snapshot: TabsSnapshot) => void,
     private readonly onFavicon?: (projectId: string, faviconUrl: string) => void,
+    private readonly getCredentials?: (projectId: string) => ProjectCredentials | null,
   ) {}
 
   getSnapshot(): TabsSnapshot {
@@ -276,6 +280,86 @@ export class ViewManager {
     this.syncVisibilityAndBounds();
   }
 
+  async fillCredentials(projectId: string, creds: ProjectCredentials, forceSubmit?: boolean): Promise<boolean> {
+    const entry = this.entries.get(projectId);
+    if (!entry || !entry.view || !entry.view.executeJavaScript) return false;
+
+    const shouldSubmit = typeof forceSubmit === 'boolean' ? forceSubmit : creds.autoLogin;
+    const payload = JSON.stringify({
+      username: creds.username,
+      password: creds.password,
+      submit: shouldSubmit,
+    });
+
+    const script = `(() => {
+      const data = ${payload};
+      const isVisible = (el) => {
+        if (!el) return false;
+        const style = window.getComputedStyle(el);
+        return style.display !== 'none' && style.visibility !== 'hidden' && el.offsetParent !== null;
+      };
+      const pwInputs = Array.from(document.querySelectorAll('input[type="password"]')).filter(isVisible);
+      const pwInput = pwInputs[0];
+      if (!pwInput) return false;
+
+      const form = pwInput.closest('form');
+      const scope = form || document;
+      const candidates = Array.from(
+        scope.querySelectorAll('input[type="text"], input[type="email"], input[type="tel"], input:not([type])')
+      ).filter((el) => isVisible(el) && !el.disabled && !el.readOnly);
+
+      let userInput = candidates.find((el) => {
+        const hint = ((el.name || '') + ' ' + (el.id || '') + ' ' + (el.placeholder || '') + ' ' + (el.autocomplete || '')).toLowerCase();
+        return /user|mail|login|kullan|ad|hesap|phone|tel/.test(hint);
+      });
+      if (!userInput && candidates.length > 0) {
+        const allInputs = Array.from(scope.querySelectorAll('input')).filter(isVisible);
+        const pwIdx = allInputs.indexOf(pwInput);
+        for (let i = pwIdx - 1; i >= 0; i--) {
+          if (candidates.includes(allInputs[i])) {
+            userInput = allInputs[i];
+            break;
+          }
+        }
+        if (!userInput) userInput = candidates[0];
+      }
+
+      const setNativeValue = (el, val) => {
+        const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')?.set;
+        if (setter) setter.call(el, val);
+        else el.value = val;
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+      };
+
+      if (userInput) setNativeValue(userInput, data.username);
+      setNativeValue(pwInput, data.password);
+
+      if (data.submit) {
+        const btn =
+          (form && form.querySelector('button[type="submit"], input[type="submit"], button:not([type])')) ||
+          Array.from(document.querySelectorAll('button, input[type="submit"]')).find((el) => {
+            if (!isVisible(el)) return false;
+            const txt = (el.textContent || el.value || '').toLowerCase();
+            return /giriş|login|sign in|oturum|submit/.test(txt);
+          });
+        if (btn) {
+          setTimeout(() => btn.click(), 120);
+        } else if (form) {
+          setTimeout(() => form.requestSubmit ? form.requestSubmit() : form.submit(), 120);
+        }
+      }
+      return true;
+    })()`;
+
+    try {
+      const result = await entry.view.executeJavaScript(script);
+      return Boolean(result);
+    } catch {
+      return false;
+    }
+  }
+
   destroyAll(): void {
     for (const id of [...this.order]) {
       this.closeTab(id);
@@ -316,6 +400,27 @@ export class ViewManager {
       if (entry.view !== view) return;
       entry.state.isLoading = false;
       syncNav();
+
+      const creds = this.getCredentials?.(entry.project.id);
+      if (creds) {
+        const currentUrl = entry.state.url;
+        const now = Date.now();
+        const recentlySubmittedSameUrl =
+          entry.lastAutoLoginUrl === currentUrl &&
+          entry.lastAutoLoginAt !== undefined &&
+          now - entry.lastAutoLoginAt < 12000;
+        const allowSubmit = creds.autoLogin && !recentlySubmittedSameUrl;
+
+        setTimeout(() => {
+          if (entry.view !== view) return;
+          void this.fillCredentials(entry.project.id, creds, allowSubmit).then((filled) => {
+            if (filled && allowSubmit) {
+              entry.lastAutoLoginUrl = currentUrl;
+              entry.lastAutoLoginAt = Date.now();
+            }
+          });
+        }, 250);
+      }
     });
 
     view.on('did-navigate', syncNav);

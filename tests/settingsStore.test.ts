@@ -17,13 +17,15 @@ describe('SettingsStore', () => {
     rmSync(dir, { recursive: true, force: true });
   });
 
-  it('defaults to no PIN and closeToTray enabled', () => {
+  it('defaults to no PIN, closeToTray enabled, and midnight theme', () => {
     const store = new SettingsStore(filePath);
     expect(store.getPublic()).toEqual({
       hasPin: false,
       lockOnStartup: false,
       closeToTray: true,
+      theme: 'midnight',
     });
+    expect(store.update({ theme: 'emerald' }).theme).toBe('emerald');
   });
 
   it('hashes PIN with salt (never plaintext) and verifies correctly across reloads', () => {

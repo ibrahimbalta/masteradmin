@@ -13,7 +13,13 @@ const PALETTE = [
   '#6366f1',
 ];
 
-const PRESET_CATEGORIES = ['Müşteri Projeleri', 'Kendi Projelerim', 'Test / Staging', 'Genel'];
+const PRESET_CATEGORIES = [
+  'Müşteri Projeleri',
+  'Kendi Projelerim',
+  'Sosyal Medya',
+  'Test / Staging',
+  'Genel',
+];
 
 interface ProjectModalProps {
   initial?: Project | null;

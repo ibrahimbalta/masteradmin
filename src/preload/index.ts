@@ -3,6 +3,7 @@ import type {
   LockState,
   MasterAdminApi,
   NavAction,
+  ProjectCredentials,
   ProjectInput,
   SettingsPatch,
   ShortcutAction,
@@ -111,6 +112,15 @@ const api: MasterAdminApi = {
         ipcRenderer.removeListener('shortcuts:action', handler);
       };
     },
+  },
+  credentials: {
+    get: (projectId: string) => ipcRenderer.invoke('credentials:get', projectId),
+    save: (projectId: string, creds: ProjectCredentials) =>
+      ipcRenderer.invoke('credentials:save', projectId, creds),
+    remove: (projectId: string) => ipcRenderer.invoke('credentials:remove', projectId),
+    listSummaries: () => ipcRenderer.invoke('credentials:listSummaries'),
+    fillNow: (projectId: string, submit?: boolean) =>
+      ipcRenderer.invoke('credentials:fillNow', projectId, submit),
   },
 };
 

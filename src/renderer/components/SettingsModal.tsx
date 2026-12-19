@@ -1,6 +1,14 @@
 import { useState, type FormEvent } from 'react';
-import { Download, FolderInput, FolderOutput, RefreshCw, Shield, X } from 'lucide-react';
-import type { AppSettings, ImportSummary, SettingsPatch, UpdateStatus } from '../../shared/types';
+import { Download, FolderInput, FolderOutput, Palette, RefreshCw, Shield, X } from 'lucide-react';
+import type { AppSettings, ImportSummary, SettingsPatch, ThemeId, UpdateStatus } from '../../shared/types';
+
+const THEMES: { id: ThemeId; label: string; bg: string; accent: string }[] = [
+  { id: 'midnight', label: 'Gece Mavisi', bg: '#0b1120', accent: '#3b82f6' },
+  { id: 'obsidian', label: 'Karbon Siyah', bg: '#09090b', accent: '#8b5cf6' },
+  { id: 'emerald', label: 'Zümrüt', bg: '#051512', accent: '#10b981' },
+  { id: 'ocean', label: 'Okyanus', bg: '#071521', accent: '#06b6d4' },
+  { id: 'light', label: 'Aydınlık', bg: '#f1f5f9', accent: '#2563eb' },
+];
 
 interface SettingsModalProps {
   settings: AppSettings;
@@ -121,6 +129,28 @@ export function SettingsModal({
             <X size={16} />
           </button>
         </div>
+
+        <section className="settings-section" style={{ borderTop: 'none', paddingTop: 0 }}>
+          <div className="settings-section-title">
+            <Palette size={15} />
+            <span>Tema & Görünüm</span>
+          </div>
+          <div className="theme-grid">
+            {THEMES.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                className={`theme-card ${settings.theme === t.id ? 'active' : ''}`}
+                onClick={() => void onUpdateSettings({ theme: t.id })}
+              >
+                <span className="theme-preview" style={{ background: t.bg }}>
+                  <span className="theme-preview-dot" style={{ background: t.accent }} />
+                </span>
+                <span className="theme-label">{t.label}</span>
+              </button>
+            ))}
+          </div>
+        </section>
 
         <section className="settings-section">
           <div className="settings-section-title">
