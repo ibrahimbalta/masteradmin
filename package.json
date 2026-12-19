@@ -9,8 +9,45 @@
     "build:electron": "node scripts/build-electron.mjs",
     "build": "vite build && node scripts/build-electron.mjs",
     "start": "npm run build && electron .",
+    "pack:win": "npm run build && electron-builder --win",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
+  },
+  "build": {
+    "appId": "com.kolaywebci.masteradmin",
+    "productName": "MasterAdmin",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "dist-electron/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "MasterAdmin"
+    }
   },
   "dependencies": {
     "lucide-react": "^0.475.0",
@@ -23,6 +60,7 @@
     "@types/react-dom": "^19.0.0",
     "@vitejs/plugin-react": "^4.3.4",
     "electron": "^35.0.0",
+    "electron-builder": "^26.18.0",
     "esbuild": "^0.25.0",
     "typescript": "^5.7.3",
     "vite": "^6.1.0",
