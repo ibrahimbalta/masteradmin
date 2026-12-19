@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { FolderInput, FolderOutput, Palette, Shield, X } from 'lucide-react';
+import { ExternalLink, FolderInput, FolderOutput, Palette, Shield, X } from 'lucide-react';
 import type { AppSettings, ImportSummary, SettingsPatch, ThemeId } from '../../shared/types';
 
 const THEMES: { id: ThemeId; label: string; bg: string; accent: string }[] = [
@@ -263,6 +263,25 @@ export function SettingsModal({
             />
             <span>Pencereyi kapatınca arka planda sistem tepsisine küçült</span>
           </label>
+        </section>
+
+        <section className="settings-section about-section">
+          <div className="about-row">
+            <div>
+              <div className="about-title">MasterAdmin v3.0</div>
+              <div className="about-author">Geliştirici: <strong>İbrahim Balta</strong></div>
+            </div>
+            <button
+              type="button"
+              className="btn-secondary btn-sm linkedin-btn"
+              onClick={() =>
+                void window.masterAdmin.shell.openExternal('https://www.linkedin.com/in/ibrahimbalta/')
+              }
+            >
+              <span>LinkedIn</span>
+              <ExternalLink size={12} />
+            </button>
+          </div>
         </section>
       </div>
     </div>

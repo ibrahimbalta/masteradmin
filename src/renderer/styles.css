@@ -1860,3 +1860,45 @@ input {
 .copy-input-row .form-input {
   flex: 1;
 }
+
+/* About / Developer Credit */
+.about-section {
+  padding-top: 12px;
+}
+
+.about-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--bg-canvas);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+}
+
+.about-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.about-author {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.about-author strong {
+  color: var(--text-primary);
+}
+
+.linkedin-btn {
+  border-color: rgba(10, 102, 194, 0.55);
+  color: #60a5fa;
+}
+
+.linkedin-btn:hover {
+  border-color: #0a66c2;
+  background: rgba(10, 102, 194, 0.16);
+}
