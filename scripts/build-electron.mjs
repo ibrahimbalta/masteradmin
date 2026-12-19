@@ -8,7 +8,7 @@ const shared = {
   platform: 'node',
   target: 'node22',
   format: 'cjs',
-  external: ['electron', 'electron-updater'],
+  external: ['electron'],
   sourcemap: true,
 };
 

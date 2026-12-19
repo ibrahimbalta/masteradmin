@@ -137,7 +137,13 @@ export function Sidebar({
     const isOpen = openProjectIds.has(project.id);
     const isActive = project.id === activeProjectId;
     const uptime = uptimeById[project.id];
-    const hasNotesOrLinks = Boolean(project.notes?.trim() || project.extraLinks?.length);
+    const openTaskCount = (project.tasks ?? []).filter((t) => !t.done).length;
+    const hasTracking = Boolean(
+      openTaskCount > 0 ||
+        project.notes?.trim() ||
+        project.extraLinks?.length ||
+        project.logs?.length,
+    );
 
     let uptimeTitle = 'Durum bilinmiyor';
     if (uptime?.status === 'up') {
@@ -196,6 +202,11 @@ export function Sidebar({
         <div className="project-meta">
           <div className="project-name-row">
             <span className="project-name">{project.name}</span>
+            {openTaskCount > 0 && (
+              <span className="task-count-pill" title={`${openTaskCount} açık görev`}>
+                {openTaskCount}
+              </span>
+            )}
             {uptime?.status === 'up' && typeof uptime.latencyMs === 'number' && (
               <span className="latency-pill" title={uptimeTitle}>
                 {uptime.latencyMs}ms
@@ -219,8 +230,8 @@ export function Sidebar({
           </button>
           <button
             type="button"
-            className={`icon-btn ${hasNotesOrLinks ? 'has-note' : ''}`}
-            title="Notlar ve Ek Linkler"
+            className={`icon-btn ${hasTracking ? 'has-note' : ''}`}
+            title="Proje Takibi (Görevler, Yenileme, Müşteri, Notlar)"
             onClick={(e) => {
               e.stopPropagation();
               onNotesClick(project);

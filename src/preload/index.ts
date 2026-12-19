@@ -8,7 +8,6 @@ import type {
   SettingsPatch,
   ShortcutAction,
   TabsSnapshot,
-  UpdateStatus,
   UptimeResult,
   ViewBounds,
 } from '../shared/types';
@@ -71,21 +70,6 @@ const api: MasterAdminApi = {
       ipcRenderer.on('lock:changed', handler);
       return () => {
         ipcRenderer.removeListener('lock:changed', handler);
-      };
-    },
-  },
-  updater: {
-    getStatus: () => ipcRenderer.invoke('updater:getStatus'),
-    check: () => ipcRenderer.invoke('updater:check'),
-    download: () => ipcRenderer.invoke('updater:download'),
-    install: () => ipcRenderer.invoke('updater:install'),
-    onStatus: (listener: (status: UpdateStatus) => void) => {
-      const handler = (_event: Electron.IpcRendererEvent, status: UpdateStatus) => {
-        listener(status);
-      };
-      ipcRenderer.on('updater:status', handler);
-      return () => {
-        ipcRenderer.removeListener('updater:status', handler);
       };
     },
   },

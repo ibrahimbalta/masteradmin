@@ -1,13 +1,12 @@
 import { app, BrowserWindow, safeStorage } from 'electron';
 import { join } from 'node:path';
-import type { LockState, ShortcutAction, UpdateStatus } from '../shared/types';
+import type { LockState, ShortcutAction } from '../shared/types';
 import { CredentialStore, type SecretCipher } from './credentialStore';
 import { ElectronViewHost, matchShortcut } from './electronViewHost';
 import { registerIpcHandlers, type LockController } from './ipc';
 import { SettingsStore } from './settingsStore';
 import { ProjectStore } from './store';
 import { resolveIconPath, TrayController } from './tray';
-import { UpdaterController } from './updater';
 import { UptimeMonitor } from './uptimeMonitor';
 import { ViewManager } from './viewManager';
 
@@ -128,12 +127,6 @@ function createMainWindow(): void {
   );
   viewManager.setLocked(locked);
 
-  const updater = new UpdaterController((status: UpdateStatus) => {
-    if (mainWindow && !mainWindow.isDestroyed()) {
-      mainWindow.webContents.send('updater:status', status);
-    }
-  });
-
   uptimeMonitor = new UptimeMonitor(
     () => store.list(),
     (results) => {
@@ -149,7 +142,6 @@ function createMainWindow(): void {
     viewManager,
     settingsStore,
     lockController,
-    updater,
     uptimeMonitor,
     credentialStore,
   );
@@ -173,9 +165,6 @@ function createMainWindow(): void {
       viewManager?.setLocked(locked);
     },
     onLock: () => lockController.lock(),
-    onCheckUpdate: () => {
-      void updater.check(false);
-    },
     onQuit: () => {
       isQuitting = true;
       app.quit();
@@ -208,14 +197,10 @@ function createMainWindow(): void {
     void mainWindow.loadFile(join(__dirname, '../../dist/index.html'));
   }
 
-  // Start uptime checks & silent update check after startup
+  // Start uptime checks after startup
   setTimeout(() => {
     uptimeMonitor?.start();
   }, 1500);
-
-  setTimeout(() => {
-    void updater.check(true);
-  }, 5000);
 }
 
 app.on('before-quit', () => {

@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
-import { Download, FolderInput, FolderOutput, Palette, RefreshCw, Shield, X } from 'lucide-react';
-import type { AppSettings, ImportSummary, SettingsPatch, ThemeId, UpdateStatus } from '../../shared/types';
+import { FolderInput, FolderOutput, Palette, Shield, X } from 'lucide-react';
+import type { AppSettings, ImportSummary, SettingsPatch, ThemeId } from '../../shared/types';
 
 const THEMES: { id: ThemeId; label: string; bg: string; accent: string }[] = [
   { id: 'midnight', label: 'Gece Mavisi', bg: '#0b1120', accent: '#3b82f6' },
@@ -12,16 +12,12 @@ const THEMES: { id: ThemeId; label: string; bg: string; accent: string }[] = [
 
 interface SettingsModalProps {
   settings: AppSettings;
-  updateStatus: UpdateStatus;
   onClose: () => void;
   onUpdateSettings: (patch: SettingsPatch) => Promise<void>;
   onSetPin: (newPin: string, currentPin?: string) => Promise<void>;
   onRemovePin: (currentPin: string) => Promise<void>;
   onExportJson: () => Promise<{ canceled: boolean; filePath?: string }>;
   onImportJson: () => Promise<{ canceled: boolean; summary?: ImportSummary }>;
-  onCheckUpdate: () => Promise<void>;
-  onDownloadUpdate: () => Promise<void>;
-  onInstallUpdate: () => Promise<void>;
 }
 
 function cleanIpcError(err: unknown): string {
@@ -31,16 +27,12 @@ function cleanIpcError(err: unknown): string {
 
 export function SettingsModal({
   settings,
-  updateStatus,
   onClose,
   onUpdateSettings,
   onSetPin,
   onRemovePin,
   onExportJson,
   onImportJson,
-  onCheckUpdate,
-  onDownloadUpdate,
-  onInstallUpdate,
 }: SettingsModalProps) {
   const [currentPin, setCurrentPin] = useState('');
   const [newPin, setNewPin] = useState('');
@@ -98,7 +90,7 @@ export function SettingsModal({
     try {
       const res = await onExportJson();
       if (!res.canceled) {
-        setBackupMsg({ type: 'ok', text: `Proje listesi dışa aktarıldı.` });
+        setBackupMsg({ type: 'ok', text: 'Proje listesi ve takip kayıtları dışa aktarıldı.' });
       }
     } catch (err) {
       setBackupMsg({ type: 'err', text: cleanIpcError(err) });
@@ -242,7 +234,7 @@ export function SettingsModal({
         <section className="settings-section">
           <div className="settings-section-title">Yedekleme & Paylaşım (JSON)</div>
           <p className="settings-hint">
-            Proje listeni, gruplarını, notlarını ve ek linklerini JSON olarak dışa aktar veya başka bilgisayardan içe aktar (oturum çerezleri ve şifreler dahil edilmez).
+            Proje listeni, gruplarını, görevlerini, yenileme tarihlerini ve işlem geçmişini JSON olarak yedekle (şifreler ve oturum çerezleri dahil edilmez).
           </p>
           {backupMsg && (
             <div className={backupMsg.type === 'err' ? 'form-error' : 'form-success'}>
@@ -271,35 +263,6 @@ export function SettingsModal({
             />
             <span>Pencereyi kapatınca arka planda sistem tepsisine küçült</span>
           </label>
-        </section>
-
-        <section className="settings-section">
-          <div className="settings-section-title">Otomatik Güncelleme (GitHub Releases)</div>
-          <p className="settings-hint">
-            {updateStatus.message || 'Yeni sürümler GitHub Releases üzerinden kontrol edilir.'}
-          </p>
-          <div className="pin-actions">
-            {updateStatus.state === 'available' ? (
-              <button type="button" className="btn-primary" onClick={() => void onDownloadUpdate()}>
-                <Download size={14} />
-                v{updateStatus.version} İndir
-              </button>
-            ) : updateStatus.state === 'downloaded' ? (
-              <button type="button" className="btn-primary" onClick={() => void onInstallUpdate()}>
-                Yeniden Başlat ve Güncelle
-              </button>
-            ) : (
-              <button
-                type="button"
-                className="btn-secondary"
-                disabled={updateStatus.state === 'checking' || updateStatus.state === 'downloading'}
-                onClick={() => void onCheckUpdate()}
-              >
-                <RefreshCw size={14} className={updateStatus.state === 'checking' ? 'spin' : ''} />
-                Güncellemeleri Kontrol Et
-              </button>
-            )}
-          </div>
         </section>
       </div>
     </div>

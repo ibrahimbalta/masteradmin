@@ -1,10 +1,20 @@
 import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
-import type { Project, ProjectExtraLink, ProjectInput } from '../shared/types';
+import type {
+  Project,
+  ProjectClient,
+  ProjectExtraLink,
+  ProjectInput,
+  ProjectLogEntry,
+  ProjectRenewal,
+  ProjectStatus,
+  ProjectTask,
+} from '../shared/types';
 
 const DEFAULT_COLOR = '#3b82f6';
 const DEFAULT_CATEGORY = 'Genel';
+const VALID_STATUSES: ProjectStatus[] = ['active', 'development', 'maintenance', 'paused', 'completed'];
 
 export function normalizeAdminUrl(raw: string): string {
   const trimmed = raw.trim();
@@ -46,16 +56,60 @@ function normalizeExtraLinks(links?: ProjectExtraLink[]): ProjectExtraLink[] {
   return result;
 }
 
-function validateInput(input: ProjectInput, existing?: Project): {
-  name: string;
-  url: string;
-  category: string;
-  color: string;
-  icon: string;
-  pinned: boolean;
-  notes: string;
-  extraLinks: ProjectExtraLink[];
-} {
+function normalizeTasks(tasks?: ProjectTask[]): ProjectTask[] {
+  if (!Array.isArray(tasks)) return [];
+  return tasks
+    .filter((t) => t && typeof t.text === 'string' && t.text.trim())
+    .map((t) => ({
+      id: typeof t.id === 'string' && t.id ? t.id : randomUUID(),
+      text: t.text.trim(),
+      done: Boolean(t.done),
+      createdAt: typeof t.createdAt === 'string' && t.createdAt ? t.createdAt : new Date().toISOString(),
+    }));
+}
+
+function normalizeLogs(logs?: ProjectLogEntry[]): ProjectLogEntry[] {
+  if (!Array.isArray(logs)) return [];
+  return logs
+    .filter((l) => l && typeof l.text === 'string' && l.text.trim())
+    .map((l) => ({
+      id: typeof l.id === 'string' && l.id ? l.id : randomUUID(),
+      date: typeof l.date === 'string' && l.date ? l.date : new Date().toISOString(),
+      text: l.text.trim(),
+    }));
+}
+
+function normalizeClient(client?: ProjectClient): ProjectClient {
+  if (!client || typeof client !== 'object') return {};
+  return {
+    name: typeof client.name === 'string' ? client.name.trim() : undefined,
+    phone: typeof client.phone === 'string' ? client.phone.trim() : undefined,
+    email: typeof client.email === 'string' ? client.email.trim() : undefined,
+  };
+}
+
+function normalizeRenewals(renewals?: ProjectRenewal): ProjectRenewal {
+  if (!renewals || typeof renewals !== 'object') return {};
+  return {
+    domainExpiry: typeof renewals.domainExpiry === 'string' ? renewals.domainExpiry.trim() : undefined,
+    hostingExpiry: typeof renewals.hostingExpiry === 'string' ? renewals.hostingExpiry.trim() : undefined,
+    paymentDue: typeof renewals.paymentDue === 'string' ? renewals.paymentDue.trim() : undefined,
+    feeNote: typeof renewals.feeNote === 'string' ? renewals.feeNote.trim() : undefined,
+  };
+}
+
+function cloneProject(p: Project): Project {
+  return {
+    ...p,
+    extraLinks: p.extraLinks.map((l) => ({ ...l })),
+    client: { ...p.client },
+    renewals: { ...p.renewals },
+    tasks: p.tasks.map((t) => ({ ...t })),
+    logs: p.logs.map((l) => ({ ...l })),
+  };
+}
+
+function validateInput(input: ProjectInput, existing?: Project) {
   const name = input.name.trim();
   if (!name) {
     throw new Error('Proje adı boş olamaz.');
@@ -71,14 +125,27 @@ function validateInput(input: ProjectInput, existing?: Project): {
     input.extraLinks !== undefined
       ? normalizeExtraLinks(input.extraLinks)
       : (existing?.extraLinks ?? []);
+  const status: ProjectStatus =
+    input.status && VALID_STATUSES.includes(input.status)
+      ? input.status
+      : (existing?.status ?? 'active');
+  const client =
+    input.client !== undefined ? normalizeClient(input.client) : (existing?.client ?? {});
+  const renewals =
+    input.renewals !== undefined ? normalizeRenewals(input.renewals) : (existing?.renewals ?? {});
+  const tasks =
+    input.tasks !== undefined ? normalizeTasks(input.tasks) : (existing?.tasks ?? []);
+  const logs =
+    input.logs !== undefined ? normalizeLogs(input.logs) : (existing?.logs ?? []);
 
-  return { name, url, category, color, icon, pinned, notes, extraLinks };
+  return { name, url, category, color, icon, pinned, notes, extraLinks, status, client, renewals, tasks, logs };
 }
 
 function hydrateProject(raw: Record<string, unknown>, index: number): Project | null {
   if (typeof raw.id !== 'string' || typeof raw.name !== 'string' || typeof raw.url !== 'string') {
     return null;
   }
+
   let extraLinks: ProjectExtraLink[] = [];
   if (Array.isArray(raw.extraLinks)) {
     extraLinks = raw.extraLinks
@@ -96,6 +163,10 @@ function hydrateProject(raw: Record<string, unknown>, index: number): Project | 
       }));
   }
 
+  const status = VALID_STATUSES.includes(raw.status as ProjectStatus)
+    ? (raw.status as ProjectStatus)
+    : 'active';
+
   return {
     id: raw.id,
     name: raw.name,
@@ -109,6 +180,11 @@ function hydrateProject(raw: Record<string, unknown>, index: number): Project | 
     faviconUrl: typeof raw.faviconUrl === 'string' ? raw.faviconUrl : null,
     notes: typeof raw.notes === 'string' ? raw.notes : '',
     extraLinks,
+    status,
+    client: normalizeClient(raw.client as ProjectClient | undefined),
+    renewals: normalizeRenewals(raw.renewals as ProjectRenewal | undefined),
+    tasks: normalizeTasks(raw.tasks as ProjectTask[] | undefined),
+    logs: normalizeLogs(raw.logs as ProjectLogEntry[] | undefined),
   };
 }
 
@@ -120,14 +196,12 @@ export class ProjectStore {
   }
 
   list(): Project[] {
-    return [...this.projects]
-      .sort((a, b) => a.order - b.order)
-      .map((p) => ({ ...p, extraLinks: p.extraLinks.map((l) => ({ ...l })) }));
+    return [...this.projects].sort((a, b) => a.order - b.order).map(cloneProject);
   }
 
   get(id: string): Project | undefined {
     const found = this.projects.find((p) => p.id === id);
-    return found ? { ...found, extraLinks: found.extraLinks.map((l) => ({ ...l })) } : undefined;
+    return found ? cloneProject(found) : undefined;
   }
 
   create(input: ProjectInput): Project {
@@ -142,7 +216,7 @@ export class ProjectStore {
     };
     this.projects.push(project);
     this.save();
-    return { ...project, extraLinks: project.extraLinks.map((l) => ({ ...l })) };
+    return cloneProject(project);
   }
 
   update(id: string, input: ProjectInput): Project {
@@ -158,7 +232,7 @@ export class ProjectStore {
     };
     this.projects[index] = updated;
     this.save();
-    return { ...updated, extraLinks: updated.extraLinks.map((l) => ({ ...l })) };
+    return cloneProject(updated);
   }
 
   setFavicon(id: string, faviconUrl: string | null): Project | undefined {
@@ -227,18 +301,25 @@ export class ProjectStore {
   exportJson(): string {
     return JSON.stringify(
       {
-        version: 2,
+        version: 3,
         exportedAt: new Date().toISOString(),
-        projects: this.list().map(({ name, url, category, color, icon, pinned, notes, extraLinks }) => ({
-          name,
-          url,
-          category,
-          color,
-          icon,
-          pinned,
-          notes,
-          extraLinks,
-        })),
+        projects: this.list().map(
+          ({ name, url, category, color, icon, pinned, notes, extraLinks, status, client, renewals, tasks, logs }) => ({
+            name,
+            url,
+            category,
+            color,
+            icon,
+            pinned,
+            notes,
+            extraLinks,
+            status,
+            client,
+            renewals,
+            tasks,
+            logs,
+          }),
+        ),
       },
       null,
       2,

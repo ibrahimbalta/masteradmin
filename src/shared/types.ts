@@ -1,7 +1,35 @@
+export type ProjectStatus = 'active' | 'development' | 'maintenance' | 'paused' | 'completed';
+
 export interface ProjectExtraLink {
   id: string;
   label: string;
   url: string;
+}
+
+export interface ProjectTask {
+  id: string;
+  text: string;
+  done: boolean;
+  createdAt: string;
+}
+
+export interface ProjectRenewal {
+  domainExpiry?: string;
+  hostingExpiry?: string;
+  paymentDue?: string;
+  feeNote?: string;
+}
+
+export interface ProjectClient {
+  name?: string;
+  phone?: string;
+  email?: string;
+}
+
+export interface ProjectLogEntry {
+  id: string;
+  date: string;
+  text: string;
 }
 
 export interface Project {
@@ -17,6 +45,11 @@ export interface Project {
   faviconUrl: string | null;
   notes: string;
   extraLinks: ProjectExtraLink[];
+  status: ProjectStatus;
+  client: ProjectClient;
+  renewals: ProjectRenewal;
+  tasks: ProjectTask[];
+  logs: ProjectLogEntry[];
 }
 
 export interface ProjectInput {
@@ -28,6 +61,11 @@ export interface ProjectInput {
   pinned?: boolean;
   notes?: string;
   extraLinks?: ProjectExtraLink[];
+  status?: ProjectStatus;
+  client?: ProjectClient;
+  renewals?: ProjectRenewal;
+  tasks?: ProjectTask[];
+  logs?: ProjectLogEntry[];
 }
 
 export interface TabState {
@@ -87,21 +125,6 @@ export interface CredentialSummary {
 export interface LockState {
   locked: boolean;
   hasPin: boolean;
-}
-
-export interface UpdateStatus {
-  state:
-    | 'idle'
-    | 'checking'
-    | 'available'
-    | 'not-available'
-    | 'downloading'
-    | 'downloaded'
-    | 'error'
-    | 'not-configured';
-  version?: string;
-  percent?: number;
-  message?: string;
 }
 
 export interface UptimeResult {
@@ -164,13 +187,6 @@ export interface MasterAdminApi {
     lock: () => Promise<LockState>;
     unlock: (pin: string) => Promise<{ ok: boolean; state: LockState }>;
     onChanged: (listener: (state: LockState) => void) => () => void;
-  };
-  updater: {
-    getStatus: () => Promise<UpdateStatus>;
-    check: () => Promise<UpdateStatus>;
-    download: () => Promise<void>;
-    install: () => Promise<void>;
-    onStatus: (listener: (status: UpdateStatus) => void) => () => void;
   };
   uptime: {
     getAll: () => Promise<Record<string, UptimeResult>>;

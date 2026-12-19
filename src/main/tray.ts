@@ -5,7 +5,6 @@ import { join } from 'node:path';
 export interface TrayCallbacks {
   onShow: () => void;
   onLock: () => void;
-  onCheckUpdate: () => void;
   onQuit: () => void;
   hasPin: () => boolean;
 }
@@ -54,13 +53,6 @@ export class TrayController {
         click: () => {
           this.showWindow();
           this.callbacks.onLock();
-        },
-      },
-      {
-        label: 'Güncellemeleri Kontrol Et',
-        click: () => {
-          this.showWindow();
-          this.callbacks.onCheckUpdate();
         },
       },
       { type: 'separator' },

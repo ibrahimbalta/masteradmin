@@ -16,6 +16,11 @@ function makeProject(id: string, url: string): Project {
     faviconUrl: null,
     notes: '',
     extraLinks: [],
+    status: 'active',
+    client: {},
+    renewals: {},
+    tasks: [],
+    logs: [],
   };
 }
 

@@ -1,6 +1,6 @@
 {
   "name": "masteradmin",
-  "version": "2.1.0",
+  "version": "3.0.0",
   "private": true,
   "description": "Tek pencereden tum projelerin admin panellerini izole oturumlarla yonetme uygulamasi",
   "main": "dist-electron/main/index.cjs",
@@ -25,13 +25,6 @@
       "build/icon.png",
       "build/icon.ico",
       "package.json"
-    ],
-    "publish": [
-      {
-        "provider": "github",
-        "owner": "GITHUB_KULLANICI_ADIN",
-        "repo": "masteradmin"
-      }
     ],
     "win": {
       "icon": "build/icon.ico",
@@ -62,7 +55,6 @@
     }
   },
   "dependencies": {
-    "electron-updater": "^6.8.11",
     "lucide-react": "^0.475.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"

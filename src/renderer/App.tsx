@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Plus } from 'lucide-react';
 import type {
   AppSettings,
   CredentialSummary,
@@ -10,21 +9,19 @@ import type {
   ProjectInput,
   SettingsPatch,
   TabsSnapshot,
-  UpdateStatus,
   UptimeResult,
 } from '../shared/types';
 import { CommandPalette } from './components/CommandPalette';
 import { CredentialModal } from './components/CredentialModal';
+import { Dashboard } from './components/Dashboard';
 import { ErrorBanner } from './components/ErrorBanner';
 import { LockScreen } from './components/LockScreen';
-import { ProjectAvatar } from './components/ProjectAvatar';
 import { ProjectModal } from './components/ProjectModal';
-import { ProjectNotesModal } from './components/ProjectNotesModal';
+import { ProjectTrackingModal } from './components/ProjectTrackingModal';
 import { SettingsModal } from './components/SettingsModal';
 import { Sidebar } from './components/Sidebar';
 import { TabBar } from './components/TabBar';
 import { Toolbar } from './components/Toolbar';
-import { UpdateBanner } from './components/UpdateBanner';
 
 export function App() {
   const [projects, setProjects] = useState<Project[]>([]);
@@ -40,17 +37,19 @@ export function App() {
     theme: 'midnight',
   });
   const [lockState, setLockState] = useState<LockState>({ locked: false, hasPin: false });
-  const [updateStatus, setUpdateStatus] = useState<UpdateStatus>({ state: 'idle' });
-  const [updateDismissed, setUpdateDismissed] = useState(false);
   const [uptimeById, setUptimeById] = useState<Record<string, UptimeResult>>({});
   const [credSummaries, setCredSummaries] = useState<Record<string, CredentialSummary>>({});
 
+  const [showDashboard, setShowDashboard] = useState(true);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [editingProject, setEditingProject] = useState<Project | null>(null);
-  const [notesProject, setNotesProject] = useState<Project | null>(null);
+  const [trackingState, setTrackingState] = useState<{
+    project: Project;
+    tab?: 'tasks' | 'info' | 'logs' | 'notes';
+  } | null>(null);
   const [credProject, setCredProject] = useState<Project | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Project | null>(null);
 
@@ -90,6 +89,8 @@ export function App() {
     [snapshot],
   );
 
+  const isDashboardVisible = showDashboard || !activeTab;
+
   const syncBounds = useCallback(() => {
     const el = viewportRef.current;
     if (!el) return;
@@ -109,23 +110,23 @@ export function App() {
       window.masterAdmin.tabs.getState(),
       window.masterAdmin.settings.get(),
       window.masterAdmin.lock.getState(),
-      window.masterAdmin.updater.getStatus(),
       window.masterAdmin.uptime.getAll(),
       window.masterAdmin.credentials.listSummaries(),
-    ]).then(([projList, tabState, appSettings, initialLock, initialUpdate, initialUptime, creds]) => {
+    ]).then(([projList, tabState, appSettings, initialLock, initialUptime, creds]) => {
       if (!active) return;
       setProjects(projList);
       setSnapshot(tabState);
       setSettings(appSettings);
       setLockState(initialLock);
-      setUpdateStatus(initialUpdate);
       setUptimeById(initialUptime);
       setCredSummaries(creds);
+      if (tabState.activeProjectId) {
+        setShowDashboard(false);
+      }
     });
 
     const unsubTabs = window.masterAdmin.tabs.onUpdated((next) => {
       setSnapshot(next);
-      // Sync newly captured favicons into project list state
       setProjects((prev) => {
         let changed = false;
         const updated = prev.map((p) => {
@@ -141,17 +142,7 @@ export function App() {
     });
 
     const unsubLock = window.masterAdmin.lock.onChanged((next) => setLockState(next));
-
-    const unsubUpdater = window.masterAdmin.updater.onStatus((next) => {
-      setUpdateStatus(next);
-      if (next.state === 'available' || next.state === 'downloaded') {
-        setUpdateDismissed(false);
-      }
-    });
-
-    const unsubUptime = window.masterAdmin.uptime.onUpdated((results) => {
-      setUptimeById(results);
-    });
+    const unsubUptime = window.masterAdmin.uptime.onUpdated((results) => setUptimeById(results));
 
     const unsubShortcuts = window.masterAdmin.shortcuts.onAction((action) => {
       const current = snapshotRef.current;
@@ -172,6 +163,7 @@ export function App() {
         case 'select-tab-index': {
           const target = current.tabs[action.index];
           if (target) {
+            setShowDashboard(false);
             void window.masterAdmin.tabs.activate(target.projectId);
           }
           break;
@@ -183,7 +175,6 @@ export function App() {
       active = false;
       unsubTabs();
       unsubLock();
-      unsubUpdater();
       unsubUptime();
       unsubShortcuts();
     };
@@ -201,14 +192,15 @@ export function App() {
       observer.disconnect();
       window.removeEventListener('resize', syncBounds);
     };
-  }, [syncBounds, sidebarOpen, Boolean(activeTab), updateStatus.state, updateDismissed]);
+  }, [syncBounds, sidebarOpen, isDashboardVisible]);
 
   const shouldHideNativeView =
+    isDashboardVisible ||
     lockState.locked ||
     modalOpen ||
     settingsOpen ||
     paletteOpen ||
-    Boolean(notesProject) ||
+    Boolean(trackingState) ||
     Boolean(credProject) ||
     Boolean(deleteTarget) ||
     Boolean(activeTab?.loadError);
@@ -222,19 +214,25 @@ export function App() {
   }, [settings.theme]);
 
   const handleOpenProject = async (projectId: string) => {
+    setShowDashboard(false);
     const next = await window.masterAdmin.tabs.open(projectId);
     setSnapshot(next);
     requestAnimationFrame(syncBounds);
   };
 
   const handleActivateTab = async (projectId: string) => {
+    setShowDashboard(false);
     const next = await window.masterAdmin.tabs.activate(projectId);
     setSnapshot(next);
+    requestAnimationFrame(syncBounds);
   };
 
   const handleCloseTab = async (projectId: string) => {
     const next = await window.masterAdmin.tabs.close(projectId);
     setSnapshot(next);
+    if (!next.activeProjectId) {
+      setShowDashboard(true);
+    }
   };
 
   const handleSuspendTab = async (projectId: string) => {
@@ -259,13 +257,14 @@ export function App() {
     } else {
       const created = await window.masterAdmin.projects.create(input);
       setProjects((prev) => [...prev, created]);
+      setShowDashboard(false);
       const next = await window.masterAdmin.tabs.open(created.id);
       setSnapshot(next);
       requestAnimationFrame(syncBounds);
     }
   };
 
-  const handleSaveNotes = async (id: string, input: ProjectInput) => {
+  const handleSaveTracking = async (id: string, input: ProjectInput) => {
     const updated = await window.masterAdmin.projects.update(id, input);
     setProjects((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
   };
@@ -349,22 +348,15 @@ export function App() {
 
   return (
     <div className="app-shell">
-      {!updateDismissed && (
-        <UpdateBanner
-          status={updateStatus}
-          onDownload={() => void window.masterAdmin.updater.download()}
-          onInstall={() => void window.masterAdmin.updater.install()}
-          onDismiss={() => setUpdateDismissed(true)}
-        />
-      )}
-
       <TabBar
         tabs={snapshot.tabs}
         activeProjectId={snapshot.activeProjectId}
         splitProjectId={snapshot.splitProjectId}
+        showDashboard={isDashboardVisible}
         projectsById={projectsById}
         sidebarOpen={sidebarOpen}
         onToggleSidebar={() => setSidebarOpen((v) => !v)}
+        onShowDashboard={() => setShowDashboard(true)}
         onSelectTab={handleActivateTab}
         onCloseTab={handleCloseTab}
         onSuspendTab={handleSuspendTab}
@@ -376,7 +368,7 @@ export function App() {
           <Sidebar
             projects={projects}
             openProjectIds={openProjectIds}
-            activeProjectId={snapshot.activeProjectId}
+            activeProjectId={isDashboardVisible ? null : snapshot.activeProjectId}
             hasPin={settings.hasPin}
             uptimeById={uptimeById}
             onOpenProject={handleOpenProject}
@@ -390,7 +382,7 @@ export function App() {
             }}
             onDeleteClick={(project) => setDeleteTarget(project)}
             onTogglePin={(id) => void handleTogglePin(id)}
-            onNotesClick={(project) => setNotesProject(project)}
+            onNotesClick={(project) => setTrackingState({ project, tab: 'tasks' })}
             onRenameCategory={(oldName, newName) => void handleRenameCategory(oldName, newName)}
             onReorder={(ids, movedId, newCat) => void handleReorder(ids, movedId, newCat)}
             onCheckUptime={() => void window.masterAdmin.uptime.checkAll()}
@@ -400,7 +392,7 @@ export function App() {
         )}
 
         <main className="workspace">
-          {activeTab && (
+          {!isDashboardVisible && activeTab && (
             <Toolbar
               tab={activeTab}
               project={projectsById.get(activeTab.projectId)}
@@ -410,63 +402,33 @@ export function App() {
               projectsById={projectsById}
               onNavigate={handleNavigate}
               onOpenExternal={(url) => void window.masterAdmin.shell.openExternal(url)}
-              onOpenNotes={(project) => setNotesProject(project)}
+              onOpenNotes={(project) => setTrackingState({ project, tab: 'tasks' })}
               onOpenCredentials={(project) => setCredProject(project)}
               onSetSplit={(id) => void handleSetSplit(id)}
             />
           )}
 
           <div ref={viewportRef} className="viewport">
-            {!activeTab ? (
-              <div className="empty-state">
-                <h2>Tüm Admin Panellerin Tek Pencerede</h2>
-                <p>
-                  Her proje kendi izole oturumuna sahiptir. Bir kez giriş yap, sekmeler arasında
-                  anında geçiş yaparak güncellemelerini tamamla.
-                </p>
-
-                {projects.length === 0 ? (
-                  <button
-                    type="button"
-                    className="btn-primary"
-                    onClick={() => {
-                      setEditingProject(null);
-                      setModalOpen(true);
-                    }}
-                  >
-                    <Plus size={15} />
-                    İlk Projeni Ekle
-                  </button>
-                ) : (
-                  <div className="quick-grid">
-                    {projects.map((p) => (
-                      <button
-                        key={p.id}
-                        type="button"
-                        className="quick-card"
-                        onClick={() => void handleOpenProject(p.id)}
-                      >
-                        <div className="project-icon">
-                          <ProjectAvatar
-                            faviconUrl={p.faviconUrl}
-                            icon={p.icon}
-                            color={p.color}
-                          />
-                        </div>
-                        <span className="project-name">{p.name}</span>
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            ) : activeTab.loadError ? (
+            {isDashboardVisible ? (
+              <Dashboard
+                projects={projects}
+                uptimeById={uptimeById}
+                onOpenProject={(id) => void handleOpenProject(id)}
+                onOpenTracking={(project, tab) => setTrackingState({ project, tab })}
+                onAddProject={() => {
+                  setEditingProject(null);
+                  setModalOpen(true);
+                }}
+                onCheckUptime={() => void window.masterAdmin.uptime.checkAll()}
+              />
+            ) : activeTab?.loadError ? (
               <ErrorBanner
                 message={activeTab.loadError}
                 url={activeTab.url}
                 onRetry={() => handleNavigate(activeTab.projectId, 'reload')}
                 onOpenExternal={() => void window.masterAdmin.shell.openExternal(activeTab.url)}
               />
-            ) : activeTab.suspended ? (
+            ) : activeTab?.suspended ? (
               <div className="empty-state">
                 <h2>Bu Sekme Uyutuldu</h2>
                 <p>RAM tasarrufu için duraklatıldı. Oturumun ve çerezlerin saklanıyor.</p>
@@ -495,11 +457,12 @@ export function App() {
         />
       )}
 
-      {notesProject && (
-        <ProjectNotesModal
-          project={notesProject}
-          onClose={() => setNotesProject(null)}
-          onSave={handleSaveNotes}
+      {trackingState && (
+        <ProjectTrackingModal
+          project={trackingState.project}
+          initialTab={trackingState.tab}
+          onClose={() => setTrackingState(null)}
+          onSave={handleSaveTracking}
           onOpenExternal={(url) => void window.masterAdmin.shell.openExternal(url)}
         />
       )}
@@ -533,18 +496,12 @@ export function App() {
       {settingsOpen && (
         <SettingsModal
           settings={settings}
-          updateStatus={updateStatus}
           onClose={() => setSettingsOpen(false)}
           onUpdateSettings={handleUpdateSettings}
           onSetPin={handleSetPin}
           onRemovePin={handleRemovePin}
           onExportJson={() => window.masterAdmin.projects.exportToFile()}
           onImportJson={handleImportJson}
-          onCheckUpdate={async () => {
-            await window.masterAdmin.updater.check();
-          }}
-          onDownloadUpdate={() => window.masterAdmin.updater.download()}
-          onInstallUpdate={() => window.masterAdmin.updater.install()}
         />
       )}
 

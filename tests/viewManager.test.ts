@@ -16,6 +16,11 @@ function makeProject(id: string, url = `https://${id}.example.com/admin`): Proje
     faviconUrl: null,
     notes: '',
     extraLinks: [],
+    status: 'active',
+    client: {},
+    renewals: {},
+    tasks: [],
+    logs: [],
   };
 }
 

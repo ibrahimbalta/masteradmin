@@ -1,4 +1,4 @@
-import { Loader2, Moon, PanelLeft, Search, X } from 'lucide-react';
+import { LayoutDashboard, Loader2, Moon, PanelLeft, Search, X } from 'lucide-react';
 import type { Project, TabState } from '../../shared/types';
 import { ProjectAvatar } from './ProjectAvatar';
 
@@ -6,9 +6,11 @@ interface TabBarProps {
   tabs: TabState[];
   activeProjectId: string | null;
   splitProjectId: string | null;
+  showDashboard: boolean;
   projectsById: Map<string, Project>;
   sidebarOpen: boolean;
   onToggleSidebar: () => void;
+  onShowDashboard: () => void;
   onSelectTab: (projectId: string) => void;
   onCloseTab: (projectId: string) => void;
   onSuspendTab: (projectId: string) => void;
@@ -19,9 +21,11 @@ export function TabBar({
   tabs,
   activeProjectId,
   splitProjectId,
+  showDashboard,
   projectsById,
   sidebarOpen,
   onToggleSidebar,
+  onShowDashboard,
   onSelectTab,
   onCloseTab,
   onSuspendTab,
@@ -38,14 +42,24 @@ export function TabBar({
         <PanelLeft size={16} />
       </button>
 
+      <button
+        type="button"
+        className={`dashboard-tab-btn ${showDashboard || tabs.length === 0 ? 'active' : ''}`}
+        onClick={onShowDashboard}
+        title="Proje Takip Panosu (Genel Bakış)"
+      >
+        <LayoutDashboard size={14} />
+        <span>Pano</span>
+      </button>
+
       <div className="tabbar-tabs">
         {tabs.length === 0 ? (
-          <span className="tabbar-empty">Açık sekme yok — soldan proje seçin veya Ctrl+K ile arayın</span>
+          <span className="tabbar-empty">Açık admin sekmesi yok — soldan veya panodan proje açın</span>
         ) : (
           tabs.map((tab, index) => {
             const project = projectsById.get(tab.projectId);
-            const isActive = tab.projectId === activeProjectId;
-            const isSplit = tab.projectId === splitProjectId;
+            const isActive = !showDashboard && tab.projectId === activeProjectId;
+            const isSplit = !showDashboard && tab.projectId === splitProjectId;
             return (
               <div
                 key={tab.projectId}

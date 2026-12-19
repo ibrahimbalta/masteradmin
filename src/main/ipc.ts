@@ -11,7 +11,6 @@ import type {
 import { CredentialStore } from './credentialStore';
 import { SettingsStore } from './settingsStore';
 import { normalizeAdminUrl, ProjectStore } from './store';
-import { UpdaterController } from './updater';
 import { UptimeMonitor } from './uptimeMonitor';
 import { ViewManager } from './viewManager';
 
@@ -28,7 +27,6 @@ export function registerIpcHandlers(
   viewManager: ViewManager,
   settingsStore: SettingsStore,
   lockController: LockController,
-  updater: UpdaterController,
   uptimeMonitor: UptimeMonitor,
   credentialStore: CredentialStore,
 ): void {
@@ -160,12 +158,6 @@ export function registerIpcHandlers(
   ipcMain.handle('lock:getState', () => lockController.getState());
   ipcMain.handle('lock:lock', () => lockController.lock());
   ipcMain.handle('lock:unlock', (_event, pin: string) => lockController.unlock(pin));
-
-  // Auto-updater
-  ipcMain.handle('updater:getStatus', () => updater.getStatus());
-  ipcMain.handle('updater:check', () => updater.check(false));
-  ipcMain.handle('updater:download', () => updater.download());
-  ipcMain.handle('updater:install', () => updater.install());
 
   // Uptime
   ipcMain.handle('uptime:getAll', () => uptimeMonitor.getAll());

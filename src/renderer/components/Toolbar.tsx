@@ -41,7 +41,10 @@ export function Toolbar({
 }: ToolbarProps) {
   const splitCandidates = allTabs.filter((t) => t.projectId !== tab.projectId);
   const splitProject = splitTab ? projectsById.get(splitTab.projectId) : undefined;
-  const hasNotesOrLinks = Boolean(project?.notes?.trim() || project?.extraLinks?.length);
+  const openTasks = (project?.tasks ?? []).filter((t) => !t.done).length;
+  const hasNotesOrLinks = Boolean(
+    openTasks > 0 || project?.notes?.trim() || project?.extraLinks?.length || project?.logs?.length,
+  );
 
   return (
     <div className="toolbar">
@@ -118,11 +121,11 @@ export function Toolbar({
         <button
           type="button"
           className={`toolbar-chip ${hasNotesOrLinks ? 'accent' : ''}`}
-          title="Proje Notları ve Ek Linkler"
+          title="Görevler, Yenileme Tarihleri, İşlem Geçmişi ve Notlar"
           onClick={() => onOpenNotes(project)}
         >
           <StickyNote size={13} />
-          <span>Notlar{project.extraLinks.length > 0 ? ` (${project.extraLinks.length})` : ''}</span>
+          <span>Takip{openTasks > 0 ? ` (${openTasks})` : ''}</span>
         </button>
       )}
 
