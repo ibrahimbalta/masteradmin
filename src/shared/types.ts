@@ -40,6 +40,37 @@ export interface ViewBounds {
 
 export type NavAction = 'back' | 'forward' | 'reload' | 'stop' | 'home';
 
+export interface AppSettings {
+  hasPin: boolean;
+  lockOnStartup: boolean;
+  closeToTray: boolean;
+}
+
+export interface SettingsPatch {
+  lockOnStartup?: boolean;
+  closeToTray?: boolean;
+}
+
+export interface LockState {
+  locked: boolean;
+  hasPin: boolean;
+}
+
+export interface UpdateStatus {
+  state:
+    | 'idle'
+    | 'checking'
+    | 'available'
+    | 'not-available'
+    | 'downloading'
+    | 'downloaded'
+    | 'error'
+    | 'not-configured';
+  version?: string;
+  percent?: number;
+  message?: string;
+}
+
 export interface MasterAdminApi {
   projects: {
     list: () => Promise<Project[]>;
@@ -61,6 +92,25 @@ export interface MasterAdminApi {
   };
   shell: {
     openExternal: (url: string) => Promise<void>;
+  };
+  settings: {
+    get: () => Promise<AppSettings>;
+    update: (patch: SettingsPatch) => Promise<AppSettings>;
+    setPin: (newPin: string, currentPin?: string) => Promise<AppSettings>;
+    removePin: (currentPin: string) => Promise<AppSettings>;
+  };
+  lock: {
+    getState: () => Promise<LockState>;
+    lock: () => Promise<LockState>;
+    unlock: (pin: string) => Promise<{ ok: boolean; state: LockState }>;
+    onChanged: (listener: (state: LockState) => void) => () => void;
+  };
+  updater: {
+    getStatus: () => Promise<UpdateStatus>;
+    check: () => Promise<UpdateStatus>;
+    download: () => Promise<void>;
+    install: () => Promise<void>;
+    onStatus: (listener: (status: UpdateStatus) => void) => () => void;
   };
 }
 

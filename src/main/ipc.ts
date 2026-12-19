@@ -1,9 +1,24 @@
 import { ipcMain, session, shell } from 'electron';
-import type { NavAction, ProjectInput, ViewBounds } from '../shared/types';
+import type { LockState, NavAction, ProjectInput, SettingsPatch, ViewBounds } from '../shared/types';
+import { SettingsStore } from './settingsStore';
 import { normalizeAdminUrl, ProjectStore } from './store';
+import { UpdaterController } from './updater';
 import { ViewManager } from './viewManager';
 
-export function registerIpcHandlers(store: ProjectStore, viewManager: ViewManager): void {
+export interface LockController {
+  getState: () => LockState;
+  lock: () => LockState;
+  unlock: (pin: string) => { ok: boolean; state: LockState };
+  onSettingsChanged: () => void;
+}
+
+export function registerIpcHandlers(
+  store: ProjectStore,
+  viewManager: ViewManager,
+  settingsStore: SettingsStore,
+  lockController: LockController,
+  updater: UpdaterController,
+): void {
   ipcMain.handle('projects:list', () => store.list());
 
   ipcMain.handle('projects:create', (_event, input: ProjectInput) => store.create(input));
@@ -55,4 +70,36 @@ export function registerIpcHandlers(store: ProjectStore, viewManager: ViewManage
     const safeUrl = normalizeAdminUrl(url);
     await shell.openExternal(safeUrl);
   });
+
+  // Settings & PIN
+  ipcMain.handle('settings:get', () => settingsStore.getPublic());
+
+  ipcMain.handle('settings:update', (_event, patch: SettingsPatch) => {
+    const next = settingsStore.update(patch);
+    lockController.onSettingsChanged();
+    return next;
+  });
+
+  ipcMain.handle('settings:setPin', (_event, newPin: string, currentPin?: string) => {
+    const next = settingsStore.setPin(newPin, currentPin);
+    lockController.onSettingsChanged();
+    return next;
+  });
+
+  ipcMain.handle('settings:removePin', (_event, currentPin: string) => {
+    const next = settingsStore.removePin(currentPin);
+    lockController.onSettingsChanged();
+    return next;
+  });
+
+  // Lock
+  ipcMain.handle('lock:getState', () => lockController.getState());
+  ipcMain.handle('lock:lock', () => lockController.lock());
+  ipcMain.handle('lock:unlock', (_event, pin: string) => lockController.unlock(pin));
+
+  // Auto-updater
+  ipcMain.handle('updater:getStatus', () => updater.getStatus());
+  ipcMain.handle('updater:check', () => updater.check(false));
+  ipcMain.handle('updater:download', () => updater.download());
+  ipcMain.handle('updater:install', () => updater.install());
 }

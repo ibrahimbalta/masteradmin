@@ -1,15 +1,18 @@
 import { useMemo, useState } from 'react';
-import { ChevronDown, ChevronRight, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { ChevronDown, ChevronRight, Lock, Pencil, Plus, Search, Settings, Trash2 } from 'lucide-react';
 import type { Project } from '../../shared/types';
 
 interface SidebarProps {
   projects: Project[];
   openProjectIds: Set<string>;
   activeProjectId: string | null;
+  hasPin: boolean;
   onOpenProject: (projectId: string) => void;
   onAddClick: () => void;
   onEditClick: (project: Project) => void;
   onDeleteClick: (project: Project) => void;
+  onLockClick: () => void;
+  onSettingsClick: () => void;
 }
 
 function getHostname(url: string): string {
@@ -24,10 +27,13 @@ export function Sidebar({
   projects,
   openProjectIds,
   activeProjectId,
+  hasPin,
   onOpenProject,
   onAddClick,
   onEditClick,
   onDeleteClick,
+  onLockClick,
+  onSettingsClick,
 }: SidebarProps) {
   const [query, setQuery] = useState('');
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
@@ -160,6 +166,27 @@ export function Sidebar({
             );
           })
         )}
+      </div>
+
+      <div className="sidebar-footer">
+        <button
+          type="button"
+          className="sidebar-footer-btn"
+          onClick={onLockClick}
+          title={hasPin ? 'Uygulamayı kilitle (Ctrl+L)' : 'PIN kilidi oluştur'}
+        >
+          <Lock size={14} />
+          <span>{hasPin ? 'Kilitle' : 'PIN Kur'}</span>
+        </button>
+        <button
+          type="button"
+          className="sidebar-footer-btn"
+          onClick={onSettingsClick}
+          title="Ayarlar"
+        >
+          <Settings size={14} />
+          <span>Ayarlar</span>
+        </button>
       </div>
     </aside>
   );

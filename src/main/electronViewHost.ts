@@ -81,7 +81,10 @@ class ElectronManagedView implements ManagedView {
 }
 
 export class ElectronViewHost implements ViewHost {
-  constructor(private readonly mainWindow: BrowserWindow) {}
+  constructor(
+    private readonly mainWindow: BrowserWindow,
+    private readonly onLockShortcut?: () => void,
+  ) {}
 
   createView(partition: string): ManagedView {
     const ses = session.fromPartition(partition);
@@ -92,6 +95,13 @@ export class ElectronViewHost implements ViewHost {
         nodeIntegration: false,
         sandbox: true,
       },
+    });
+
+    nativeView.webContents.on('before-input-event', (event, input) => {
+      if (input.type === 'keyDown' && (input.control || input.meta) && !input.alt && input.key.toLowerCase() === 'l') {
+        event.preventDefault();
+        this.onLockShortcut?.();
+      }
     });
 
     // Allow OAuth/SSO popups inside a child window sharing the same isolated session

@@ -1,5 +1,14 @@
 import { contextBridge, ipcRenderer } from 'electron';
-import type { MasterAdminApi, NavAction, ProjectInput, TabsSnapshot, ViewBounds } from '../shared/types';
+import type {
+  LockState,
+  MasterAdminApi,
+  NavAction,
+  ProjectInput,
+  SettingsPatch,
+  TabsSnapshot,
+  UpdateStatus,
+  ViewBounds,
+} from '../shared/types';
 
 const api: MasterAdminApi = {
   projects: {
@@ -31,6 +40,42 @@ const api: MasterAdminApi = {
   },
   shell: {
     openExternal: (url: string) => ipcRenderer.invoke('shell:openExternal', url),
+  },
+  settings: {
+    get: () => ipcRenderer.invoke('settings:get'),
+    update: (patch: SettingsPatch) => ipcRenderer.invoke('settings:update', patch),
+    setPin: (newPin: string, currentPin?: string) =>
+      ipcRenderer.invoke('settings:setPin', newPin, currentPin),
+    removePin: (currentPin: string) => ipcRenderer.invoke('settings:removePin', currentPin),
+  },
+  lock: {
+    getState: () => ipcRenderer.invoke('lock:getState'),
+    lock: () => ipcRenderer.invoke('lock:lock'),
+    unlock: (pin: string) => ipcRenderer.invoke('lock:unlock', pin),
+    onChanged: (listener: (state: LockState) => void) => {
+      const handler = (_event: Electron.IpcRendererEvent, state: LockState) => {
+        listener(state);
+      };
+      ipcRenderer.on('lock:changed', handler);
+      return () => {
+        ipcRenderer.removeListener('lock:changed', handler);
+      };
+    },
+  },
+  updater: {
+    getStatus: () => ipcRenderer.invoke('updater:getStatus'),
+    check: () => ipcRenderer.invoke('updater:check'),
+    download: () => ipcRenderer.invoke('updater:download'),
+    install: () => ipcRenderer.invoke('updater:install'),
+    onStatus: (listener: (status: UpdateStatus) => void) => {
+      const handler = (_event: Electron.IpcRendererEvent, status: UpdateStatus) => {
+        listener(status);
+      };
+      ipcRenderer.on('updater:status', handler);
+      return () => {
+        ipcRenderer.removeListener('updater:status', handler);
+      };
+    },
   },
 };
 

@@ -1,17 +1,39 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Plus } from 'lucide-react';
-import type { NavAction, Project, ProjectInput, TabsSnapshot } from '../shared/types';
+import type {
+  AppSettings,
+  LockState,
+  NavAction,
+  Project,
+  ProjectInput,
+  SettingsPatch,
+  TabsSnapshot,
+  UpdateStatus,
+} from '../shared/types';
 import { ErrorBanner } from './components/ErrorBanner';
+import { LockScreen } from './components/LockScreen';
 import { ProjectModal } from './components/ProjectModal';
+import { SettingsModal } from './components/SettingsModal';
 import { Sidebar } from './components/Sidebar';
 import { TabBar } from './components/TabBar';
 import { Toolbar } from './components/Toolbar';
+import { UpdateBanner } from './components/UpdateBanner';
 
 export function App() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [snapshot, setSnapshot] = useState<TabsSnapshot>({ tabs: [], activeProjectId: null });
+  const [settings, setSettings] = useState<AppSettings>({
+    hasPin: false,
+    lockOnStartup: false,
+    closeToTray: true,
+  });
+  const [lockState, setLockState] = useState<LockState>({ locked: false, hasPin: false });
+  const [updateStatus, setUpdateStatus] = useState<UpdateStatus>({ state: 'idle' });
+  const [updateDismissed, setUpdateDismissed] = useState(false);
+
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [editingProject, setEditingProject] = useState<Project | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Project | null>(null);
 
@@ -55,21 +77,35 @@ export function App() {
 
   useEffect(() => {
     let active = true;
-    void Promise.all([window.masterAdmin.projects.list(), window.masterAdmin.tabs.getState()]).then(
-      ([projList, tabState]) => {
-        if (!active) return;
-        setProjects(projList);
-        setSnapshot(tabState);
-      },
-    );
+    void Promise.all([
+      window.masterAdmin.projects.list(),
+      window.masterAdmin.tabs.getState(),
+      window.masterAdmin.settings.get(),
+      window.masterAdmin.lock.getState(),
+      window.masterAdmin.updater.getStatus(),
+    ]).then(([projList, tabState, appSettings, initialLock, initialUpdate]) => {
+      if (!active) return;
+      setProjects(projList);
+      setSnapshot(tabState);
+      setSettings(appSettings);
+      setLockState(initialLock);
+      setUpdateStatus(initialUpdate);
+    });
 
-    const unsubscribe = window.masterAdmin.tabs.onUpdated((next) => {
-      setSnapshot(next);
+    const unsubTabs = window.masterAdmin.tabs.onUpdated((next) => setSnapshot(next));
+    const unsubLock = window.masterAdmin.lock.onChanged((next) => setLockState(next));
+    const unsubUpdater = window.masterAdmin.updater.onStatus((next) => {
+      setUpdateStatus(next);
+      if (next.state === 'available' || next.state === 'downloaded') {
+        setUpdateDismissed(false);
+      }
     });
 
     return () => {
       active = false;
-      unsubscribe();
+      unsubTabs();
+      unsubLock();
+      unsubUpdater();
     };
   }, []);
 
@@ -85,9 +121,14 @@ export function App() {
       observer.disconnect();
       window.removeEventListener('resize', syncBounds);
     };
-  }, [syncBounds, sidebarOpen, Boolean(activeTab)]);
+  }, [syncBounds, sidebarOpen, Boolean(activeTab), updateStatus.state, updateDismissed]);
 
-  const shouldHideNativeView = modalOpen || Boolean(deleteTarget) || Boolean(activeTab?.loadError);
+  const shouldHideNativeView =
+    lockState.locked ||
+    modalOpen ||
+    settingsOpen ||
+    Boolean(deleteTarget) ||
+    Boolean(activeTab?.loadError);
 
   useEffect(() => {
     void window.masterAdmin.view.setOverlayHidden(shouldHideNativeView);
@@ -135,8 +176,49 @@ export function App() {
     setDeleteTarget(null);
   };
 
+  const handleLockClick = () => {
+    if (settings.hasPin) {
+      void window.masterAdmin.lock.lock();
+    } else {
+      setSettingsOpen(true);
+    }
+  };
+
+  const handleUnlock = async (pin: string) => {
+    const res = await window.masterAdmin.lock.unlock(pin);
+    setLockState(res.state);
+    if (res.ok) {
+      requestAnimationFrame(syncBounds);
+    }
+    return res.ok;
+  };
+
+  const handleUpdateSettings = async (patch: SettingsPatch) => {
+    const next = await window.masterAdmin.settings.update(patch);
+    setSettings(next);
+  };
+
+  const handleSetPin = async (newPin: string, currentPin?: string) => {
+    const next = await window.masterAdmin.settings.setPin(newPin, currentPin);
+    setSettings(next);
+  };
+
+  const handleRemovePin = async (currentPin: string) => {
+    const next = await window.masterAdmin.settings.removePin(currentPin);
+    setSettings(next);
+  };
+
   return (
     <div className="app-shell">
+      {!updateDismissed && (
+        <UpdateBanner
+          status={updateStatus}
+          onDownload={() => void window.masterAdmin.updater.download()}
+          onInstall={() => void window.masterAdmin.updater.install()}
+          onDismiss={() => setUpdateDismissed(true)}
+        />
+      )}
+
       <TabBar
         tabs={snapshot.tabs}
         activeProjectId={snapshot.activeProjectId}
@@ -153,6 +235,7 @@ export function App() {
             projects={projects}
             openProjectIds={openProjectIds}
             activeProjectId={snapshot.activeProjectId}
+            hasPin={settings.hasPin}
             onOpenProject={handleOpenProject}
             onAddClick={() => {
               setEditingProject(null);
@@ -163,6 +246,8 @@ export function App() {
               setModalOpen(true);
             }}
             onDeleteClick={(project) => setDeleteTarget(project)}
+            onLockClick={handleLockClick}
+            onSettingsClick={() => setSettingsOpen(true)}
           />
         )}
 
@@ -238,6 +323,22 @@ export function App() {
         />
       )}
 
+      {settingsOpen && (
+        <SettingsModal
+          settings={settings}
+          updateStatus={updateStatus}
+          onClose={() => setSettingsOpen(false)}
+          onUpdateSettings={handleUpdateSettings}
+          onSetPin={handleSetPin}
+          onRemovePin={handleRemovePin}
+          onCheckUpdate={async () => {
+            await window.masterAdmin.updater.check();
+          }}
+          onDownloadUpdate={() => window.masterAdmin.updater.download()}
+          onInstallUpdate={() => window.masterAdmin.updater.install()}
+        />
+      )}
+
       {deleteTarget && (
         <div className="modal-backdrop" onClick={() => setDeleteTarget(null)}>
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
@@ -261,6 +362,8 @@ export function App() {
           </div>
         </div>
       )}
+
+      {lockState.locked && <LockScreen onUnlock={handleUnlock} />}
     </div>
   );
 }

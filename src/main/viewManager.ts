@@ -52,6 +52,7 @@ export class ViewManager {
   private activeProjectId: string | null = null;
   private bounds: ViewBounds = { x: 240, y: 84, width: 800, height: 600 };
   private overlayHidden = false;
+  private locked = false;
 
   constructor(
     private readonly host: ViewHost,
@@ -181,6 +182,11 @@ export class ViewManager {
     this.syncVisibilityAndBounds();
   }
 
+  setLocked(locked: boolean): void {
+    this.locked = locked;
+    this.syncVisibilityAndBounds();
+  }
+
   destroyAll(): void {
     for (const id of [...this.order]) {
       this.closeTab(id);
@@ -226,6 +232,7 @@ export class ViewManager {
   private syncVisibilityAndBounds(): void {
     for (const [id, entry] of this.entries) {
       const shouldShow =
+        !this.locked &&
         !this.overlayHidden &&
         id === this.activeProjectId &&
         this.bounds.width > 0 &&
