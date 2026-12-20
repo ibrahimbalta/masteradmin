@@ -12,9 +12,9 @@
     "start": "npm run build && electron .",
     "generate:icons": "node scripts/generate-icon.mjs",
     "pack:win": "npm run build && electron-builder --win",
-    "pack:mac": "npm run build && electron-builder --mac",
-    "pack:mac:arm64": "npm run build && electron-builder --mac --arm64",
-    "pack:mac:x64": "npm run build && electron-builder --mac --x64",
+    "pack:mac": "npm run build && electron-builder --mac --publish never",
+    "pack:mac:arm64": "npm run build && electron-builder --mac --arm64 --publish never",
+    "pack:mac:x64": "npm run build && electron-builder --mac --x64 --publish never",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
