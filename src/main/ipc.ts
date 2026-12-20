@@ -30,21 +30,26 @@ export function registerIpcHandlers(
   uptimeMonitor: UptimeMonitor,
   credentialStore: CredentialStore,
 ): void {
-  ipcMain.handle('projects:list', () => store.list());
+  const handle: typeof ipcMain.handle = (channel, listener) => {
+    ipcMain.removeHandler(channel);
+    ipcMain.handle(channel, listener);
+  };
 
-  ipcMain.handle('projects:create', (_event, input: ProjectInput) => {
+  handle('projects:list', () => store.list());
+
+  handle('projects:create', (_event, input: ProjectInput) => {
     const created = store.create(input);
     void uptimeMonitor.checkOne(created);
     return created;
   });
 
-  ipcMain.handle('projects:update', (_event, id: string, input: ProjectInput) => {
+  handle('projects:update', (_event, id: string, input: ProjectInput) => {
     const updated = store.update(id, input);
     viewManager.updateProjectMeta(updated);
     return updated;
   });
 
-  ipcMain.handle('projects:remove', async (_event, id: string) => {
+  handle('projects:remove', async (_event, id: string) => {
     viewManager.closeTab(id);
     store.remove(id);
     credentialStore.remove(id);
@@ -56,19 +61,19 @@ export function registerIpcHandlers(
     }
   });
 
-  ipcMain.handle('projects:togglePin', (_event, id: string) => store.togglePin(id));
+  handle('projects:togglePin', (_event, id: string) => store.togglePin(id));
 
-  ipcMain.handle('projects:renameCategory', (_event, oldName: string, newName: string) =>
+  handle('projects:renameCategory', (_event, oldName: string, newName: string) =>
     store.renameCategory(oldName, newName),
   );
 
-  ipcMain.handle(
+  handle(
     'projects:reorder',
     (_event, orderedIds: string[], movedId?: string, newCategory?: string) =>
       store.reorder(orderedIds, movedId, newCategory),
   );
 
-  ipcMain.handle('projects:exportToFile', async () => {
+  handle('projects:exportToFile', async () => {
     const result = await dialog.showSaveDialog(mainWindow, {
       title: 'Proje Listesini Dışa Aktar',
       defaultPath: 'masteradmin-projeler.json',
@@ -81,7 +86,7 @@ export function registerIpcHandlers(
     return { canceled: false, filePath: result.filePath };
   });
 
-  ipcMain.handle('projects:importFromFile', async () => {
+  handle('projects:importFromFile', async () => {
     const result = await dialog.showOpenDialog(mainWindow, {
       title: 'Proje Listesini İçe Aktar',
       properties: ['openFile'],
@@ -96,9 +101,9 @@ export function registerIpcHandlers(
     return { canceled: false, summary };
   });
 
-  ipcMain.handle('tabs:getState', () => viewManager.getSnapshot());
+  handle('tabs:getState', () => viewManager.getSnapshot());
 
-  ipcMain.handle('tabs:open', (_event, projectId: string) => {
+  handle('tabs:open', (_event, projectId: string) => {
     const project = store.get(projectId);
     if (!project) {
       throw new Error('Proje bulunamadı.');
@@ -106,73 +111,73 @@ export function registerIpcHandlers(
     return viewManager.openTab(project);
   });
 
-  ipcMain.handle('tabs:activate', (_event, projectId: string) => viewManager.activateTab(projectId));
+  handle('tabs:activate', (_event, projectId: string) => viewManager.activateTab(projectId));
 
-  ipcMain.handle('tabs:close', (_event, projectId: string) => viewManager.closeTab(projectId));
+  handle('tabs:close', (_event, projectId: string) => viewManager.closeTab(projectId));
 
-  ipcMain.handle('tabs:suspend', (_event, projectId: string) => viewManager.suspendTab(projectId));
+  handle('tabs:suspend', (_event, projectId: string) => viewManager.suspendTab(projectId));
 
-  ipcMain.handle('tabs:setSplit', (_event, projectId: string | null) =>
+  handle('tabs:setSplit', (_event, projectId: string | null) =>
     viewManager.setSplitTab(projectId),
   );
 
-  ipcMain.handle('tabs:navigate', (_event, projectId: string, action: NavAction) => {
+  handle('tabs:navigate', (_event, projectId: string, action: NavAction) => {
     viewManager.navigate(projectId, action);
   });
 
-  ipcMain.handle('view:setBounds', (_event, bounds: ViewBounds) => {
+  handle('view:setBounds', (_event, bounds: ViewBounds) => {
     viewManager.setBounds(bounds);
   });
 
-  ipcMain.handle('view:setOverlayHidden', (_event, hidden: boolean) => {
+  handle('view:setOverlayHidden', (_event, hidden: boolean) => {
     viewManager.setOverlayHidden(Boolean(hidden));
   });
 
-  ipcMain.handle('shell:openExternal', async (_event, url: string) => {
+  handle('shell:openExternal', async (_event, url: string) => {
     const safeUrl = normalizeAdminUrl(url);
     await shell.openExternal(safeUrl);
   });
 
   // Settings & PIN
-  ipcMain.handle('settings:get', () => settingsStore.getPublic());
+  handle('settings:get', () => settingsStore.getPublic());
 
-  ipcMain.handle('settings:update', (_event, patch: SettingsPatch) => {
+  handle('settings:update', (_event, patch: SettingsPatch) => {
     const next = settingsStore.update(patch);
     lockController.onSettingsChanged();
     return next;
   });
 
-  ipcMain.handle('settings:setPin', (_event, newPin: string, currentPin?: string) => {
+  handle('settings:setPin', (_event, newPin: string, currentPin?: string) => {
     const next = settingsStore.setPin(newPin, currentPin);
     lockController.onSettingsChanged();
     return next;
   });
 
-  ipcMain.handle('settings:removePin', (_event, currentPin: string) => {
+  handle('settings:removePin', (_event, currentPin: string) => {
     const next = settingsStore.removePin(currentPin);
     lockController.onSettingsChanged();
     return next;
   });
 
   // Lock
-  ipcMain.handle('lock:getState', () => lockController.getState());
-  ipcMain.handle('lock:lock', () => lockController.lock());
-  ipcMain.handle('lock:unlock', (_event, pin: string) => lockController.unlock(pin));
+  handle('lock:getState', () => lockController.getState());
+  handle('lock:lock', () => lockController.lock());
+  handle('lock:unlock', (_event, pin: string) => lockController.unlock(pin));
 
   // Uptime
-  ipcMain.handle('uptime:getAll', () => uptimeMonitor.getAll());
-  ipcMain.handle('uptime:checkAll', () => uptimeMonitor.checkAll());
+  handle('uptime:getAll', () => uptimeMonitor.getAll());
+  handle('uptime:checkAll', () => uptimeMonitor.checkAll());
 
   // Credentials (encrypted via safeStorage)
-  ipcMain.handle('credentials:get', (_event, projectId: string) => credentialStore.get(projectId));
-  ipcMain.handle('credentials:save', (_event, projectId: string, creds: ProjectCredentials) =>
+  handle('credentials:get', (_event, projectId: string) => credentialStore.get(projectId));
+  handle('credentials:save', (_event, projectId: string, creds: ProjectCredentials) =>
     credentialStore.save(projectId, creds),
   );
-  ipcMain.handle('credentials:remove', (_event, projectId: string) => {
+  handle('credentials:remove', (_event, projectId: string) => {
     credentialStore.remove(projectId);
   });
-  ipcMain.handle('credentials:listSummaries', () => credentialStore.listSummaries());
-  ipcMain.handle('credentials:fillNow', async (_event, projectId: string, submit?: boolean) => {
+  handle('credentials:listSummaries', () => credentialStore.listSummaries());
+  handle('credentials:fillNow', async (_event, projectId: string, submit?: boolean) => {
     const creds = credentialStore.get(projectId);
     if (!creds) return false;
     return viewManager.fillCredentials(projectId, creds, submit);

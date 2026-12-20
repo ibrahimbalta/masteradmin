@@ -1,3 +1,4 @@
+import { modKey } from '../utils/platform';
 import {
   ArrowLeft,
   ArrowRight,
@@ -81,7 +82,7 @@ export function Toolbar({
         <button
           type="button"
           className="icon-btn"
-          title="Yenile (Ctrl+R)"
+          title={`Yenile (${modKey('R')})`}
           onClick={() => onNavigate(tab.projectId, 'reload')}
         >
           <RotateCw size={14} />

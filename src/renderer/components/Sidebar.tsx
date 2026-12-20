@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { modKey } from '../utils/platform';
 import {
   Activity,
   Check,
@@ -396,7 +397,7 @@ export function Sidebar({
           type="button"
           className="sidebar-footer-btn"
           onClick={onLockClick}
-          title={hasPin ? 'Uygulamayı kilitle (Ctrl+L)' : 'PIN kilidi oluştur'}
+          title={hasPin ? `Uygulamayı kilitle (${modKey('L')})` : 'PIN kilidi oluştur'}
         >
           <Lock size={14} />
           <span>{hasPin ? 'Kilitle' : 'PIN Kur'}</span>

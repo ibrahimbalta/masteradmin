@@ -4,6 +4,7 @@ import type { LockState, ShortcutAction } from '../shared/types';
 import { CredentialStore, type SecretCipher } from './credentialStore';
 import { ElectronViewHost, matchShortcut } from './electronViewHost';
 import { registerIpcHandlers, type LockController } from './ipc';
+import { setupApplicationMenu } from './menu';
 import { SettingsStore } from './settingsStore';
 import { ProjectStore } from './store';
 import { resolveIconPath, TrayController } from './tray';
@@ -209,13 +210,16 @@ app.on('before-quit', () => {
 
 app.whenReady().then(() => {
   if (!gotLock) return;
+  setupApplicationMenu();
   createMainWindow();
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) {
       createMainWindow();
-    } else {
-      mainWindow?.show();
+    } else if (mainWindow && !mainWindow.isDestroyed()) {
+      if (mainWindow.isMinimized()) mainWindow.restore();
+      mainWindow.show();
+      mainWindow.focus();
     }
   });
 });

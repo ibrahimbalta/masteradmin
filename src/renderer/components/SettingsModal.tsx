@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { ExternalLink, FolderInput, FolderOutput, Palette, Shield, X } from 'lucide-react';
 import type { AppSettings, ImportSummary, SettingsPatch, ThemeId } from '../../shared/types';
+import { modKey } from '../utils/platform';
 
 const THEMES: { id: ThemeId; label: string; bg: string; accent: string }[] = [
   { id: 'midnight', label: 'Gece Mavisi', bg: '#0b1120', accent: '#3b82f6' },
@@ -56,7 +57,7 @@ export function SettingsModal({
       setConfirmPin('');
       setPinMsg({
         type: 'ok',
-        text: settings.hasPin ? 'PIN güncellendi.' : 'PIN oluşturuldu. Artık Ctrl+L ile kilitleyebilirsiniz.',
+        text: settings.hasPin ? 'PIN güncellendi.' : `PIN oluşturuldu. Artık ${modKey('L')} ile kilitleyebilirsiniz.`,
       });
     } catch (err) {
       setPinMsg({ type: 'err', text: cleanIpcError(err) });
@@ -147,7 +148,7 @@ export function SettingsModal({
         <section className="settings-section">
           <div className="settings-section-title">
             <Shield size={15} />
-            <span>Uygulama Kilidi (Ctrl+L)</span>
+            <span>Uygulama Kilidi ({modKey('L')})</span>
           </div>
 
           <form className="pin-form" onSubmit={handlePinSubmit}>

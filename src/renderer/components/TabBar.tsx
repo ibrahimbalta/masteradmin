@@ -1,5 +1,6 @@
 import { LayoutDashboard, Loader2, Moon, PanelLeft, Search, X } from 'lucide-react';
 import type { Project, TabState } from '../../shared/types';
+import { modKey } from '../utils/platform';
 import { ProjectAvatar } from './ProjectAvatar';
 
 interface TabBarProps {
@@ -71,7 +72,7 @@ export function TabBar({
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') onSelectTab(tab.projectId);
                 }}
-                title={`${project?.name ?? tab.title}${index < 9 ? ` (Ctrl+${index + 1})` : ''}${tab.suspended ? ' — Uyutuldu (tıkla uyandır)' : ''}`}
+                title={`${project?.name ?? tab.title}${index < 9 ? ` (${modKey(String(index + 1))})` : ''}${tab.suspended ? ' — Uyutuldu (tıkla uyandır)' : ''}`}
               >
                 {tab.isLoading ? (
                   <span className="tab-badge" style={{ background: project?.color ?? '#3b82f6' }}>
@@ -129,11 +130,11 @@ export function TabBar({
         type="button"
         className="palette-trigger"
         onClick={onOpenPalette}
-        title="Hızlı Arama & Komutlar (Ctrl+K)"
+        title={`Hızlı Arama & Komutlar (${modKey('K')})`}
       >
         <Search size={13} />
         <span>Hızlı Ara</span>
-        <kbd className="kbd-hint">Ctrl+K</kbd>
+        <kbd className="kbd-hint">{modKey('K')}</kbd>
       </button>
     </header>
   );

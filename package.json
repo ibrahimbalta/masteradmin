@@ -10,7 +10,11 @@
     "build:electron": "node scripts/build-electron.mjs",
     "build": "vite build && node scripts/build-electron.mjs",
     "start": "npm run build && electron .",
+    "generate:icons": "node scripts/generate-icon.mjs",
     "pack:win": "npm run build && electron-builder --win",
+    "pack:mac": "npm run build && electron-builder --mac",
+    "pack:mac:arm64": "npm run build && electron-builder --mac --arm64",
+    "pack:mac:x64": "npm run build && electron-builder --mac --x64",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
@@ -53,6 +57,45 @@
       "shortcutName": "MasterAdmin",
       "installerIcon": "build/icon.ico",
       "uninstallerIcon": "build/icon.ico"
+    },
+    "mac": {
+      "icon": "build/icon.icns",
+      "category": "public.app-category.developer-tools",
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false,
+      "identity": null,
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ]
+    },
+    "dmg": {
+      "title": "${productName} ${version}",
+      "icon": "build/icon.icns",
+      "contents": [
+        {
+          "x": 130,
+          "y": 220
+        },
+        {
+          "x": 410,
+          "y": 220,
+          "type": "link",
+          "path": "/Applications"
+        }
+      ]
     }
   },
   "dependencies": {

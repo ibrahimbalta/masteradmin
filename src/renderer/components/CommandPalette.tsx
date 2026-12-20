@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Activity, Lock, Plus, Search, Settings } from 'lucide-react';
 import type { Project } from '../../shared/types';
+import { modKey } from '../utils/platform';
 import { ProjectAvatar } from './ProjectAvatar';
 
 interface CommandPaletteProps {
@@ -83,7 +84,7 @@ export function CommandPalette({
         },
         {
           id: 'act-lock',
-          label: hasPin ? 'Uygulamayı Kilitle (Ctrl+L)' : 'PIN Kilidi Oluştur',
+          label: hasPin ? `Uygulamayı Kilitle (${modKey('L')})` : 'PIN Kilidi Oluştur',
           sub: hasPin ? 'Ekranı PIN ile kilitle' : 'Ayarlardan PIN belirle',
           kind: 'action',
           run: () => {
@@ -151,7 +152,7 @@ export function CommandPalette({
             onChange={(e) => setQuery(e.target.value)}
             autoFocus
           />
-          <kbd className="kbd-hint">Ctrl+K</kbd>
+          <kbd className="kbd-hint">{modKey('K')}</kbd>
         </div>
 
         <div className="palette-list">

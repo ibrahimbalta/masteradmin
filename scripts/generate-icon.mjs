@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
 
-// Pure-Node crisp icon generator for MasterAdmin (PNG + multi-size Windows ICO)
+// Pure-Node crisp icon generator for MasterAdmin (PNG + multi-size Windows ICO + macOS ICNS)
 
 const CRC_TABLE = new Uint32Array(256);
 for (let n = 0; n < 256; n++) {
@@ -201,10 +201,31 @@ function buildIco(entries) {
   return Buffer.concat([header, ...dirEntries, ...entries.map((e) => e.data)]);
 }
 
+function buildIcns(entries) {
+  const chunks = entries.map(({ type, data }) => {
+    const header = Buffer.alloc(8);
+    header.write(type, 0, 4, 'ascii');
+    header.writeUInt32BE(data.length + 8, 4);
+    return Buffer.concat([header, data]);
+  });
+  const totalSize = 8 + chunks.reduce((sum, chunk) => sum + chunk.length, 0);
+  const fileHeader = Buffer.alloc(8);
+  fileHeader.write('icns', 0, 4, 'ascii');
+  fileHeader.writeUInt32BE(totalSize, 4);
+  return Buffer.concat([fileHeader, ...chunks]);
+}
+
 mkdirSync('build', { recursive: true });
 
+const png16 = encodePng(16, 16, renderIcon(16));
+const png32 = encodePng(32, 32, renderIcon(32));
+const png64 = encodePng(64, 64, renderIcon(64));
+const png128 = encodePng(128, 128, renderIcon(128));
 const png256 = encodePng(256, 256, renderIcon(256));
-writeFileSync('build/icon.png', png256);
+const png512 = encodePng(512, 512, renderIcon(512));
+const png1024 = encodePng(1024, 1024, renderIcon(1024));
+
+writeFileSync('build/icon.png', png512);
 
 const icoSizes = [16, 32, 48, 64];
 const icoEntries = icoSizes.map((s) => ({
@@ -214,4 +235,20 @@ const icoEntries = icoSizes.map((s) => ({
 icoEntries.push({ size: 256, data: png256 });
 
 writeFileSync('build/icon.ico', buildIco(icoEntries));
-console.log('Generated build/icon.png and build/icon.ico');
+
+const icnsEntries = [
+  { type: 'icp4', data: png16 },
+  { type: 'icp5', data: png32 },
+  { type: 'ic11', data: png32 },
+  { type: 'icp6', data: png64 },
+  { type: 'ic12', data: png64 },
+  { type: 'ic07', data: png128 },
+  { type: 'ic13', data: png256 },
+  { type: 'ic08', data: png256 },
+  { type: 'ic14', data: png512 },
+  { type: 'ic09', data: png512 },
+  { type: 'ic10', data: png1024 },
+];
+writeFileSync('build/icon.icns', buildIcns(icnsEntries));
+
+console.log('Generated build/icon.png, build/icon.ico, and build/icon.icns');

@@ -31,24 +31,29 @@ export class TrayController {
 
   init(): void {
     const iconPath = resolveIconPath();
-    const img = nativeImage.createFromPath(iconPath).resize({ width: 16, height: 16 });
+    const isMac = process.platform === 'darwin';
+    const size = isMac ? 18 : 16;
+    const img = nativeImage.createFromPath(iconPath).resize({ width: size, height: size });
     this.tray = new Tray(img);
     this.tray.setToolTip('MasterAdmin');
 
-    this.tray.on('click', () => this.showWindow());
-    this.tray.on('double-click', () => this.showWindow());
+    if (!isMac) {
+      this.tray.on('click', () => this.showWindow());
+      this.tray.on('double-click', () => this.showWindow());
+    }
     this.refreshMenu();
   }
 
   refreshMenu(): void {
     if (!this.tray) return;
+    const lockShortcut = process.platform === 'darwin' ? '⌘L' : 'Ctrl+L';
     const menu = Menu.buildFromTemplate([
       {
         label: "MasterAdmin'i Aç",
         click: () => this.showWindow(),
       },
       {
-        label: 'Uygulamayı Kilitle (Ctrl+L)',
+        label: `Uygulamayı Kilitle (${lockShortcut})`,
         enabled: this.callbacks.hasPin(),
         click: () => {
           this.showWindow();
