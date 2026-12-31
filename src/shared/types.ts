@@ -108,6 +108,13 @@ export interface NotificationSettings {
   notifyOnRenewalDays?: number;
 }
 
+export type AiTone = 'formal' | 'friendly' | 'short' | 'en';
+
+export interface AiSettings {
+  geminiApiKey?: string;
+  aiTone?: AiTone;
+}
+
 export interface AppSettings {
   hasPin: boolean;
   lockOnStartup: boolean;
@@ -115,6 +122,7 @@ export interface AppSettings {
   theme: ThemeId;
   language?: Language;
   notifications?: NotificationSettings;
+  ai?: AiSettings;
 }
 
 export interface SettingsPatch {
@@ -123,6 +131,7 @@ export interface SettingsPatch {
   theme?: ThemeId;
   language?: Language;
   notifications?: NotificationSettings;
+  ai?: AiSettings;
 }
 
 export interface ProjectCredentials {
@@ -220,6 +229,13 @@ export interface MasterAdminApi {
   };
   notifications: {
     sendTest: () => Promise<{ ok: boolean; message: string }>;
+  };
+  ai: {
+    generateReport: (payload: {
+      project: Project;
+      uptime?: UptimeResult;
+      tone?: AiTone;
+    }) => Promise<{ ok: boolean; text?: string; error?: string }>;
   };
 }
 

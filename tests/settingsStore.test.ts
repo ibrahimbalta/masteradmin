@@ -32,6 +32,10 @@ describe('SettingsStore', () => {
         notifyOnDown: true,
         notifyOnRenewalDays: 7,
       },
+      ai: {
+        geminiApiKey: '',
+        aiTone: 'formal',
+      },
     });
     expect(store.update({ theme: 'emerald', language: 'en' })).toMatchObject({
       theme: 'emerald',

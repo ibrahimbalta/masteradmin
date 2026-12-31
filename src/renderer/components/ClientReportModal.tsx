@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
-import { Check, Copy, FileText, MessageCircle, Printer, X } from 'lucide-react';
+import { Check, Copy, FileText, MessageCircle, Printer, RotateCcw, Sparkles, X } from 'lucide-react';
 import { getProjectRenewalAlerts } from '../../shared/tracking';
-import type { Project, UptimeResult } from '../../shared/types';
+import type { AiTone, Project, UptimeResult } from '../../shared/types';
 
 interface ClientReportModalProps {
   project: Project;
@@ -30,6 +30,10 @@ function cleanWhatsappPhone(raw?: string): string {
 
 export function ClientReportModal({ project, uptime, onClose }: ClientReportModalProps) {
   const [copied, setCopied] = useState(false);
+  const [tone, setTone] = useState<AiTone>('formal');
+  const [aiText, setAiText] = useState<string | null>(null);
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
 
   const reportData = useMemo(() => {
     const today = new Date().toLocaleDateString('tr-TR', {
@@ -105,9 +109,28 @@ export function ClientReportModal({ project, uptime, onClose }: ClientReportModa
     };
   }, [project, uptime]);
 
+  const activeText = aiText ?? reportData.whatsappText;
+
+  const handleGenerateAi = async () => {
+    setAiError(null);
+    setAiBusy(true);
+    try {
+      const res = await window.masterAdmin.ai.generateReport({ project, uptime, tone });
+      if (res.ok && res.text) {
+        setAiText(res.text);
+      } else {
+        setAiError(res.error || 'AI raporu oluşturulamadı.');
+      }
+    } catch (err) {
+      setAiError(err instanceof Error ? err.message : 'AI isteği başarısız oldu.');
+    } finally {
+      setAiBusy(false);
+    }
+  };
+
   const handleCopy = async () => {
     try {
-      await navigator.clipboard.writeText(reportData.whatsappText);
+      await navigator.clipboard.writeText(activeText);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
@@ -118,7 +141,7 @@ export function ClientReportModal({ project, uptime, onClose }: ClientReportModa
   const handleOpenWhatsApp = () => {
     const phone = cleanWhatsappPhone(project.client?.phone);
     const base = phone ? `https://wa.me/${phone}` : 'https://wa.me/';
-    const url = `${base}?text=${encodeURIComponent(reportData.whatsappText)}`;
+    const url = `${base}?text=${encodeURIComponent(activeText)}`;
     void window.masterAdmin.shell.openExternal(url);
   };
 
@@ -213,9 +236,65 @@ export function ClientReportModal({ project, uptime, onClose }: ClientReportModa
           </div>
         </div>
 
+        <div className="ai-report-bar">
+          <div className="ai-tone-pills" role="group" aria-label="AI Rapor Tonu">
+            {(
+              [
+                ['formal', 'Resmi'],
+                ['friendly', 'Samimi'],
+                ['short', 'Kısa'],
+                ['en', 'EN'],
+              ] as [AiTone, string][]
+            ).map(([tKey, tLabel]) => (
+              <button
+                key={tKey}
+                type="button"
+                className={`ai-tone-pill ${tone === tKey ? 'active' : ''}`}
+                onClick={() => setTone(tKey)}
+              >
+                {tLabel}
+              </button>
+            ))}
+          </div>
+          <div className="ai-report-btns">
+            {aiText && (
+              <button
+                type="button"
+                className="btn-secondary btn-sm"
+                title="Standart ham listeye dön"
+                onClick={() => {
+                  setAiText(null);
+                  setAiError(null);
+                }}
+              >
+                <RotateCcw size={12} />
+                <span>Ham Liste</span>
+              </button>
+            )}
+            <button
+              type="button"
+              className="btn-primary btn-sm"
+              disabled={aiBusy}
+              onClick={() => void handleGenerateAi()}
+            >
+              <Sparkles size={13} />
+              <span>{aiBusy ? 'AI Yazıyor...' : 'AI ile Profesyonel Yaz'}</span>
+            </button>
+          </div>
+        </div>
+
+        {aiError && <div className="form-error" style={{ marginBottom: 10 }}>{aiError}</div>}
+
         <div className="form-field">
-          <label>WhatsApp / E-posta Özet Önizlemesi</label>
-          <textarea className="report-preview-box" readOnly value={reportData.whatsappText} rows={12} />
+          <label>
+            {aiText ? '✨ Gemini AI Profesyonel Müşteri Özeti (Düzenlenebilir)' : 'WhatsApp / E-posta Özet Önizlemesi'}
+          </label>
+          <textarea
+            className="report-preview-box"
+            value={activeText}
+            onChange={(e) => setAiText(e.target.value)}
+            rows={11}
+          />
         </div>
 
         <div className="report-actions">

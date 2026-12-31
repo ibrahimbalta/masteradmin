@@ -3586,3 +3586,49 @@ input {
   color: var(--text-muted);
   line-height: 1.35;
 }
+
+/* AI Report Bar inside ClientReportModal */
+.ai-report-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  border-radius: 11px;
+  background: rgba(59, 130, 246, 0.08);
+  border: 1px solid rgba(59, 130, 246, 0.22);
+}
+
+.ai-tone-pills {
+  display: inline-flex;
+  gap: 4px;
+  background: var(--bg-main);
+  padding: 3px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+}
+
+.ai-tone-pill {
+  height: 26px;
+  padding: 0 9px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ai-tone-pill.active {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.ai-report-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}

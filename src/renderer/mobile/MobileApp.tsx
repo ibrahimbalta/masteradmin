@@ -21,6 +21,7 @@ import {
   Send,
   Settings,
   Shield,
+  Sparkles,
   Star,
   Sun,
   Trash2,
@@ -28,6 +29,7 @@ import {
 } from 'lucide-react';
 import { getDashboardStats, PROJECT_STATUS_META } from '../../shared/tracking';
 import type {
+  AiTone,
   AppSettings,
   LockState,
   Project,
@@ -114,6 +116,12 @@ export function MobileApp() {
   const [notifMsg, setNotifMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [notifBusy, setNotifBusy] = useState(false);
 
+  // AI (BYOK Gemini API Key) state
+  const [geminiKey, setGeminiKey] = useState('');
+  const [aiTone, setAiTone] = useState<AiTone>('formal');
+  const [aiMsg, setAiMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [aiBusy, setAiBusy] = useState(false);
+
   useEffect(() => {
     let mounted = true;
     void Promise.all([
@@ -130,6 +138,8 @@ export function MobileApp() {
       setWebhookUrl(appSettings.notifications?.webhookUrl ?? '');
       setNotifyOnDown(appSettings.notifications?.notifyOnDown ?? true);
       setNotifyRenewalDays(appSettings.notifications?.notifyOnRenewalDays ?? 7);
+      setGeminiKey(appSettings.ai?.geminiApiKey ?? '');
+      setAiTone(appSettings.ai?.aiTone ?? 'formal');
       setLockState(initialLock);
       setUptimeById(initialUptime);
       if (projList.length > 0) {
@@ -395,6 +405,30 @@ export function MobileApp() {
       setNotifMsg({ type: 'err', text: err instanceof Error ? err.message : 'Hata oluştu.' });
     } finally {
       setNotifBusy(false);
+    }
+  };
+
+  const handleSaveAi = async () => {
+    setAiMsg(null);
+    setAiBusy(true);
+    try {
+      const next = await window.masterAdmin.settings.update({
+        ai: {
+          geminiApiKey: geminiKey.trim(),
+          aiTone,
+        },
+      });
+      setSettings(next);
+      setAiMsg({
+        type: 'ok',
+        text: geminiKey.trim()
+          ? 'Gemini API Key kaydedildi. Rapor ekranında AI Özeti kullanabilirsiniz.'
+          : 'API Key temizlendi.',
+      });
+    } catch (err) {
+      setAiMsg({ type: 'err', text: err instanceof Error ? err.message : 'Hata oluştu.' });
+    } finally {
+      setAiBusy(false);
     }
   };
 
@@ -783,6 +817,57 @@ export function MobileApp() {
                     <span className="theme-label">{t.label}</span>
                   </button>
                 ))}
+              </div>
+            </div>
+
+            <div className="mobile-settings-card">
+              <div className="settings-section-title">
+                <Sparkles size={15} />
+                <span>Yapay Zeka Rapor Yazıcı (Gemini API Key)</span>
+              </div>
+              <p className="mobile-settings-hint">
+                Kendi ücretsiz Google AI Studio Gemini API anahtarınızı kaydedin; proje kartlarındaki{' '}
+                <strong>Rapor</strong> ekranında tek tıkla profesyonel müşteri özeti oluşturun.
+              </p>
+              <div className="pin-form">
+                <input
+                  type="password"
+                  className="form-input"
+                  placeholder="Gemini API Key (AIzaSy...)"
+                  value={geminiKey}
+                  onChange={(e) => setGeminiKey(e.target.value)}
+                />
+                <select
+                  className="form-input"
+                  value={aiTone}
+                  onChange={(e) => setAiTone(e.target.value as AiTone)}
+                >
+                  <option value="formal">Varsayılan Ton: Resmi Türkçe</option>
+                  <option value="friendly">Varsayılan Ton: Samimi WhatsApp</option>
+                  <option value="short">Varsayılan Ton: Kısa Özet</option>
+                  <option value="en">Varsayılan Ton: İngilizce (EN)</option>
+                </select>
+                {aiMsg && <div className={`settings-msg ${aiMsg.type}`}>{aiMsg.text}</div>}
+                <div className="pin-actions">
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    disabled={aiBusy}
+                    onClick={() => void handleSaveAi()}
+                  >
+                    API Key Kaydet
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    onClick={() =>
+                      void window.masterAdmin.shell.openExternal('https://aistudio.google.com/apikey')
+                    }
+                  >
+                    <ExternalLink size={13} />
+                    Key Al
+                  </button>
+                </div>
               </div>
             </div>
 

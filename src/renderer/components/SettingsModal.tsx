@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
-import { Bell, ExternalLink, FolderInput, FolderOutput, Globe, Palette, Send, Shield, X } from 'lucide-react';
-import type { AppSettings, ImportSummary, SettingsPatch, ThemeId } from '../../shared/types';
+import { Bell, ExternalLink, FolderInput, FolderOutput, Globe, Palette, Send, Shield, Sparkles, X } from 'lucide-react';
+import type { AiTone, AppSettings, ImportSummary, SettingsPatch, ThemeId } from '../../shared/types';
 import { useI18n } from '../i18n';
 import { modKey } from '../utils/platform';
 
@@ -54,6 +54,35 @@ export function SettingsModal({
   );
   const [notifMsg, setNotifMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [notifBusy, setNotifBusy] = useState(false);
+
+  // AI (BYOK Gemini API Key) state
+  const [geminiKey, setGeminiKey] = useState(settings.ai?.geminiApiKey ?? '');
+  const [aiTone, setAiTone] = useState<AiTone>(settings.ai?.aiTone ?? 'formal');
+  const [aiMsg, setAiMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [aiBusy, setAiBusy] = useState(false);
+
+  const handleSaveAi = async () => {
+    setAiMsg(null);
+    setAiBusy(true);
+    try {
+      await onUpdateSettings({
+        ai: {
+          geminiApiKey: geminiKey.trim(),
+          aiTone,
+        },
+      });
+      setAiMsg({
+        type: 'ok',
+        text: geminiKey.trim()
+          ? 'Gemini API Key kaydedildi. Artık Rapor ekranında AI Özeti kullanabilirsiniz.'
+          : 'API Key temizlendi.',
+      });
+    } catch (err) {
+      setAiMsg({ type: 'err', text: cleanIpcError(err) });
+    } finally {
+      setAiBusy(false);
+    }
+  };
 
   const handleSaveNotifications = async () => {
     setNotifMsg(null);
@@ -309,6 +338,71 @@ export function SettingsModal({
             />
             <span>Uygulama açılışında kilitli başlat</span>
           </label>
+        </section>
+
+        <section className="settings-section">
+          <div className="settings-section-title">
+            <Sparkles size={15} />
+            <span>Yapay Zeka Rapor Yazıcı (Gemini API Key)</span>
+          </div>
+          <p className="settings-hint">
+            Kendi ücretsiz Google AI Studio Gemini API anahtarınızı girerek proje kartlarındaki{' '}
+            <strong>Rapor</strong> ekranında tek tıkla profesyonel müşteri özetleri oluşturabilirsiniz.
+            Anahtarınız yalnızca cihazınızda saklanır.
+          </p>
+
+          <div className="form-row">
+            <div className="form-field">
+              <label htmlFor="gemini-key">Gemini API Key</label>
+              <input
+                id="gemini-key"
+                type="password"
+                className="form-input"
+                placeholder="AIzaSy..."
+                value={geminiKey}
+                onChange={(e) => setGeminiKey(e.target.value)}
+              />
+            </div>
+            <div className="form-field">
+              <label htmlFor="ai-tone">Varsayılan Rapor Tonu</label>
+              <select
+                id="ai-tone"
+                className="form-input"
+                value={aiTone}
+                onChange={(e) => setAiTone(e.target.value as AiTone)}
+              >
+                <option value="formal">Resmi Türkçe (Kurumsal)</option>
+                <option value="friendly">Samimi Türkçe (WhatsApp)</option>
+                <option value="short">Kısa Özet (6-8 satır)</option>
+                <option value="en">İngilizce (English)</option>
+              </select>
+            </div>
+          </div>
+
+          {aiMsg && (
+            <div className={aiMsg.type === 'err' ? 'form-error' : 'form-success'}>{aiMsg.text}</div>
+          )}
+
+          <div className="pin-actions">
+            <button
+              type="button"
+              className="btn-primary"
+              disabled={aiBusy}
+              onClick={() => void handleSaveAi()}
+            >
+              API Key Kaydet
+            </button>
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() =>
+                void window.masterAdmin.shell.openExternal('https://aistudio.google.com/apikey')
+              }
+            >
+              <ExternalLink size={13} />
+              Ücretsiz Key Al (Google AI)
+            </button>
+          </div>
         </section>
 
         <section className="settings-section">

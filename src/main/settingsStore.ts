@@ -1,10 +1,11 @@
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
-import type { AppSettings, Language, NotificationSettings, SettingsPatch, ThemeId } from '../shared/types';
+import type { AiSettings, AiTone, AppSettings, Language, NotificationSettings, SettingsPatch, ThemeId } from '../shared/types';
 
 const VALID_THEMES: ThemeId[] = ['midnight', 'obsidian', 'emerald', 'ocean', 'light'];
 const VALID_LANGUAGES: Language[] = ['tr', 'en'];
+const VALID_TONES: AiTone[] = ['formal', 'friendly', 'short', 'en'];
 
 interface StoredSettings {
   pinHash: string | null;
@@ -14,6 +15,7 @@ interface StoredSettings {
   theme: ThemeId;
   language: Language;
   notifications: NotificationSettings;
+  ai: AiSettings;
 }
 
 const DEFAULT_NOTIFICATIONS: NotificationSettings = {
@@ -24,6 +26,11 @@ const DEFAULT_NOTIFICATIONS: NotificationSettings = {
   notifyOnRenewalDays: 7,
 };
 
+const DEFAULT_AI: AiSettings = {
+  geminiApiKey: '',
+  aiTone: 'formal',
+};
+
 const DEFAULT_STORED: StoredSettings = {
   pinHash: null,
   pinSalt: null,
@@ -32,6 +39,7 @@ const DEFAULT_STORED: StoredSettings = {
   theme: 'midnight',
   language: 'tr',
   notifications: { ...DEFAULT_NOTIFICATIONS },
+  ai: { ...DEFAULT_AI },
 };
 
 function validatePinFormat(pin: string): string {
@@ -61,6 +69,7 @@ export class SettingsStore {
       theme: this.data.theme,
       language: this.data.language,
       notifications: { ...DEFAULT_NOTIFICATIONS, ...this.data.notifications },
+      ai: { ...DEFAULT_AI, ...this.data.ai },
     };
   }
 
@@ -132,18 +141,32 @@ export class SettingsStore {
           : {}),
       };
     }
+    if (patch.ai && typeof patch.ai === 'object') {
+      const a = patch.ai;
+      this.data.ai = {
+        ...DEFAULT_AI,
+        ...this.data.ai,
+        ...(typeof a.geminiApiKey === 'string' ? { geminiApiKey: a.geminiApiKey.trim() } : {}),
+        ...(a.aiTone && VALID_TONES.includes(a.aiTone) ? { aiTone: a.aiTone } : {}),
+      };
+    }
     this.save();
     return this.getPublic();
   }
 
   private load(): void {
     if (!existsSync(this.filePath)) {
-      this.data = { ...DEFAULT_STORED, notifications: { ...DEFAULT_NOTIFICATIONS } };
+      this.data = {
+        ...DEFAULT_STORED,
+        notifications: { ...DEFAULT_NOTIFICATIONS },
+        ai: { ...DEFAULT_AI },
+      };
       return;
     }
     try {
       const parsed = JSON.parse(readFileSync(this.filePath, 'utf8'));
       const rawNotif = parsed?.notifications && typeof parsed.notifications === 'object' ? parsed.notifications : {};
+      const rawAi = parsed?.ai && typeof parsed.ai === 'object' ? parsed.ai : {};
       this.data = {
         pinHash: typeof parsed?.pinHash === 'string' ? parsed.pinHash : null,
         pinSalt: typeof parsed?.pinSalt === 'string' ? parsed.pinSalt : null,
@@ -161,9 +184,17 @@ export class SettingsStore {
               ? rawNotif.notifyOnRenewalDays
               : 7,
         },
+        ai: {
+          geminiApiKey: typeof rawAi.geminiApiKey === 'string' ? rawAi.geminiApiKey : '',
+          aiTone: VALID_TONES.includes(rawAi.aiTone) ? rawAi.aiTone : 'formal',
+        },
       };
     } catch {
-      this.data = { ...DEFAULT_STORED, notifications: { ...DEFAULT_NOTIFICATIONS } };
+      this.data = {
+        ...DEFAULT_STORED,
+        notifications: { ...DEFAULT_NOTIFICATIONS },
+        ai: { ...DEFAULT_AI },
+      };
     }
   }
 

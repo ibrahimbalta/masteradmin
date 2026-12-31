@@ -1,4 +1,6 @@
+import { generateGeminiClientReport } from '../../shared/aiReport';
 import type {
+  AiSettings,
   AppSettings,
   CredentialSummary,
   LockState,
@@ -26,6 +28,7 @@ interface StoredSettings {
   theme: AppSettings['theme'];
   language: 'tr' | 'en';
   notifications: NotificationSettings;
+  ai: AiSettings;
 }
 
 const DEFAULT_NOTIFICATIONS: NotificationSettings = {
@@ -36,12 +39,18 @@ const DEFAULT_NOTIFICATIONS: NotificationSettings = {
   notifyOnRenewalDays: 7,
 };
 
+const DEFAULT_AI: AiSettings = {
+  geminiApiKey: '',
+  aiTone: 'formal',
+};
+
 const DEFAULT_SETTINGS: StoredSettings = {
   lockOnStartup: false,
   closeToTray: true,
   theme: 'light',
   language: 'tr',
   notifications: { ...DEFAULT_NOTIFICATIONS },
+  ai: { ...DEFAULT_AI },
 };
 
 function readJson<T>(key: string, fallback: T): T {
@@ -371,6 +380,7 @@ export function ensureMobileApi(): void {
         theme: settings.theme,
         language: settings.language,
         notifications: { ...DEFAULT_NOTIFICATIONS, ...(settings.notifications ?? {}) },
+        ai: { ...DEFAULT_AI, ...(settings.ai ?? {}) },
       }),
       update: async (patch: SettingsPatch) => {
         if (typeof patch.lockOnStartup === 'boolean') settings.lockOnStartup = patch.lockOnStartup;
@@ -382,6 +392,13 @@ export function ensureMobileApi(): void {
             ...DEFAULT_NOTIFICATIONS,
             ...(settings.notifications ?? {}),
             ...patch.notifications,
+          };
+        }
+        if (patch.ai && typeof patch.ai === 'object') {
+          settings.ai = {
+            ...DEFAULT_AI,
+            ...(settings.ai ?? {}),
+            ...patch.ai,
           };
         }
         persistSettings();
@@ -539,6 +556,17 @@ export function ensureMobileApi(): void {
           };
         }
         return { ok: false, message: errors.join(' | ') || 'Bildirim gönderilemedi.' };
+      },
+    },
+    ai: {
+      generateReport: async (payload) => {
+        const ai = settings.ai ?? DEFAULT_AI;
+        return generateGeminiClientReport(
+          ai.geminiApiKey,
+          payload.project,
+          payload.uptime,
+          payload.tone ?? ai.aiTone ?? 'formal',
+        );
       },
     },
   };

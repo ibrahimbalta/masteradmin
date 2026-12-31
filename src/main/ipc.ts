@@ -1,11 +1,15 @@
 import { BrowserWindow, dialog, ipcMain, session, shell } from 'electron';
 import { readFileSync, writeFileSync } from 'node:fs';
+import { generateGeminiClientReport } from '../shared/aiReport';
 import type {
+  AiTone,
   LockState,
   NavAction,
+  Project,
   ProjectCredentials,
   ProjectInput,
   SettingsPatch,
+  UptimeResult,
   ViewBounds,
 } from '../shared/types';
 import { CredentialStore } from './credentialStore';
@@ -193,4 +197,21 @@ export function registerIpcHandlers(
       'Telegram / Webhook bağlantı testiniz başarıyla çalıştı. Çökme ve yenileme uyarıları artık bu kanala iletilecek.',
     );
   });
+
+  // AI Report Generator (BYOK Gemini API)
+  handle(
+    'ai:generateReport',
+    async (
+      _event,
+      payload: { project: Project; uptime?: UptimeResult; tone?: AiTone },
+    ) => {
+      const ai = settingsStore.getPublic().ai;
+      return generateGeminiClientReport(
+        ai?.geminiApiKey,
+        payload.project,
+        payload.uptime,
+        payload.tone ?? ai?.aiTone ?? 'formal',
+      );
+    },
+  );
 }

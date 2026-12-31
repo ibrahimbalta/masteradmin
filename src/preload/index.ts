@@ -109,6 +109,9 @@ const api: MasterAdminApi = {
   notifications: {
     sendTest: () => ipcRenderer.invoke('notifications:sendTest'),
   },
+  ai: {
+    generateReport: (payload) => ipcRenderer.invoke('ai:generateReport', payload),
+  },
 };
 
 contextBridge.exposeInMainWorld('masterAdmin', api);
