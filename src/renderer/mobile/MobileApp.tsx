@@ -5,6 +5,7 @@ import {
   CalendarClock,
   CheckCircle2,
   ClipboardList,
+  Cloud,
   ExternalLink,
   FolderInput,
   FolderKanban,
@@ -33,6 +34,10 @@ import type {
   ThemeId,
   UptimeResult,
 } from '../../shared/types';
+import { canAddProject } from '../../shared/plans';
+import { cloudClient } from '../cloud/config';
+import type { CloudSession } from '../cloud/supabaseSync';
+import { CloudAccountModal } from '../components/CloudAccountModal';
 import { Dashboard } from '../components/Dashboard';
 import { LockScreen } from '../components/LockScreen';
 import { ProjectAvatar } from '../components/ProjectAvatar';
@@ -81,6 +86,11 @@ export function MobileApp() {
     tab?: 'tasks' | 'info' | 'logs' | 'notes';
   } | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Project | null>(null);
+  const [cloudSession, setCloudSession] = useState<CloudSession | null>(() =>
+    cloudClient.getStoredSession(),
+  );
+  const [cloudModalOpen, setCloudModalOpen] = useState(false);
+  const [cloudLimitReached, setCloudLimitReached] = useState(false);
 
   // Settings PIN & Backup state
   const [currentPin, setCurrentPin] = useState('');
@@ -228,6 +238,48 @@ export function MobileApp() {
     });
   };
 
+  const handleOpenAddProject = () => {
+    if (cloudSession && !canAddProject(cloudSession.plan, projects.length)) {
+      setCloudLimitReached(true);
+      setCloudModalOpen(true);
+      return;
+    }
+    setEditingProject(null);
+    setModalOpen(true);
+  };
+
+  const handleMergePulledProjects = async (remoteProjects: Project[]): Promise<number> => {
+    const existingUrls = new Set(projects.map((p) => p.url.toLowerCase()));
+    let added = 0;
+    const createdList: Project[] = [];
+    for (const rp of remoteProjects) {
+      if (!rp?.name || !rp?.url) continue;
+      if (existingUrls.has(rp.url.toLowerCase())) continue;
+      existingUrls.add(rp.url.toLowerCase());
+      const created = await window.masterAdmin.projects.create({
+        name: rp.name,
+        url: rp.url,
+        category: rp.category,
+        color: rp.color,
+        icon: rp.icon,
+        pinned: rp.pinned,
+        notes: rp.notes,
+        extraLinks: rp.extraLinks,
+        status: rp.status,
+        client: rp.client,
+        renewals: rp.renewals,
+        tasks: rp.tasks,
+        logs: rp.logs,
+      });
+      createdList.push(created);
+      added++;
+    }
+    if (createdList.length > 0) {
+      setProjects((prev) => [...prev, ...createdList]);
+    }
+    return added;
+  };
+
   const handleConfirmDelete = async () => {
     if (!deleteTarget) return;
     await window.masterAdmin.projects.remove(deleteTarget.id);
@@ -339,6 +391,17 @@ export function MobileApp() {
         </div>
 
         <div className="mobile-topbar-actions">
+          <button
+            type="button"
+            className="mobile-icon-btn"
+            title="Bulut & Hesap"
+            onClick={() => {
+              setCloudLimitReached(false);
+              setCloudModalOpen(true);
+            }}
+          >
+            <Cloud size={18} style={cloudSession ? { color: 'var(--accent)' } : undefined} />
+          </button>
           <button
             type="button"
             className="mobile-icon-btn"
@@ -758,10 +821,7 @@ export function MobileApp() {
           type="button"
           className="mobile-fab"
           aria-label="Yeni Proje Ekle"
-          onClick={() => {
-            setEditingProject(null);
-            setModalOpen(true);
-          }}
+          onClick={handleOpenAddProject}
         >
           <Plus size={24} />
         </button>
@@ -852,6 +912,20 @@ export function MobileApp() {
             </div>
           </div>
         </div>
+      )}
+
+      {cloudModalOpen && (
+        <CloudAccountModal
+          session={cloudSession}
+          projects={projects}
+          limitReached={cloudLimitReached}
+          onClose={() => {
+            setCloudModalOpen(false);
+            setCloudLimitReached(false);
+          }}
+          onSessionChange={setCloudSession}
+          onMergePulledProjects={handleMergePulledProjects}
+        />
       )}
 
       {lockState.locked && (

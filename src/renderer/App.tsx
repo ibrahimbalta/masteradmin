@@ -11,6 +11,10 @@ import type {
   TabsSnapshot,
   UptimeResult,
 } from '../shared/types';
+import { canAddProject } from '../shared/plans';
+import { cloudClient } from './cloud/config';
+import type { CloudSession } from './cloud/supabaseSync';
+import { CloudAccountModal } from './components/CloudAccountModal';
 import { CommandPalette } from './components/CommandPalette';
 import { CredentialModal } from './components/CredentialModal';
 import { Dashboard } from './components/Dashboard';
@@ -54,6 +58,11 @@ export function App() {
   } | null>(null);
   const [credProject, setCredProject] = useState<Project | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Project | null>(null);
+  const [cloudSession, setCloudSession] = useState<CloudSession | null>(() =>
+    cloudClient.getStoredSession(),
+  );
+  const [cloudModalOpen, setCloudModalOpen] = useState(false);
+  const [cloudLimitReached, setCloudLimitReached] = useState(false);
 
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const snapshotRef = useRef(snapshot);
@@ -205,6 +214,7 @@ export function App() {
     Boolean(trackingState) ||
     Boolean(credProject) ||
     Boolean(deleteTarget) ||
+    cloudModalOpen ||
     Boolean(activeTab?.loadError);
 
   useEffect(() => {
@@ -385,6 +395,48 @@ export function App() {
     });
   };
 
+  const handleOpenAddProject = () => {
+    if (cloudSession && !canAddProject(cloudSession.plan, projects.length)) {
+      setCloudLimitReached(true);
+      setCloudModalOpen(true);
+      return;
+    }
+    setEditingProject(null);
+    setModalOpen(true);
+  };
+
+  const handleMergePulledProjects = async (remoteProjects: Project[]): Promise<number> => {
+    const existingUrls = new Set(projects.map((p) => p.url.toLowerCase()));
+    let added = 0;
+    const createdList: Project[] = [];
+    for (const rp of remoteProjects) {
+      if (!rp?.name || !rp?.url) continue;
+      if (existingUrls.has(rp.url.toLowerCase())) continue;
+      existingUrls.add(rp.url.toLowerCase());
+      const created = await window.masterAdmin.projects.create({
+        name: rp.name,
+        url: rp.url,
+        category: rp.category,
+        color: rp.color,
+        icon: rp.icon,
+        pinned: rp.pinned,
+        notes: rp.notes,
+        extraLinks: rp.extraLinks,
+        status: rp.status,
+        client: rp.client,
+        renewals: rp.renewals,
+        tasks: rp.tasks,
+        logs: rp.logs,
+      });
+      createdList.push(created);
+      added++;
+    }
+    if (createdList.length > 0) {
+      setProjects((prev) => [...prev, ...createdList]);
+    }
+    return added;
+  };
+
   const handleImportJson = async () => {
     const res = await window.masterAdmin.projects.importFromFile();
     if (!res.canceled && res.summary) {
@@ -419,12 +471,11 @@ export function App() {
             activeProjectId={isDashboardVisible ? null : snapshot.activeProjectId}
             hasPin={settings.hasPin}
             theme={settings.theme}
+            cloudPlan={cloudSession?.plan ?? null}
+            cloudEmail={cloudSession?.email ?? null}
             uptimeById={uptimeById}
             onOpenProject={handleOpenProject}
-            onAddClick={() => {
-              setEditingProject(null);
-              setModalOpen(true);
-            }}
+            onAddClick={handleOpenAddProject}
             onEditClick={(project) => {
               setEditingProject(project);
               setModalOpen(true);
@@ -440,6 +491,10 @@ export function App() {
                 theme: settings.theme === 'light' ? 'midnight' : 'light',
               })
             }
+            onCloudClick={() => {
+              setCloudLimitReached(false);
+              setCloudModalOpen(true);
+            }}
             onLockClick={handleLockClick}
             onSettingsClick={() => setSettingsOpen(true)}
           />
@@ -469,10 +524,7 @@ export function App() {
                 uptimeById={uptimeById}
                 onOpenProject={(id) => void handleOpenProject(id)}
                 onOpenTracking={(project, tab) => setTrackingState({ project, tab })}
-                onAddProject={() => {
-                  setEditingProject(null);
-                  setModalOpen(true);
-                }}
+                onAddProject={handleOpenAddProject}
                 onCheckUptime={() => void window.masterAdmin.uptime.checkAll()}
                 onToggleTask={(project, taskId) => void handleToggleDashboardTask(project, taskId)}
                 onQuickAddTask={(project, text) => void handleQuickAddDashboardTask(project, text)}
@@ -583,6 +635,20 @@ export function App() {
             </div>
           </div>
         </div>
+      )}
+
+      {cloudModalOpen && (
+        <CloudAccountModal
+          session={cloudSession}
+          projects={projects}
+          limitReached={cloudLimitReached}
+          onClose={() => {
+            setCloudModalOpen(false);
+            setCloudLimitReached(false);
+          }}
+          onSessionChange={setCloudSession}
+          onMergePulledProjects={handleMergePulledProjects}
+        />
       )}
 
       {lockState.locked && <LockScreen onUnlock={handleUnlock} />}

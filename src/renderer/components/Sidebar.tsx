@@ -5,6 +5,7 @@ import {
   Check,
   ChevronDown,
   ChevronRight,
+  Cloud,
   Lock,
   Moon,
   Pencil,
@@ -16,6 +17,7 @@ import {
   Sun,
   Trash2,
 } from 'lucide-react';
+import type { PlanTier } from '../../shared/plans';
 import type { Project, ThemeId, UptimeResult } from '../../shared/types';
 import { useI18n } from '../i18n';
 import { ProjectAvatar } from './ProjectAvatar';
@@ -26,6 +28,8 @@ interface SidebarProps {
   activeProjectId: string | null;
   hasPin: boolean;
   theme: ThemeId;
+  cloudPlan?: PlanTier | null;
+  cloudEmail?: string | null;
   uptimeById: Record<string, UptimeResult>;
   onOpenProject: (projectId: string) => void;
   onAddClick: () => void;
@@ -37,6 +41,7 @@ interface SidebarProps {
   onReorder: (orderedIds: string[], movedId?: string, newCategory?: string) => void;
   onCheckUptime: () => void;
   onToggleTheme: () => void;
+  onCloudClick: () => void;
   onLockClick: () => void;
   onSettingsClick: () => void;
 }
@@ -55,6 +60,8 @@ export function Sidebar({
   activeProjectId,
   hasPin,
   theme,
+  cloudPlan,
+  cloudEmail,
   uptimeById,
   onOpenProject,
   onAddClick,
@@ -66,6 +73,7 @@ export function Sidebar({
   onReorder,
   onCheckUptime,
   onToggleTheme,
+  onCloudClick,
   onLockClick,
   onSettingsClick,
 }: SidebarProps) {
@@ -415,6 +423,20 @@ export function Sidebar({
             );
           })
         )}
+      </div>
+
+      <div className="sidebar-cloud-bar">
+        <button
+          type="button"
+          className={`sidebar-cloud-btn ${cloudEmail ? 'connected' : ''}`}
+          onClick={onCloudClick}
+        >
+          <Cloud size={14} />
+          <span className="sidebar-cloud-label">
+            {cloudEmail ? cloudEmail : 'Bulut Giriş / Sync'}
+          </span>
+          {cloudPlan && <span className={`cloud-mini-pill ${cloudPlan}`}>{cloudPlan}</span>}
+        </button>
       </div>
 
       <div className="sidebar-footer">

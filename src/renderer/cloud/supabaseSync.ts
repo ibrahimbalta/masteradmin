@@ -35,6 +35,17 @@ export class SupabaseCloudClient {
     localStorage.removeItem(SESSION_KEY);
   }
 
+  async refreshProfile(session: CloudSession): Promise<CloudSession> {
+    const refreshed = await this.hydrateSession(
+      session.accessToken,
+      session.refreshToken,
+      session.userId,
+      session.email,
+    );
+    localStorage.setItem(SESSION_KEY, JSON.stringify(refreshed));
+    return refreshed;
+  }
+
   private headers(accessToken?: string): Record<string, string> {
     return {
       apikey: this.anonKey,

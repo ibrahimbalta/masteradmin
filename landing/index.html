@@ -40,13 +40,14 @@
             </svg>
           </span>
           <span class="brand-name">MasterAdmin</span>
-          <span class="brand-ver">v3.0</span>
+          <span class="brand-ver">v3.1</span>
         </a>
 
         <nav class="nav-links" aria-label="Ana Menü">
           <a href="#showcase" data-i18n="navShowcase">Ürün</a>
           <a href="#features" data-i18n="navFeatures">Özellikler</a>
           <a href="#security" data-i18n="navSecurity">Güvenlik</a>
+          <a href="#download" data-i18n="navDownload">İndir</a>
           <a href="#pricing" data-i18n="navPricing">Fiyatlandırma</a>
           <a href="#faq" data-i18n="navFaq">SSS</a>
         </nav>
@@ -57,9 +58,7 @@
             <button type="button" class="lang-btn" data-lang="en">EN</button>
           </div>
           <a
-            href="https://github.com/ibrahimbalta/masteradmin/releases/latest"
-            target="_blank"
-            rel="noopener"
+            href="#download"
             class="btn btn-primary btn-sm nav-cta"
             data-i18n="ctaDownload"
           >
@@ -91,13 +90,7 @@
           <a href="#pricing" class="drawer-link" data-i18n="navPricing">Fiyatlandırma</a>
           <a href="#faq" class="drawer-link" data-i18n="navFaq">SSS</a>
           <div class="drawer-footer">
-            <a
-              href="https://github.com/ibrahimbalta/masteradmin/releases/latest"
-              target="_blank"
-              rel="noopener"
-              class="btn btn-primary btn-full"
-              data-i18n="ctaDownload"
-            >
+            <a href="#download" class="btn btn-primary btn-full drawer-link" data-i18n="ctaDownload">
               Ücretsiz İndir
             </a>
           </div>
@@ -127,12 +120,7 @@
             </p>
 
             <div class="hero-ctas">
-              <a
-                href="https://github.com/ibrahimbalta/masteradmin/releases/latest"
-                target="_blank"
-                rel="noopener"
-                class="btn btn-primary btn-lg"
-              >
+              <a href="#download" class="btn btn-primary btn-lg">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                   <polyline points="7 10 12 15 17 10" />
@@ -666,6 +654,110 @@
         </div>
       </section>
 
+      <!-- Direct Download Section -->
+      <section class="section download-section" id="download">
+        <div class="container">
+          <div class="section-head center reveal">
+            <span class="section-kicker" data-i18n="dlKicker">DOĞRUDAN İNDİR · v3.1.0</span>
+            <h2 data-i18n="dlTitle">Cihazınıza uygun sürümü tek tıkla indirin</h2>
+            <p data-i18n="dlSub">
+              Tüm kurulum dosyaları doğrudan indirilir; ek hesap veya aracı sayfa gerekmez.
+            </p>
+          </div>
+
+          <div class="dl-grid">
+            <!-- Windows -->
+            <article class="dl-card reveal">
+              <div class="dl-card-head">
+                <div class="dl-icon">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg>
+                </div>
+                <div>
+                  <h3>Windows</h3>
+                  <span class="dl-sub">Windows 10 / 11 (x64)</span>
+                </div>
+              </div>
+              <div class="dl-buttons">
+                <a
+                  href="https://github.com/ibrahimbalta/masteradmin/releases/download/v3.1.0/MasterAdmin.Setup.3.1.0.exe"
+                  class="btn btn-primary btn-full dl-btn"
+                >
+                  <span data-i18n="dlWinSetup">Windows Kurulum (.exe)</span>
+                  <span class="dl-size mono">90.1 MB</span>
+                </a>
+                <a
+                  href="https://github.com/ibrahimbalta/masteradmin/releases/download/v3.1.0/MasterAdmin.3.1.0.exe"
+                  class="btn btn-secondary btn-full dl-btn"
+                >
+                  <span data-i18n="dlWinPortable">Windows Portable (.exe)</span>
+                  <span class="dl-size mono">81.8 MB</span>
+                </a>
+              </div>
+            </article>
+
+            <!-- macOS -->
+            <article class="dl-card reveal">
+              <div class="dl-card-head">
+                <div class="dl-icon">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="14" rx="2"/><line x1="2" y1="20" x2="22" y2="20"/></svg>
+                </div>
+                <div>
+                  <h3>macOS</h3>
+                  <span class="dl-sub">Apple Silicon & Intel (.dmg)</span>
+                </div>
+              </div>
+              <div class="dl-buttons">
+                <a
+                  href="https://github.com/ibrahimbalta/masteradmin/releases/download/v3.1.0/MasterAdmin-3.1.0-arm64.dmg"
+                  class="btn btn-primary btn-full dl-btn"
+                >
+                  <span data-i18n="dlMacArm">Apple Silicon M1–M4 (.dmg)</span>
+                  <span class="dl-size mono">106 MB</span>
+                </a>
+                <a
+                  href="https://github.com/ibrahimbalta/masteradmin/releases/download/v3.1.0/MasterAdmin-3.1.0.dmg"
+                  class="btn btn-secondary btn-full dl-btn"
+                >
+                  <span data-i18n="dlMacIntel">Intel Mac (.dmg)</span>
+                  <span class="dl-size mono">110 MB</span>
+                </a>
+              </div>
+            </article>
+
+            <!-- Android -->
+            <article class="dl-card reveal">
+              <div class="dl-card-head">
+                <div class="dl-icon">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+                </div>
+                <div>
+                  <h3>Android</h3>
+                  <span class="dl-sub">Android 8.0+ (.apk)</span>
+                </div>
+              </div>
+              <div class="dl-buttons">
+                <a
+                  href="https://github.com/ibrahimbalta/masteradmin/releases/download/v3.1.0/MasterAdmin-3.1.0.apk"
+                  class="btn btn-primary btn-full dl-btn"
+                >
+                  <span data-i18n="dlAndroid">Android Uygulaması (.apk)</span>
+                  <span class="dl-size mono">4.9 MB</span>
+                </a>
+                <a
+                  href="https://github.com/ibrahimbalta/masteradmin/releases/latest"
+                  target="_blank"
+                  rel="noopener"
+                  class="btn btn-secondary btn-full dl-btn"
+                >
+                  <span data-i18n="dlAllReleases">Tüm Sürümler (GitHub)</span>
+                  <span class="dl-size mono">v3.1.0</span>
+                </a>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
       <!-- Pricing Section -->
       <section class="section" id="pricing">
         <div class="container">
@@ -704,13 +796,7 @@
                 <li data-i18n="p1f3">Windows, macOS ve Android uygulamaları</li>
                 <li data-i18n="p1f4">JSON dışa / içe aktarma</li>
               </ul>
-              <a
-                href="https://github.com/ibrahimbalta/masteradmin/releases/latest"
-                target="_blank"
-                rel="noopener"
-                class="btn btn-secondary btn-full"
-                data-i18n="p1Cta"
-              >
+              <a href="#download" class="btn btn-secondary btn-full" data-i18n="p1Cta">
                 Ücretsiz İndir
               </a>
             </article>
@@ -893,9 +979,11 @@
 
         <div class="footer-col">
           <h4 data-i18n="fcDownloads">İndir</h4>
-          <a href="https://github.com/ibrahimbalta/masteradmin/releases/latest" target="_blank" rel="noopener">Windows (.exe)</a>
-          <a href="https://github.com/ibrahimbalta/masteradmin/releases/latest" target="_blank" rel="noopener">macOS (.dmg)</a>
-          <a href="https://github.com/ibrahimbalta/masteradmin/releases/latest" target="_blank" rel="noopener">Android (.apk)</a>
+          <a href="https://github.com/ibrahimbalta/masteradmin/releases/download/v3.1.0/MasterAdmin.Setup.3.1.0.exe">Windows Setup (.exe)</a>
+          <a href="https://github.com/ibrahimbalta/masteradmin/releases/download/v3.1.0/MasterAdmin.3.1.0.exe">Windows Portable (.exe)</a>
+          <a href="https://github.com/ibrahimbalta/masteradmin/releases/download/v3.1.0/MasterAdmin-3.1.0-arm64.dmg">macOS Apple Silicon (.dmg)</a>
+          <a href="https://github.com/ibrahimbalta/masteradmin/releases/download/v3.1.0/MasterAdmin-3.1.0.dmg">macOS Intel (.dmg)</a>
+          <a href="https://github.com/ibrahimbalta/masteradmin/releases/download/v3.1.0/MasterAdmin-3.1.0.apk">Android (.apk)</a>
         </div>
 
         <div class="footer-col">
@@ -908,7 +996,7 @@
 
       <div class="container footer-bottom">
         <span>© 2026 MasterAdmin · İbrahim Balta</span>
-        <span class="mono">v3.0.1</span>
+        <span class="mono">v3.1.0</span>
       </div>
     </footer>
 
