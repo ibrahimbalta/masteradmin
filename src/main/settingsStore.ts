@@ -1,7 +1,7 @@
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
-import type { AiSettings, AiTone, AppSettings, Language, NotificationSettings, SettingsPatch, ThemeId } from '../shared/types';
+import type { AiSettings, AiTone, AppSettings, EmployeeModeSettings, Language, NotificationSettings, SettingsPatch, ThemeId } from '../shared/types';
 
 const VALID_THEMES: ThemeId[] = ['midnight', 'obsidian', 'emerald', 'ocean', 'light'];
 const VALID_LANGUAGES: Language[] = ['tr', 'en'];
@@ -16,6 +16,7 @@ interface StoredSettings {
   language: Language;
   notifications: NotificationSettings;
   ai: AiSettings;
+  employeeMode: EmployeeModeSettings;
 }
 
 const DEFAULT_NOTIFICATIONS: NotificationSettings = {
@@ -31,6 +32,11 @@ const DEFAULT_AI: AiSettings = {
   aiTone: 'formal',
 };
 
+const DEFAULT_EMPLOYEE_MODE: EmployeeModeSettings = {
+  enabled: false,
+  allowedProjectIds: [],
+};
+
 const DEFAULT_STORED: StoredSettings = {
   pinHash: null,
   pinSalt: null,
@@ -40,6 +46,7 @@ const DEFAULT_STORED: StoredSettings = {
   language: 'tr',
   notifications: { ...DEFAULT_NOTIFICATIONS },
   ai: { ...DEFAULT_AI },
+  employeeMode: { ...DEFAULT_EMPLOYEE_MODE },
 };
 
 function validatePinFormat(pin: string): string {
@@ -70,6 +77,12 @@ export class SettingsStore {
       language: this.data.language,
       notifications: { ...DEFAULT_NOTIFICATIONS, ...this.data.notifications },
       ai: { ...DEFAULT_AI, ...this.data.ai },
+      employeeMode: {
+        enabled: Boolean(this.data.employeeMode?.enabled),
+        allowedProjectIds: Array.isArray(this.data.employeeMode?.allowedProjectIds)
+          ? [...this.data.employeeMode.allowedProjectIds]
+          : [],
+      },
     };
   }
 
@@ -150,6 +163,15 @@ export class SettingsStore {
         ...(a.aiTone && VALID_TONES.includes(a.aiTone) ? { aiTone: a.aiTone } : {}),
       };
     }
+    if (patch.employeeMode && typeof patch.employeeMode === 'object') {
+      const em = patch.employeeMode;
+      this.data.employeeMode = {
+        enabled: typeof em.enabled === 'boolean' ? em.enabled : Boolean(this.data.employeeMode?.enabled),
+        allowedProjectIds: Array.isArray(em.allowedProjectIds)
+          ? em.allowedProjectIds.filter((x): x is string => typeof x === 'string')
+          : (this.data.employeeMode?.allowedProjectIds ?? []),
+      };
+    }
     this.save();
     return this.getPublic();
   }
@@ -160,6 +182,7 @@ export class SettingsStore {
         ...DEFAULT_STORED,
         notifications: { ...DEFAULT_NOTIFICATIONS },
         ai: { ...DEFAULT_AI },
+        employeeMode: { ...DEFAULT_EMPLOYEE_MODE },
       };
       return;
     }
@@ -167,6 +190,7 @@ export class SettingsStore {
       const parsed = JSON.parse(readFileSync(this.filePath, 'utf8'));
       const rawNotif = parsed?.notifications && typeof parsed.notifications === 'object' ? parsed.notifications : {};
       const rawAi = parsed?.ai && typeof parsed.ai === 'object' ? parsed.ai : {};
+      const rawEm = parsed?.employeeMode && typeof parsed.employeeMode === 'object' ? parsed.employeeMode : {};
       this.data = {
         pinHash: typeof parsed?.pinHash === 'string' ? parsed.pinHash : null,
         pinSalt: typeof parsed?.pinSalt === 'string' ? parsed.pinSalt : null,
@@ -188,12 +212,19 @@ export class SettingsStore {
           geminiApiKey: typeof rawAi.geminiApiKey === 'string' ? rawAi.geminiApiKey : '',
           aiTone: VALID_TONES.includes(rawAi.aiTone) ? rawAi.aiTone : 'formal',
         },
+        employeeMode: {
+          enabled: Boolean(rawEm.enabled),
+          allowedProjectIds: Array.isArray(rawEm.allowedProjectIds)
+            ? rawEm.allowedProjectIds.filter((x: unknown): x is string => typeof x === 'string')
+            : [],
+        },
       };
     } catch {
       this.data = {
         ...DEFAULT_STORED,
         notifications: { ...DEFAULT_NOTIFICATIONS },
         ai: { ...DEFAULT_AI },
+        employeeMode: { ...DEFAULT_EMPLOYEE_MODE },
       };
     }
   }

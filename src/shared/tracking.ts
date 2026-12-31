@@ -14,7 +14,7 @@ export const PROJECT_STATUS_META: Record<
 export interface RenewalAlert {
   projectId: string;
   projectName: string;
-  kind: 'Domain' | 'Hosting' | 'Ödeme';
+  kind: 'Domain' | 'Hosting' | 'SSL' | 'Ödeme';
   date: string;
   daysLeft: number;
   severity: 'expired' | 'urgent' | 'soon';
@@ -36,6 +36,7 @@ export function getProjectRenewalAlerts(
   const checks: { kind: RenewalAlert['kind']; date?: string }[] = [
     { kind: 'Domain', date: project.renewals?.domainExpiry },
     { kind: 'Hosting', date: project.renewals?.hostingExpiry },
+    { kind: 'SSL', date: project.renewals?.sslExpiry },
     { kind: 'Ödeme', date: project.renewals?.paymentDue },
   ];
 

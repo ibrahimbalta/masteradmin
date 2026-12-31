@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
-import { Bell, ExternalLink, FolderInput, FolderOutput, Globe, Palette, Send, Shield, Sparkles, X } from 'lucide-react';
-import type { AiTone, AppSettings, ImportSummary, SettingsPatch, ThemeId } from '../../shared/types';
+import { Bell, ExternalLink, FolderInput, FolderOutput, Globe, Palette, Send, Shield, Sparkles, Users, X } from 'lucide-react';
+import type { AiTone, AppSettings, ImportSummary, Project, SettingsPatch, ThemeId } from '../../shared/types';
 import { useI18n } from '../i18n';
 import { modKey } from '../utils/platform';
 
@@ -14,6 +14,7 @@ const THEMES: { id: ThemeId; label: string; bg: string; accent: string }[] = [
 
 interface SettingsModalProps {
   settings: AppSettings;
+  projects?: Project[];
   onClose: () => void;
   onUpdateSettings: (patch: SettingsPatch) => Promise<void>;
   onSetPin: (newPin: string, currentPin?: string) => Promise<void>;
@@ -29,6 +30,7 @@ function cleanIpcError(err: unknown): string {
 
 export function SettingsModal({
   settings,
+  projects = [],
   onClose,
   onUpdateSettings,
   onSetPin,
@@ -502,6 +504,65 @@ export function SettingsModal({
               Test Bildirimi Gönder
             </button>
           </div>
+        </section>
+
+        <section className="settings-section">
+          <div className="settings-section-title">
+            <Users size={15} />
+            <span>Ekip / Çalışan Yetkilendirme Modu (Şifre Gizli)</span>
+          </div>
+          <p className="settings-hint">
+            Aktif edildiğinde çalışanlar kayıtlı admin şifrelerini göremez veya projeleri silemez;
+            yalnızca seçili projelerde tek tıkla otomatik giriş yapabilir.
+          </p>
+          <label className="toggle-row">
+            <input
+              type="checkbox"
+              checked={Boolean(settings.employeeMode?.enabled)}
+              onChange={(e) =>
+                void onUpdateSettings({
+                  employeeMode: {
+                    enabled: e.target.checked,
+                    allowedProjectIds: settings.employeeMode?.allowedProjectIds ?? [],
+                  },
+                })
+              }
+            />
+            <span>Çalışan Modunu Aktif Et (Şifreler Gizli)</span>
+          </label>
+          {projects.length > 0 && (
+            <div className="employee-project-picker">
+              <div className="field-hint" style={{ marginBottom: 6 }}>
+                Çalışanın görebileceği projeler (hiçbiri seçilmezse tüm projeler şifre-gizli açılır):
+              </div>
+              <div className="category-pills">
+                {projects.map((p) => {
+                  const selected = (settings.employeeMode?.allowedProjectIds ?? []).includes(p.id);
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      className={`category-pill ${selected ? 'active' : ''}`}
+                      onClick={() => {
+                        const prev = settings.employeeMode?.allowedProjectIds ?? [];
+                        const nextIds = selected
+                          ? prev.filter((id) => id !== p.id)
+                          : [...prev, p.id];
+                        void onUpdateSettings({
+                          employeeMode: {
+                            enabled: Boolean(settings.employeeMode?.enabled),
+                            allowedProjectIds: nextIds,
+                          },
+                        });
+                      }}
+                    >
+                      {p.name}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </section>
 
         <section className="settings-section">

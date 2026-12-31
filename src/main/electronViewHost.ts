@@ -1,4 +1,4 @@
-import { BrowserWindow, session, WebContentsView } from 'electron';
+import { BrowserWindow, clipboard, session, WebContentsView } from 'electron';
 import type { ShortcutAction, ViewBounds } from '../shared/types';
 import type { ManagedView, ViewHost } from './viewManager';
 
@@ -20,6 +20,7 @@ export function matchShortcut(input: Electron.Input): { lock?: boolean; action?:
   if (key === 'k') return { action: { type: 'command-palette' } };
   if (key === 'w') return { action: { type: 'close-tab' } };
   if (key === 'r') return { action: { type: 'reload-tab' } };
+  if (key === 's' && input.shift) return { action: { type: 'capture-tab' } };
   if (/^[1-9]$/.test(key)) {
     return { action: { type: 'select-tab-index', index: Number(key) - 1 } };
   }
@@ -77,6 +78,18 @@ class ElectronManagedView implements ManagedView {
 
   executeJavaScript(code: string): Promise<unknown> {
     return this.nativeView.webContents.executeJavaScript(code, true);
+  }
+
+  async captureToClipboard(): Promise<boolean> {
+    if (this.nativeView.webContents.isDestroyed()) return false;
+    try {
+      const img = await this.nativeView.webContents.capturePage();
+      if (img.isEmpty()) return false;
+      clipboard.writeImage(img);
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   on(

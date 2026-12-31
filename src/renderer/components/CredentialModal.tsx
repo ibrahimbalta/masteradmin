@@ -4,6 +4,7 @@ import type { Project, ProjectCredentials } from '../../shared/types';
 
 interface CredentialModalProps {
   project: Project;
+  employeeMode?: boolean;
   onClose: () => void;
   onSave: (projectId: string, creds: ProjectCredentials) => Promise<void>;
   onRemove: (projectId: string) => Promise<void>;
@@ -12,6 +13,7 @@ interface CredentialModalProps {
 
 export function CredentialModal({
   project,
+  employeeMode = false,
   onClose,
   onSave,
   onRemove,
@@ -94,7 +96,30 @@ export function CredentialModal({
           yedeklerine dahil edilmez.
         </p>
 
-        {loading ? (
+        {employeeMode ? (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div className="form-success">
+              <strong>Çalışan Modu (Şifre Gizli) Aktif:</strong> Şifreler gizlenir, ancak kayıtlı
+              hesapla tek tıkla otomatik giriş yapabilirsiniz.
+            </div>
+            <div className="modal-footer">
+              <button type="button" className="btn-secondary" onClick={onClose}>
+                Kapat
+              </button>
+              <button
+                type="button"
+                className="btn-primary"
+                onClick={async () => {
+                  await onFillNow(project.id, true);
+                  onClose();
+                }}
+              >
+                <KeyRound size={14} />
+                Şifreyi Görmeden Otomatik Giriş Yap
+              </button>
+            </div>
+          </div>
+        ) : loading ? (
           <div style={{ padding: 12, color: 'var(--text-muted)' }}>Yükleniyor...</div>
         ) : (
           <>

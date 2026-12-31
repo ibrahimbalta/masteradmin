@@ -72,6 +72,15 @@ export function App() {
   const snapshotRef = useRef(snapshot);
   snapshotRef.current = snapshot;
 
+  const isEmployeeMode = Boolean(settings.employeeMode?.enabled);
+  const visibleProjects = useMemo(() => {
+    if (!isEmployeeMode) return projects;
+    const allowed = settings.employeeMode?.allowedProjectIds ?? [];
+    if (allowed.length === 0) return projects;
+    const allowedSet = new Set(allowed);
+    return projects.filter((p) => allowedSet.has(p.id));
+  }, [projects, isEmployeeMode, settings.employeeMode?.allowedProjectIds]);
+
   const projectsById = useMemo(() => {
     const map = new Map<string, Project>();
     for (const p of projects) map.set(p.id, p);
@@ -173,6 +182,11 @@ export function App() {
         case 'reload-tab':
           if (current.activeProjectId) {
             void window.masterAdmin.tabs.navigate(current.activeProjectId, 'reload');
+          }
+          break;
+        case 'capture-tab':
+          if (current.activeProjectId) {
+            void window.masterAdmin.tabs.captureScreenshot(current.activeProjectId);
           }
           break;
         case 'select-tab-index': {
@@ -472,7 +486,7 @@ export function App() {
       <div className="app-body">
         {sidebarOpen && (
           <Sidebar
-            projects={projects}
+            projects={visibleProjects}
             openProjectIds={openProjectIds}
             activeProjectId={isDashboardVisible ? null : snapshot.activeProjectId}
             hasPin={settings.hasPin}
@@ -486,7 +500,9 @@ export function App() {
               setEditingProject(project);
               setModalOpen(true);
             }}
-            onDeleteClick={(project) => setDeleteTarget(project)}
+            onDeleteClick={(project) => {
+              if (!isEmployeeMode) setDeleteTarget(project);
+            }}
             onTogglePin={(id) => void handleTogglePin(id)}
             onNotesClick={(project) => setTrackingState({ project, tab: 'tasks' })}
             onRenameCategory={(oldName, newName) => void handleRenameCategory(oldName, newName)}
@@ -519,6 +535,10 @@ export function App() {
               onOpenExternal={(url) => void window.masterAdmin.shell.openExternal(url)}
               onOpenNotes={(project) => setTrackingState({ project, tab: 'tasks' })}
               onOpenCredentials={(project) => setCredProject(project)}
+              onCaptureScreenshot={async (id) => {
+                const res = await window.masterAdmin.tabs.captureScreenshot(id);
+                return res.ok;
+              }}
               onSetSplit={(id) => void handleSetSplit(id)}
             />
           )}
@@ -526,7 +546,7 @@ export function App() {
           <div ref={viewportRef} className="viewport">
             {isDashboardVisible ? (
               <Dashboard
-                projects={projects}
+                projects={visibleProjects}
                 uptimeById={uptimeById}
                 onOpenProject={(id) => void handleOpenProject(id)}
                 onOpenTracking={(project, tab) => setTrackingState({ project, tab })}
@@ -596,6 +616,7 @@ export function App() {
       {credProject && (
         <CredentialModal
           project={credProject}
+          employeeMode={isEmployeeMode}
           onClose={() => setCredProject(null)}
           onSave={handleSaveCredentials}
           onRemove={handleRemoveCredentials}
@@ -622,6 +643,7 @@ export function App() {
       {settingsOpen && (
         <SettingsModal
           settings={settings}
+          projects={projects}
           onClose={() => setSettingsOpen(false)}
           onUpdateSettings={handleUpdateSettings}
           onSetPin={handleSetPin}

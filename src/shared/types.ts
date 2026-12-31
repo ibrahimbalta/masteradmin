@@ -16,7 +16,9 @@ export interface ProjectTask {
 export interface ProjectRenewal {
   domainExpiry?: string;
   hostingExpiry?: string;
+  sslExpiry?: string;
   paymentDue?: string;
+  monthlyFee?: number;
   feeNote?: string;
 }
 
@@ -115,6 +117,11 @@ export interface AiSettings {
   aiTone?: AiTone;
 }
 
+export interface EmployeeModeSettings {
+  enabled: boolean;
+  allowedProjectIds: string[];
+}
+
 export interface AppSettings {
   hasPin: boolean;
   lockOnStartup: boolean;
@@ -123,6 +130,7 @@ export interface AppSettings {
   language?: Language;
   notifications?: NotificationSettings;
   ai?: AiSettings;
+  employeeMode?: EmployeeModeSettings;
 }
 
 export interface SettingsPatch {
@@ -132,6 +140,7 @@ export interface SettingsPatch {
   language?: Language;
   notifications?: NotificationSettings;
   ai?: AiSettings;
+  employeeMode?: EmployeeModeSettings;
 }
 
 export interface ProjectCredentials {
@@ -163,6 +172,7 @@ export type ShortcutAction =
   | { type: 'command-palette' }
   | { type: 'close-tab' }
   | { type: 'reload-tab' }
+  | { type: 'capture-tab' }
   | { type: 'select-tab-index'; index: number };
 
 export interface ImportSummary {
@@ -182,6 +192,12 @@ export interface MasterAdminApi {
     reorder: (orderedIds: string[], movedId?: string, newCategory?: string) => Promise<Project[]>;
     exportToFile: () => Promise<{ canceled: boolean; filePath?: string }>;
     importFromFile: () => Promise<{ canceled: boolean; summary?: ImportSummary }>;
+    inspectDomain: (url: string) => Promise<{
+      host: string;
+      sslExpiry?: string;
+      domainExpiry?: string;
+      sslIssuer?: string;
+    }>;
   };
   tabs: {
     getState: () => Promise<TabsSnapshot>;
@@ -191,6 +207,7 @@ export interface MasterAdminApi {
     suspend: (projectId: string) => Promise<TabsSnapshot>;
     setSplit: (projectId: string | null) => Promise<TabsSnapshot>;
     navigate: (projectId: string, action: NavAction) => Promise<void>;
+    captureScreenshot: (projectId: string) => Promise<{ ok: boolean }>;
     onUpdated: (listener: (snapshot: TabsSnapshot) => void) => () => void;
   };
   view: {

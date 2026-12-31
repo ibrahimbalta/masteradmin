@@ -1,7 +1,10 @@
+import { useState } from 'react';
 import { modKey } from '../utils/platform';
 import {
   ArrowLeft,
   ArrowRight,
+  Camera,
+  Check,
   Columns2,
   ExternalLink,
   Home,
@@ -24,6 +27,7 @@ interface ToolbarProps {
   onOpenExternal: (url: string) => void;
   onOpenNotes: (project: Project) => void;
   onOpenCredentials: (project: Project) => void;
+  onCaptureScreenshot?: (projectId: string) => Promise<boolean>;
   onSetSplit: (projectId: string | null) => void;
 }
 
@@ -38,8 +42,19 @@ export function Toolbar({
   onOpenExternal,
   onOpenNotes,
   onOpenCredentials,
+  onCaptureScreenshot,
   onSetSplit,
 }: ToolbarProps) {
+  const [captured, setCaptured] = useState(false);
+
+  const handleCapture = async () => {
+    if (!onCaptureScreenshot) return;
+    const ok = await onCaptureScreenshot(tab.projectId);
+    if (ok) {
+      setCaptured(true);
+      setTimeout(() => setCaptured(false), 2000);
+    }
+  };
   const splitCandidates = allTabs.filter((t) => t.projectId !== tab.projectId);
   const splitProject = splitTab ? projectsById.get(splitTab.projectId) : undefined;
   const openTasks = (project?.tasks ?? []).filter((t) => !t.done).length;
@@ -127,6 +142,18 @@ export function Toolbar({
         >
           <StickyNote size={13} />
           <span>Takip{openTasks > 0 ? ` (${openTasks})` : ''}</span>
+        </button>
+      )}
+
+      {onCaptureScreenshot && (
+        <button
+          type="button"
+          className={`toolbar-chip ${captured ? 'success' : ''}`}
+          title={`Ekran görüntüsünü panoya kopyala (${modKey('Shift+S')}) — WhatsApp'a Ctrl+V ile yapıştır`}
+          onClick={() => void handleCapture()}
+        >
+          {captured ? <Check size={13} /> : <Camera size={13} />}
+          <span>{captured ? 'Kopyalandı!' : 'Ekran Görüntüsü'}</span>
         </button>
       )}
 

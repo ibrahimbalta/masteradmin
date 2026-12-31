@@ -36,6 +36,10 @@ describe('SettingsStore', () => {
         geminiApiKey: '',
         aiTone: 'formal',
       },
+      employeeMode: {
+        enabled: false,
+        allowedProjectIds: [],
+      },
     });
     expect(store.update({ theme: 'emerald', language: 'en' })).toMatchObject({
       theme: 'emerald',

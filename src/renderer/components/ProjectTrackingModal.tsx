@@ -8,6 +8,7 @@ import {
   History,
   Link2,
   Plus,
+  RefreshCw,
   StickyNote,
   Trash2,
   X,
@@ -74,9 +75,37 @@ export function ProjectTrackingModal({
     ...(project.renewals ?? {}),
     domainExpiry: sanitizeDateValue(project.renewals?.domainExpiry),
     hostingExpiry: sanitizeDateValue(project.renewals?.hostingExpiry),
+    sslExpiry: sanitizeDateValue(project.renewals?.sslExpiry),
     paymentDue: sanitizeDateValue(project.renewals?.paymentDue),
   }));
   const [copiedField, setCopiedField] = useState<string | null>(null);
+  const [inspecting, setInspecting] = useState(false);
+  const [inspectMsg, setInspectMsg] = useState<string | null>(null);
+
+  const handleAutoInspect = async () => {
+    setInspecting(true);
+    setInspectMsg(null);
+    try {
+      const info = await window.masterAdmin.projects.inspectDomain(project.url);
+      if (info.domainExpiry || info.sslExpiry) {
+        setRenewals((r) => ({
+          ...r,
+          domainExpiry: info.domainExpiry || r.domainExpiry,
+          sslExpiry: info.sslExpiry || r.sslExpiry,
+        }));
+        const found: string[] = [];
+        if (info.domainExpiry) found.push(`Domain: ${info.domainExpiry}`);
+        if (info.sslExpiry) found.push(`SSL: ${info.sslExpiry}`);
+        setInspectMsg(`Otomatik bulundu: ${found.join(' · ')}`);
+      } else {
+        setInspectMsg('Bu alan adı için otomatik bitiş tarihi okunamadı (elle girebilirsiniz).');
+      }
+    } catch {
+      setInspectMsg('Tarama sırasında bağlantı hatası oluştu.');
+    } finally {
+      setInspecting(false);
+    }
+  };
 
   // Logs
   const [logs, setLogs] = useState<ProjectLogEntry[]>(project.logs ?? []);
@@ -288,6 +317,22 @@ export function ProjectTrackingModal({
                 </div>
               </div>
 
+              <div className="form-field">
+                <div className="label-with-badge">
+                  <label>Yenileme &amp; SSL Tarihleri</label>
+                  <button
+                    type="button"
+                    className="btn-secondary btn-sm"
+                    disabled={inspecting}
+                    onClick={() => void handleAutoInspect()}
+                  >
+                    <RefreshCw size={12} className={inspecting ? 'spin' : ''} />
+                    <span>{inspecting ? 'Taranıyor...' : 'SSL & Domain Otomatik Tara'}</span>
+                  </button>
+                </div>
+                {inspectMsg && <div className="field-hint" style={{ color: 'var(--accent)', fontWeight: 600 }}>{inspectMsg}</div>}
+              </div>
+
               <div className="form-row">
                 <div className="form-field">
                   <label htmlFor="ren-domain">Domain Bitiş Tarihi</label>
@@ -304,6 +349,23 @@ export function ProjectTrackingModal({
                   />
                 </div>
                 <div className="form-field">
+                  <label htmlFor="ren-ssl">SSL Bitiş Tarihi</label>
+                  <input
+                    id="ren-ssl"
+                    type="date"
+                    min="2000-01-01"
+                    max="2099-12-31"
+                    className="form-input"
+                    value={renewals.sslExpiry ?? ''}
+                    onChange={(e) =>
+                      setRenewals((r) => ({ ...r, sslExpiry: sanitizeDateValue(e.target.value) || e.target.value.slice(0, 10) }))
+                    }
+                  />
+                </div>
+              </div>
+
+              <div className="form-row">
+                <div className="form-field">
                   <label htmlFor="ren-hosting">Hosting Bitiş Tarihi</label>
                   <input
                     id="ren-hosting"
@@ -317,9 +379,6 @@ export function ProjectTrackingModal({
                     }
                   />
                 </div>
-              </div>
-
-              <div className="form-row">
                 <div className="form-field">
                   <label htmlFor="ren-pay">Bakım / Ödeme Tarihi</label>
                   <input
@@ -334,13 +393,35 @@ export function ProjectTrackingModal({
                     }
                   />
                 </div>
+              </div>
+
+              <div className="form-row">
+                <div className="form-field">
+                  <label htmlFor="ren-mrr">Aylık / Dönemlik Ücret (₺)</label>
+                  <input
+                    id="ren-mrr"
+                    type="number"
+                    min="0"
+                    step="50"
+                    className="form-input"
+                    placeholder="ör. 4500"
+                    value={renewals.monthlyFee ?? ''}
+                    onChange={(e) => {
+                      const val = e.target.value.trim();
+                      setRenewals((r) => ({
+                        ...r,
+                        monthlyFee: val === '' ? undefined : Math.max(0, Number(val)),
+                      }));
+                    }}
+                  />
+                </div>
                 <div className="form-field">
                   <label htmlFor="ren-fee">Ücret / Paket Notu</label>
                   <input
                     id="ren-fee"
                     type="text"
                     className="form-input"
-                    placeholder="ör. Yıllık 4.500 TL"
+                    placeholder="ör. Aylık SEO + Bakım"
                     value={renewals.feeNote ?? ''}
                     onChange={(e) => setRenewals((r) => ({ ...r, feeNote: e.target.value }))}
                   />

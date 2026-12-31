@@ -15,11 +15,13 @@ import {
   Globe,
   LayoutGrid,
   List,
+  MessageCircle,
   Plus,
   Search,
   Shield,
   Sparkles,
   User,
+  Wallet,
   X,
   Zap,
 } from 'lucide-react';
@@ -242,7 +244,7 @@ export function Dashboard({
   const allRenewals = useMemo(() => {
     const items: {
       project: Project;
-      kind: 'Domain' | 'Hosting' | 'Ödeme';
+      kind: 'Domain' | 'Hosting' | 'SSL' | 'Ödeme';
       date: string;
       daysLeft: number;
       severity: 'expired' | 'urgent' | 'soon' | 'safe';
@@ -252,9 +254,10 @@ export function Dashboard({
     for (const p of projects) {
       const r = p.renewals;
       if (!r) continue;
-      const pairs: [('Domain' | 'Hosting' | 'Ödeme'), string | undefined][] = [
+      const pairs: [('Domain' | 'Hosting' | 'SSL' | 'Ödeme'), string | undefined][] = [
         ['Domain', r.domainExpiry],
         ['Hosting', r.hostingExpiry],
+        ['SSL', r.sslExpiry],
         ['Ödeme', r.paymentDue],
       ];
       for (const [kind, date] of pairs) {
@@ -268,6 +271,48 @@ export function Dashboard({
     }
     return items.sort((a, b) => a.daysLeft - b.daysLeft);
   }, [projects]);
+
+  const agencyRevenue = useMemo(() => {
+    let totalMrr = 0;
+    let overdueCount = 0;
+    let dueSoonTotal = 0;
+    for (const p of projects) {
+      const fee = Number(p.renewals?.monthlyFee || 0);
+      if (fee > 0) totalMrr += fee;
+      if (p.renewals?.paymentDue) {
+        const d = calcDaysUntil(p.renewals.paymentDue);
+        if (d !== null && d < 0) overdueCount++;
+        if (d !== null && d <= 30 && fee > 0) dueSoonTotal += fee;
+      }
+    }
+    return { totalMrr, overdueCount, dueSoonTotal };
+  }, [projects]);
+
+  const openWhatsappPaymentReminder = (project: Project, kind: string, date: string) => {
+    const rawPhone = (project.client?.phone || '').replace(/\D/g, '');
+    const phone =
+      rawPhone.startsWith('0') && rawPhone.length === 11
+        ? `9${rawPhone}`
+        : rawPhone.length === 10 && rawPhone.startsWith('5')
+          ? `90${rawPhone}`
+          : rawPhone;
+    const feePart = project.renewals?.monthlyFee
+      ? ` (₺${project.renewals.monthlyFee.toLocaleString('tr-TR')})`
+      : project.renewals?.feeNote
+        ? ` (${project.renewals.feeNote})`
+        : '';
+    const clientGreeting = project.client?.name ? `Merhaba ${project.client.name},` : 'Merhaba,';
+    const text = [
+      clientGreeting,
+      '',
+      `*${project.name}* projenizin *${kind}* tarihi (${date})${feePart} yaklaşmıştır.`,
+      'Hizmetlerinizin kesintisiz devam etmesi için onayınızı veya ödeme bilginizi paylaşmanızı rica ederiz.',
+      '',
+      'İyi çalışmalar dileriz.',
+    ].join('\n');
+    const url = `${phone ? `https://wa.me/${phone}` : 'https://wa.me/'}?text=${encodeURIComponent(text)}`;
+    void window.masterAdmin.shell.openExternal(url);
+  };
 
   const isChecking = Object.values(uptimeById).some((u) => u.status === 'checking');
   const firstAlertProject = stats.upcomingRenewals[0]
@@ -1129,6 +1174,28 @@ export function Dashboard({
         {/* ==================== SUBTAB 3: RENEWALS CALENDAR ==================== */}
         {subTab === 'renewals' && (
           <section className="center-panel" aria-label={t.tabRenewalsCenter}>
+            {/* Agency Revenue & Collections Summary Bar */}
+            <div className="mrr-summary-strip">
+              <div className="mrr-stat">
+                <span className="mrr-lbl">
+                  <Wallet size={13} /> Aylık Düzenli Gelir (MRR)
+                </span>
+                <strong className="mrr-val">₺{agencyRevenue.totalMrr.toLocaleString('tr-TR')}</strong>
+              </div>
+              <div className="mrr-stat">
+                <span className="mrr-lbl">30 Gün İçinde Tahsilat</span>
+                <strong className="mrr-val accent">
+                  ₺{agencyRevenue.dueSoonTotal.toLocaleString('tr-TR')}
+                </strong>
+              </div>
+              <div className="mrr-stat">
+                <span className="mrr-lbl">Geciken Ödeme</span>
+                <strong className={`mrr-val ${agencyRevenue.overdueCount > 0 ? 'danger' : ''}`}>
+                  {agencyRevenue.overdueCount} müşteri
+                </strong>
+              </div>
+            </div>
+
             {allRenewals.length === 0 ? (
               <div className="dashboard-empty">
                 <div className="dashboard-empty-icon">
@@ -1182,6 +1249,16 @@ export function Dashboard({
                         <td className="dt-muted">{item.project.client?.name || '—'}</td>
                         <td>
                           <div className="dt-actions">
+                            <button
+                              type="button"
+                              className="btn-secondary btn-xs"
+                              style={{ color: '#10b981', borderColor: 'rgba(16,185,129,0.35)' }}
+                              title="Müşteriye WhatsApp yenileme/ödeme hatırlatması gönder"
+                              onClick={() => openWhatsappPaymentReminder(item.project, item.kind, item.date)}
+                            >
+                              <MessageCircle size={12} />
+                              <span>WhatsApp Hatırlat</span>
+                            </button>
                             <button
                               type="button"
                               className="btn-secondary btn-xs"

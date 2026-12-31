@@ -13,6 +13,7 @@ export interface ManagedView {
   getURL(): string;
   getTitle(): string;
   executeJavaScript?(code: string): Promise<unknown>;
+  captureToClipboard?(): Promise<boolean>;
   on(
     event:
       | 'did-start-loading'
@@ -283,6 +284,12 @@ export class ViewManager {
   setLocked(locked: boolean): void {
     this.locked = locked;
     this.syncVisibilityAndBounds();
+  }
+
+  async captureTabScreenshot(projectId: string): Promise<boolean> {
+    const entry = this.entries.get(projectId);
+    if (!entry || !entry.view || !entry.view.captureToClipboard) return false;
+    return entry.view.captureToClipboard();
   }
 
   async fillCredentials(projectId: string, creds: ProjectCredentials, forceSubmit?: boolean): Promise<boolean> {

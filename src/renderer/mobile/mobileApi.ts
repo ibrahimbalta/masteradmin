@@ -348,6 +348,26 @@ export function ensureMobileApi(): void {
           };
           input.click();
         }),
+      inspectDomain: async (rawUrl: string) => {
+        try {
+          const parsed = new URL(rawUrl.startsWith('http') ? rawUrl : `https://${rawUrl}`);
+          const host = parsed.hostname.replace(/^www\./, '');
+          const parts = host.split('.');
+          const root = parts.length > 2 ? parts.slice(-2).join('.') : host;
+          const res = await fetch(`https://rdap.org/domain/${encodeURIComponent(root)}`);
+          if (!res.ok) return { host };
+          const data = (await res.json().catch(() => null)) as {
+            events?: { eventAction?: string; eventDate?: string }[];
+          } | null;
+          const exp = data?.events?.find((ev) =>
+            String(ev?.eventAction || '').toLowerCase().includes('expir'),
+          );
+          const domainExpiry = exp?.eventDate ? String(exp.eventDate).slice(0, 10) : undefined;
+          return { host, domainExpiry };
+        } catch {
+          return { host: rawUrl };
+        }
+      },
     },
     tabs: {
       getState: async () => emptyTabs,
@@ -363,6 +383,7 @@ export function ensureMobileApi(): void {
       suspend: async () => emptyTabs,
       setSplit: async () => emptyTabs,
       navigate: async () => {},
+      captureScreenshot: async () => ({ ok: false }),
       onUpdated: () => () => {},
     },
     view: {

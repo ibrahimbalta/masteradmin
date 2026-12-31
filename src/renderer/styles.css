@@ -3632,3 +3632,50 @@ input {
   align-items: center;
   gap: 6px;
 }
+
+/* Agency Revenue (MRR) Strip in Renewals Tab */
+.mrr-summary-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.mrr-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+}
+
+.mrr-lbl {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.mrr-val {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+
+.mrr-val.accent { color: #10b981; }
+.mrr-val.danger { color: #ef4444; }
+
+.employee-project-picker {
+  margin-top: 8px;
+}
+
+@media (max-width: 720px) {
+  .mrr-summary-strip {
+    grid-template-columns: 1fr;
+  }
+}

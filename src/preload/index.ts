@@ -25,6 +25,7 @@ const api: MasterAdminApi = {
       ipcRenderer.invoke('projects:reorder', orderedIds, movedId, newCategory),
     exportToFile: () => ipcRenderer.invoke('projects:exportToFile'),
     importFromFile: () => ipcRenderer.invoke('projects:importFromFile'),
+    inspectDomain: (url: string) => ipcRenderer.invoke('projects:inspectDomain', url),
   },
   tabs: {
     getState: () => ipcRenderer.invoke('tabs:getState'),
@@ -35,6 +36,8 @@ const api: MasterAdminApi = {
     setSplit: (projectId: string | null) => ipcRenderer.invoke('tabs:setSplit', projectId),
     navigate: (projectId: string, action: NavAction) =>
       ipcRenderer.invoke('tabs:navigate', projectId, action),
+    captureScreenshot: (projectId: string) =>
+      ipcRenderer.invoke('tabs:captureScreenshot', projectId),
     onUpdated: (listener: (snapshot: TabsSnapshot) => void) => {
       const handler = (_event: Electron.IpcRendererEvent, snapshot: TabsSnapshot) => {
         listener(snapshot);

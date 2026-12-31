@@ -13,6 +13,7 @@ import type {
   ViewBounds,
 } from '../shared/types';
 import { CredentialStore } from './credentialStore';
+import { inspectProjectDomain } from './domainInspector';
 import { sendAlertNotification } from './notifier';
 import { SettingsStore } from './settingsStore';
 import { normalizeAdminUrl, ProjectStore } from './store';
@@ -45,6 +46,26 @@ export function registerIpcHandlers(
   handle('projects:create', (_event, input: ProjectInput) => {
     const created = store.create(input);
     void uptimeMonitor.checkOne(created);
+    // Auto-detect SSL & Domain expiration in background if not manually provided
+    if (!created.renewals?.domainExpiry || !created.renewals?.sslExpiry) {
+      void inspectProjectDomain(created.url).then((info) => {
+        const latest = store.get(created.id);
+        if (!latest) return;
+        const nextDomain = latest.renewals?.domainExpiry || info.domainExpiry;
+        const nextSsl = latest.renewals?.sslExpiry || info.sslExpiry;
+        if (nextDomain !== latest.renewals?.domainExpiry || nextSsl !== latest.renewals?.sslExpiry) {
+          store.update(latest.id, {
+            name: latest.name,
+            url: latest.url,
+            renewals: {
+              ...latest.renewals,
+              domainExpiry: nextDomain,
+              sslExpiry: nextSsl,
+            },
+          });
+        }
+      });
+    }
     return created;
   });
 
@@ -106,6 +127,8 @@ export function registerIpcHandlers(
     return { canceled: false, summary };
   });
 
+  handle('projects:inspectDomain', (_event, url: string) => inspectProjectDomain(url));
+
   handle('tabs:getState', () => viewManager.getSnapshot());
 
   handle('tabs:open', (_event, projectId: string) => {
@@ -128,6 +151,11 @@ export function registerIpcHandlers(
 
   handle('tabs:navigate', (_event, projectId: string, action: NavAction) => {
     viewManager.navigate(projectId, action);
+  });
+
+  handle('tabs:captureScreenshot', async (_event, projectId: string) => {
+    const ok = await viewManager.captureTabScreenshot(projectId);
+    return { ok };
   });
 
   handle('view:setBounds', (_event, bounds: ViewBounds) => {

@@ -90,10 +90,16 @@ function normalizeClient(client?: ProjectClient): ProjectClient {
 
 function normalizeRenewals(renewals?: ProjectRenewal): ProjectRenewal {
   if (!renewals || typeof renewals !== 'object') return {};
+  const feeNum =
+    typeof renewals.monthlyFee === 'number' && Number.isFinite(renewals.monthlyFee) && renewals.monthlyFee >= 0
+      ? Math.round(renewals.monthlyFee * 100) / 100
+      : undefined;
   return {
     domainExpiry: typeof renewals.domainExpiry === 'string' ? renewals.domainExpiry.trim() : undefined,
     hostingExpiry: typeof renewals.hostingExpiry === 'string' ? renewals.hostingExpiry.trim() : undefined,
+    sslExpiry: typeof renewals.sslExpiry === 'string' ? renewals.sslExpiry.trim() : undefined,
     paymentDue: typeof renewals.paymentDue === 'string' ? renewals.paymentDue.trim() : undefined,
+    monthlyFee: feeNum,
     feeNote: typeof renewals.feeNote === 'string' ? renewals.feeNote.trim() : undefined,
   };
 }
