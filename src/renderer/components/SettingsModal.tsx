@@ -602,7 +602,7 @@ export function SettingsModal({
         <section className="settings-section about-section">
           <div className="about-row">
             <div>
-              <div className="about-title">MasterAdmin v3.3</div>
+              <div className="about-title">MasterAdmin v3.4</div>
               <div className="about-author">Geliştirici: <strong>İbrahim Balta</strong></div>
             </div>
             <button
