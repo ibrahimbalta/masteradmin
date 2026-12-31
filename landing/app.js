@@ -421,7 +421,26 @@ const feedback = document.getElementById('waitlistFeedback');
 
 document.querySelectorAll('.js-waitlist').forEach((btn) => {
   btn.addEventListener('click', () => {
-    if (planInput && btn.dataset.plan) planInput.value = btn.dataset.plan;
+    const selectedPlan = btn.dataset.plan || 'Pro';
+    if (planInput) planInput.value = selectedPlan;
+    const titleEl = document.getElementById('modalTitle');
+    const subEl = modal?.querySelector('.modal-sub');
+    const isFounding = selectedPlan.toLowerCase().includes('founding');
+    if (titleEl && subEl) {
+      if (isFounding) {
+        titleEl.textContent =
+          currentLang === 'en'
+            ? 'Founding Lifetime Pro ($49 once)'
+            : 'Kurucu Paket — Ömür Boyu Pro (₺1.490)';
+        subEl.textContent =
+          currentLang === 'en'
+            ? 'Limited to the first 50 users. Enter your email to receive Card or Bank Transfer activation details.'
+            : 'İlk 50 kullanıcıya özel tek seferlik ömür boyu lisans. Kart veya IBAN ödeme bilgileri e-postanıza gönderilir.';
+      } else {
+        titleEl.textContent = COPY[currentLang].modalTitle;
+        subEl.textContent = COPY[currentLang].modalSub;
+      }
+    }
     if (feedback) feedback.hidden = true;
     if (modal) modal.hidden = false;
   });
