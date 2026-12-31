@@ -3376,6 +3376,10 @@ input {
 
 .dash-card-actions-pro .btn-card-primary {
   flex: 1;
+  height: 36px;
+  padding: 0 12px;
+  font-size: 12.5px;
+  white-space: nowrap;
 }
 
 .btn-card-icon {

@@ -54,7 +54,7 @@ export const TRANSLATIONS = {
     checking: 'Kontrol ediliyor',
     openTasksSuffix: 'açık görev',
     lastAction: 'Son işlem',
-    openAdminPanel: 'Admin Paneli Aç',
+    openAdminPanel: 'Paneli Aç',
     trackAndDetail: 'Takip & Detay',
     daysOverdue: (n: number) => `${n} gün geçti`,
     daysToday: 'Bugün!',
