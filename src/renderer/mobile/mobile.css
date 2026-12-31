@@ -70,59 +70,259 @@
   padding-bottom: 84px;
 }
 
-/* Mobile adaptations for shared Dashboard */
+/* Mobile adaptations for shared Dashboard — clean, symmetrical native-feel layout */
 .mobile-shell .dashboard {
   height: auto;
   overflow: visible;
-  padding: 16px 14px 24px;
+  padding: 14px 14px 28px;
+}
+
+.mobile-shell .dashboard-inner {
+  gap: 14px;
 }
 
 .mobile-shell .dashboard-header {
+  flex-direction: column;
+  align-items: stretch;
   gap: 12px;
 }
 
-.mobile-shell .dashboard-header h1 {
-  font-size: 22px;
+.mobile-shell .dashboard-eyebrow {
+  display: none;
+}
+
+.mobile-shell .dashboard-title-block h1 {
+  font-size: 20px;
+  line-height: 1.2;
+}
+
+.mobile-shell .dashboard-title-block p {
+  font-size: 12.5px;
+  margin-top: 3px;
 }
 
 .mobile-shell .dashboard-header-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
   width: 100%;
 }
 
 .mobile-shell .dashboard-header-actions > button {
-  flex: 1;
+  width: 100%;
   min-height: 40px;
+  justify-content: center;
+  padding: 0 10px;
+  font-size: 12.5px;
 }
 
+/* Quick Launch Strip — single clean horizontal row */
+.mobile-shell .quick-launch-strip {
+  padding: 8px 10px;
+  gap: 8px;
+  border-radius: 12px;
+  scrollbar-width: none;
+}
+.mobile-shell .quick-launch-strip::-webkit-scrollbar {
+  display: none;
+}
+.mobile-shell .quick-launch-label {
+  display: none;
+}
+
+/* Symmetrical 2x2 KPI Grid */
 .mobile-shell .kpi-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
 
 .mobile-shell .kpi-card {
-  padding: 13px 14px 14px;
+  padding: 13px 13px 12px;
   gap: 8px;
+  min-height: 104px;
+  border-radius: 14px;
+}
+
+.mobile-shell .kpi-card-head {
+  gap: 6px;
+}
+
+.mobile-shell .kpi-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+}
+
+.mobile-shell .kpi-trend {
+  font-size: 10.5px;
+  padding: 2px 7px;
+  max-width: 92px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .mobile-shell .kpi-value {
-  font-size: 23px;
+  font-size: 22px;
+  line-height: 1.1;
+}
+
+.mobile-shell .kpi-label {
+  font-size: 11.5px;
+}
+
+.mobile-shell .kpi-sparkline {
+  height: 22px;
+}
+
+/* Symmetrical 3-column segmented sub-tabs */
+.mobile-shell .dash-subtabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  width: 100%;
+}
+
+.mobile-shell .dash-subtab {
+  justify-content: center;
+  padding: 8px 6px;
+  font-size: 12px;
+  border-radius: 9px;
+  gap: 5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mobile-shell .dash-subtab svg {
+  display: none;
+}
+
+/* Clean horizontal smart filters + full-width sort */
+.mobile-shell .smart-toolbar {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.mobile-shell .smart-pills {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+.mobile-shell .smart-pills::-webkit-scrollbar {
+  display: none;
+}
+.mobile-shell .smart-pill {
+  flex-shrink: 0;
+  height: 34px;
+  font-size: 12px;
+}
+
+.mobile-shell .smart-controls {
+  display: flex;
+  width: 100%;
+}
+
+.mobile-shell .sort-select-wrap {
+  flex: 1;
+  width: 100%;
+}
+
+.mobile-shell .sort-select {
+  width: 100%;
+  height: 38px;
+}
+
+.mobile-shell .view-toggle {
+  display: none;
+}
+
+/* Clean Search + Single-Line Category Pills + Full-Width Status */
+.mobile-shell .dashboard-filters {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
 }
 
 .mobile-shell .dash-search-box {
   width: 100%;
 }
 
+.mobile-shell .filter-pills {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+  gap: 6px;
+}
+.mobile-shell .filter-pills::-webkit-scrollbar {
+  display: none;
+}
+.mobile-shell .filter-pills .category-pill {
+  flex-shrink: 0;
+  height: 34px;
+}
+
+.mobile-shell .dashboard-filters .status-filter-select {
+  width: 100%;
+  height: 38px;
+}
+
+/* Symmetrical Mobile Project Cards */
 .mobile-shell .dash-grid {
   grid-template-columns: 1fr;
   gap: 12px;
 }
 
-.mobile-shell .dash-card-actions > button {
-  min-height: 40px;
+.mobile-shell .dash-card-pro {
+  padding: 14px;
+  gap: 12px;
+  border-radius: 15px;
+}
+
+.mobile-shell .dash-card-telemetry {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.mobile-shell .telemetry-cell {
+  padding: 8px 8px;
+  border-radius: 9px;
+}
+
+.mobile-shell .telemetry-lbl {
+  font-size: 9.5px;
+}
+
+.mobile-shell .telemetry-val {
+  font-size: 11.5px;
+}
+
+.mobile-shell .dash-card-actions-pro {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr;
+  gap: 6px;
+}
+
+.mobile-shell .dash-card-actions-pro > button {
+  min-height: 38px;
+  height: 38px;
+  padding: 0 8px;
+  font-size: 12px;
+  justify-content: center;
 }
 
 .mobile-shell .renewals-strip {
+  flex-direction: column;
+  align-items: stretch;
   padding: 12px 14px;
+  gap: 10px;
 }
 
 .mobile-shell .renewals-cta-btn {

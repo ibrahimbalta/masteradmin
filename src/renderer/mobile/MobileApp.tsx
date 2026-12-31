@@ -37,8 +37,10 @@ import type {
   UptimeResult,
 } from '../../shared/types';
 import { canAddProject } from '../../shared/plans';
+import type { PlatformTemplate } from '../../shared/platformTemplates';
 import { cloudClient } from '../cloud/config';
 import type { CloudSession } from '../cloud/supabaseSync';
+import { ClientReportModal } from '../components/ClientReportModal';
 import { CloudAccountModal } from '../components/CloudAccountModal';
 import { Dashboard } from '../components/Dashboard';
 import { LockScreen } from '../components/LockScreen';
@@ -88,6 +90,8 @@ export function MobileApp() {
     tab?: 'tasks' | 'info' | 'logs' | 'notes';
   } | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Project | null>(null);
+  const [reportProject, setReportProject] = useState<Project | null>(null);
+  const [selectedTemplate, setSelectedTemplate] = useState<PlatformTemplate | null>(null);
   const [cloudSession, setCloudSession] = useState<CloudSession | null>(() =>
     cloudClient.getStoredSession(),
   );
@@ -503,8 +507,15 @@ export function MobileApp() {
             uptimeById={uptimeById}
             onOpenProject={(id) => void handleOpenProject(id)}
             onOpenTracking={(project, tab) => setTrackingState({ project, tab })}
+            onOpenReport={(project) => setReportProject(project)}
             onAddProject={() => {
               setEditingProject(null);
+              setSelectedTemplate(null);
+              setModalOpen(true);
+            }}
+            onAddFromTemplate={(tpl) => {
+              setEditingProject(null);
+              setSelectedTemplate(tpl);
               setModalOpen(true);
             }}
             onCheckUptime={() => void window.masterAdmin.uptime.checkAll()}
@@ -1005,12 +1016,22 @@ export function MobileApp() {
       {modalOpen && (
         <ProjectModal
           initial={editingProject}
+          template={selectedTemplate}
           categories={categories}
           onClose={() => {
             setModalOpen(false);
             setEditingProject(null);
+            setSelectedTemplate(null);
           }}
           onSubmit={handleSaveProject}
+        />
+      )}
+
+      {reportProject && (
+        <ClientReportModal
+          project={reportProject}
+          uptime={uptimeById[reportProject.id]}
+          onClose={() => setReportProject(null)}
         />
       )}
 
