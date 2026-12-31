@@ -1,6 +1,6 @@
 {
   "name": "masteradmin",
-  "version": "3.0.1",
+  "version": "3.1.0",
   "private": true,
   "author": "İbrahim Balta",
   "description": "Tek pencereden tum projelerin admin panellerini izole oturumlarla yonetme uygulamasi",
@@ -15,6 +15,7 @@
     "pack:mac": "npm run build && electron-builder --mac --publish never",
     "pack:mac:arm64": "npm run build && electron-builder --mac --arm64 --publish never",
     "pack:mac:x64": "npm run build && electron-builder --mac --x64 --publish never",
+    "pack:android": "npm run build && npx cap sync android",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
@@ -99,11 +100,15 @@
     }
   },
   "dependencies": {
+    "@capacitor/browser": "^6.0.6",
+    "@capacitor/core": "^6.2.4",
     "lucide-react": "^0.475.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
+    "@capacitor/android": "^6.2.4",
+    "@capacitor/cli": "^6.2.4",
     "@types/node": "^22.13.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",

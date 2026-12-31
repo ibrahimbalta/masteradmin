@@ -51,10 +51,31 @@ export function ProjectTrackingModal({
   const [tasks, setTasks] = useState<ProjectTask[]>(project.tasks ?? []);
   const [newTaskText, setNewTaskText] = useState('');
 
+  const sanitizeDateValue = (raw?: string): string => {
+    if (!raw) return '';
+    const trimmed = raw.trim();
+    const match = /^(\d+)-(\d{2})-(\d{2})$/.exec(trimmed);
+    if (!match) return '';
+    let [, year, month, day] = match;
+    if (year.length > 4) {
+      year = year.slice(-4);
+    }
+    const yNum = Number(year);
+    if (yNum < 2000 || yNum > 2099) {
+      return '';
+    }
+    return `${year.padStart(4, '0')}-${month}-${day}`;
+  };
+
   // Status, Client & Renewals
   const [status, setStatus] = useState<ProjectStatus>(project.status ?? 'active');
   const [client, setClient] = useState<ProjectClient>(project.client ?? {});
-  const [renewals, setRenewals] = useState<ProjectRenewal>(project.renewals ?? {});
+  const [renewals, setRenewals] = useState<ProjectRenewal>(() => ({
+    ...(project.renewals ?? {}),
+    domainExpiry: sanitizeDateValue(project.renewals?.domainExpiry),
+    hostingExpiry: sanitizeDateValue(project.renewals?.hostingExpiry),
+    paymentDue: sanitizeDateValue(project.renewals?.paymentDue),
+  }));
   const [copiedField, setCopiedField] = useState<string | null>(null);
 
   // Logs
@@ -273,9 +294,13 @@ export function ProjectTrackingModal({
                   <input
                     id="ren-domain"
                     type="date"
+                    min="2000-01-01"
+                    max="2099-12-31"
                     className="form-input"
                     value={renewals.domainExpiry ?? ''}
-                    onChange={(e) => setRenewals((r) => ({ ...r, domainExpiry: e.target.value }))}
+                    onChange={(e) =>
+                      setRenewals((r) => ({ ...r, domainExpiry: sanitizeDateValue(e.target.value) || e.target.value.slice(0, 10) }))
+                    }
                   />
                 </div>
                 <div className="form-field">
@@ -283,9 +308,13 @@ export function ProjectTrackingModal({
                   <input
                     id="ren-hosting"
                     type="date"
+                    min="2000-01-01"
+                    max="2099-12-31"
                     className="form-input"
                     value={renewals.hostingExpiry ?? ''}
-                    onChange={(e) => setRenewals((r) => ({ ...r, hostingExpiry: e.target.value }))}
+                    onChange={(e) =>
+                      setRenewals((r) => ({ ...r, hostingExpiry: sanitizeDateValue(e.target.value) || e.target.value.slice(0, 10) }))
+                    }
                   />
                 </div>
               </div>
@@ -296,9 +325,13 @@ export function ProjectTrackingModal({
                   <input
                     id="ren-pay"
                     type="date"
+                    min="2000-01-01"
+                    max="2099-12-31"
                     className="form-input"
                     value={renewals.paymentDue ?? ''}
-                    onChange={(e) => setRenewals((r) => ({ ...r, paymentDue: e.target.value }))}
+                    onChange={(e) =>
+                      setRenewals((r) => ({ ...r, paymentDue: sanitizeDateValue(e.target.value) || e.target.value.slice(0, 10) }))
+                    }
                   />
                 </div>
                 <div className="form-field">

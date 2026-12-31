@@ -251,4 +251,21 @@ const icnsEntries = [
 ];
 writeFileSync('build/icon.icns', buildIcns(icnsEntries));
 
-console.log('Generated build/icon.png, build/icon.ico, and build/icon.icns');
+const androidMipmaps = [
+  ['mipmap-mdpi', 48],
+  ['mipmap-hdpi', 72],
+  ['mipmap-xhdpi', 96],
+  ['mipmap-xxhdpi', 144],
+  ['mipmap-xxxhdpi', 192],
+];
+
+for (const [folder, size] of androidMipmaps) {
+  const dir = `android/app/src/main/res/${folder}`;
+  mkdirSync(dir, { recursive: true });
+  const png = encodePng(size, size, renderIcon(size));
+  writeFileSync(`${dir}/ic_launcher.png`, png);
+  writeFileSync(`${dir}/ic_launcher_round.png`, png);
+  writeFileSync(`${dir}/ic_launcher_foreground.png`, png);
+}
+
+console.log('Generated build/icon.png, build/icon.ico, build/icon.icns, and Android mipmap icons');

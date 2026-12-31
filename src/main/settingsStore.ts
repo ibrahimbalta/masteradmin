@@ -1,9 +1,10 @@
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
-import type { AppSettings, SettingsPatch, ThemeId } from '../shared/types';
+import type { AppSettings, Language, SettingsPatch, ThemeId } from '../shared/types';
 
 const VALID_THEMES: ThemeId[] = ['midnight', 'obsidian', 'emerald', 'ocean', 'light'];
+const VALID_LANGUAGES: Language[] = ['tr', 'en'];
 
 interface StoredSettings {
   pinHash: string | null;
@@ -11,6 +12,7 @@ interface StoredSettings {
   lockOnStartup: boolean;
   closeToTray: boolean;
   theme: ThemeId;
+  language: Language;
 }
 
 const DEFAULT_STORED: StoredSettings = {
@@ -19,6 +21,7 @@ const DEFAULT_STORED: StoredSettings = {
   lockOnStartup: false,
   closeToTray: true,
   theme: 'midnight',
+  language: 'tr',
 };
 
 function validatePinFormat(pin: string): string {
@@ -46,6 +49,7 @@ export class SettingsStore {
       lockOnStartup: this.data.lockOnStartup && Boolean(this.data.pinHash),
       closeToTray: this.data.closeToTray,
       theme: this.data.theme,
+      language: this.data.language,
     };
   }
 
@@ -100,6 +104,9 @@ export class SettingsStore {
     if (patch.theme && VALID_THEMES.includes(patch.theme)) {
       this.data.theme = patch.theme;
     }
+    if (patch.language && VALID_LANGUAGES.includes(patch.language)) {
+      this.data.language = patch.language;
+    }
     this.save();
     return this.getPublic();
   }
@@ -117,6 +124,7 @@ export class SettingsStore {
         lockOnStartup: Boolean(parsed?.lockOnStartup),
         closeToTray: typeof parsed?.closeToTray === 'boolean' ? parsed.closeToTray : true,
         theme: VALID_THEMES.includes(parsed?.theme) ? parsed.theme : 'midnight',
+        language: VALID_LANGUAGES.includes(parsed?.language) ? parsed.language : 'tr',
       };
     } catch {
       this.data = { ...DEFAULT_STORED };

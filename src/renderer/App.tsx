@@ -22,6 +22,7 @@ import { SettingsModal } from './components/SettingsModal';
 import { Sidebar } from './components/Sidebar';
 import { TabBar } from './components/TabBar';
 import { Toolbar } from './components/Toolbar';
+import { I18nProvider } from './i18n';
 
 export function App() {
   const [projects, setProjects] = useState<Project[]>([]);
@@ -35,6 +36,7 @@ export function App() {
     lockOnStartup: false,
     closeToTray: true,
     theme: 'midnight',
+    language: 'tr',
   });
   const [lockState, setLockState] = useState<LockState>({ locked: false, hasPin: false });
   const [uptimeById, setUptimeById] = useState<Record<string, UptimeResult>>({});
@@ -269,6 +271,51 @@ export function App() {
     setProjects((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
   };
 
+  const handleToggleDashboardTask = async (project: Project, taskId: string) => {
+    const nextTasks = (project.tasks ?? []).map((tk) =>
+      tk.id === taskId ? { ...tk, done: !tk.done } : tk,
+    );
+    await handleSaveTracking(project.id, {
+      name: project.name,
+      url: project.url,
+      category: project.category,
+      color: project.color,
+      icon: project.icon,
+      pinned: project.pinned,
+      notes: project.notes,
+      extraLinks: project.extraLinks,
+      status: project.status,
+      client: project.client,
+      renewals: project.renewals,
+      tasks: nextTasks,
+      logs: project.logs,
+    });
+  };
+
+  const handleQuickAddDashboardTask = async (project: Project, text: string) => {
+    const newTask = {
+      id: `t-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      text,
+      done: false,
+      createdAt: new Date().toISOString(),
+    };
+    await handleSaveTracking(project.id, {
+      name: project.name,
+      url: project.url,
+      category: project.category,
+      color: project.color,
+      icon: project.icon,
+      pinned: project.pinned,
+      notes: project.notes,
+      extraLinks: project.extraLinks,
+      status: project.status,
+      client: project.client,
+      renewals: project.renewals,
+      tasks: [newTask, ...(project.tasks ?? [])],
+      logs: project.logs,
+    });
+  };
+
   const handleTogglePin = async (projectId: string) => {
     const updated = await window.masterAdmin.projects.togglePin(projectId);
     setProjects((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
@@ -347,7 +394,8 @@ export function App() {
   };
 
   return (
-    <div className="app-shell">
+    <I18nProvider lang={settings.language ?? 'tr'}>
+      <div className="app-shell">
       <TabBar
         tabs={snapshot.tabs}
         activeProjectId={snapshot.activeProjectId}
@@ -370,6 +418,7 @@ export function App() {
             openProjectIds={openProjectIds}
             activeProjectId={isDashboardVisible ? null : snapshot.activeProjectId}
             hasPin={settings.hasPin}
+            theme={settings.theme}
             uptimeById={uptimeById}
             onOpenProject={handleOpenProject}
             onAddClick={() => {
@@ -386,6 +435,11 @@ export function App() {
             onRenameCategory={(oldName, newName) => void handleRenameCategory(oldName, newName)}
             onReorder={(ids, movedId, newCat) => void handleReorder(ids, movedId, newCat)}
             onCheckUptime={() => void window.masterAdmin.uptime.checkAll()}
+            onToggleTheme={() =>
+              void handleUpdateSettings({
+                theme: settings.theme === 'light' ? 'midnight' : 'light',
+              })
+            }
             onLockClick={handleLockClick}
             onSettingsClick={() => setSettingsOpen(true)}
           />
@@ -420,6 +474,8 @@ export function App() {
                   setModalOpen(true);
                 }}
                 onCheckUptime={() => void window.masterAdmin.uptime.checkAll()}
+                onToggleTask={(project, taskId) => void handleToggleDashboardTask(project, taskId)}
+                onQuickAddTask={(project, text) => void handleQuickAddDashboardTask(project, text)}
               />
             ) : activeTab?.loadError ? (
               <ErrorBanner
@@ -530,6 +586,7 @@ export function App() {
       )}
 
       {lockState.locked && <LockScreen onUnlock={handleUnlock} />}
-    </div>
+      </div>
+    </I18nProvider>
   );
 }

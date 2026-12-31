@@ -1,15 +1,24 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import {
   Activity,
   AlertTriangle,
+  ArrowRight,
+  ArrowUpDown,
   CalendarClock,
+  CheckCircle2,
   CheckSquare,
   ClipboardList,
+  Clock,
   ExternalLink,
   FolderKanban,
+  Globe,
+  LayoutGrid,
+  List,
   Plus,
   Search,
+  Sparkles,
   User,
+  X,
 } from 'lucide-react';
 import {
   getDashboardStats,
@@ -17,7 +26,13 @@ import {
   PROJECT_STATUS_META,
 } from '../../shared/tracking';
 import type { Project, ProjectStatus, UptimeResult } from '../../shared/types';
+import { useI18n } from '../i18n';
 import { ProjectAvatar } from './ProjectAvatar';
+
+type DashboardSubTab = 'projects' | 'tasks' | 'renewals';
+type ViewMode = 'grid' | 'table';
+type SmartFilter = 'all' | 'down' | 'renewals' | 'tasks';
+type SortMode = 'default' | 'name' | 'renewal' | 'tasks' | 'latency';
 
 interface DashboardProps {
   projects: Project[];
@@ -26,12 +41,63 @@ interface DashboardProps {
   onOpenTracking: (project: Project, initialTab?: 'tasks' | 'info' | 'logs' | 'notes') => void;
   onAddProject: () => void;
   onCheckUptime: () => void;
+  onToggleTask?: (project: Project, taskId: string) => void;
+  onQuickAddTask?: (project: Project, text: string) => void;
 }
 
-function formatDaysLeft(daysLeft: number): string {
-  if (daysLeft < 0) return `${Math.abs(daysLeft)} gün geçti`;
-  if (daysLeft === 0) return 'Bugün!';
-  return `${daysLeft} gün kaldı`;
+function getHostname(url: string): string {
+  try {
+    return new URL(url).host.replace(/^www\./, '');
+  } catch {
+    return url;
+  }
+}
+
+function calcDaysUntil(dateStr: string): number | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr.trim());
+  if (!match) return null;
+  const target = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  if (Number.isNaN(target.getTime())) return null;
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.round((target.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+}
+
+function KpiSparkline({ variant }: { variant: 'blue' | 'green' | 'amber' | 'rose' | 'purple' }) {
+  const paths: Record<typeof variant, { stroke: string; fill: string }> = {
+    blue: {
+      stroke: 'M0 24 C18 22, 28 14, 46 16 C64 18, 76 8, 96 10 C110 11, 118 4, 128 3',
+      fill: 'M0 24 C18 22, 28 14, 46 16 C64 18, 76 8, 96 10 C110 11, 118 4, 128 3 L128 32 L0 32 Z',
+    },
+    green: {
+      stroke: 'M0 26 C20 20, 34 18, 52 13 C70 8, 86 12, 104 6 C114 3, 121 4, 128 2',
+      fill: 'M0 26 C20 20, 34 18, 52 13 C70 8, 86 12, 104 6 C114 3, 121 4, 128 2 L128 32 L0 32 Z',
+    },
+    amber: {
+      stroke: 'M0 20 C22 18, 36 24, 56 17 C76 10, 92 18, 110 13 C118 11, 123 14, 128 12',
+      fill: 'M0 20 C22 18, 36 24, 56 17 C76 10, 92 18, 110 13 C118 11, 123 14, 128 12 L128 32 L0 32 Z',
+    },
+    rose: {
+      stroke: 'M0 16 C18 18, 34 12, 54 18 C74 24, 92 11, 112 15 C120 17, 124 9, 128 8',
+      fill: 'M0 16 C18 18, 34 12, 54 18 C74 24, 92 11, 112 15 C120 17, 124 9, 128 8 L128 32 L0 32 Z',
+    },
+    purple: {
+      stroke: 'M0 22 C22 20, 38 14, 58 15 C78 16, 94 9, 112 10 C120 10, 124 7, 128 6',
+      fill: 'M0 22 C22 20, 38 14, 58 15 C78 16, 94 9, 112 10 C120 10, 124 7, 128 6 L128 32 L0 32 Z',
+    },
+  };
+
+  return (
+    <svg
+      className={`kpi-sparkline ${variant}`}
+      viewBox="0 0 128 32"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+    >
+      <path className="kpi-sparkline-fill" d={paths[variant].fill} />
+      <path className="kpi-sparkline-line" d={paths[variant].stroke} fill="none" />
+    </svg>
+  );
 }
 
 export function Dashboard({
@@ -41,24 +107,77 @@ export function Dashboard({
   onOpenTracking,
   onAddProject,
   onCheckUptime,
+  onToggleTask,
+  onQuickAddTask,
 }: DashboardProps) {
+  const { t } = useI18n();
+  const [subTab, setSubTab] = useState<DashboardSubTab>('projects');
+  const [viewMode, setViewMode] = useState<ViewMode>('grid');
+  const [smartFilter, setSmartFilter] = useState<SmartFilter>('all');
+  const [sortMode, setSortMode] = useState<SortMode>('default');
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
   const [selectedStatus, setSelectedStatus] = useState<ProjectStatus | 'ALL'>('ALL');
   const [query, setQuery] = useState('');
 
+  // Tasks Center state
+  const [quickTaskProjectId, setQuickTaskProjectId] = useState<string>('');
+  const [quickTaskText, setQuickTaskText] = useState('');
+  const [showCompletedTasks, setShowCompletedTasks] = useState(false);
+
+  const formatDaysLeftLocal = (daysLeft: number): string => {
+    if (daysLeft < 0) return t.daysOverdue(Math.abs(daysLeft));
+    if (daysLeft === 0) return t.daysToday;
+    return t.daysLeft(daysLeft);
+  };
+
   const stats = useMemo(() => getDashboardStats(projects, uptimeById), [projects, uptimeById]);
 
-  const categories = useMemo(() => {
-    const set = new Set<string>();
-    for (const p of projects) set.add(p.category || 'Genel');
-    return Array.from(set);
+  const derivedMetrics = useMemo(() => {
+    const activeCount = projects.filter((p) => (p.status ?? 'active') === 'active').length;
+    const checkedCount = stats.upCount + stats.downCount;
+    const uptimePct =
+      checkedCount > 0
+        ? Math.round((stats.upCount / checkedCount) * 100)
+        : projects.length > 0
+          ? 100
+          : 0;
+    const projectsWithOpenTasks = projects.filter((p) =>
+      (p.tasks ?? []).some((tk) => !tk.done),
+    ).length;
+    const projectsWithRenewals = projects.filter(
+      (p) => getProjectRenewalAlerts(p, 30).length > 0,
+    ).length;
+    const urgentRenewals = stats.upcomingRenewals.filter(
+      (a) => a.severity === 'expired' || a.severity === 'urgent',
+    ).length;
+
+    return {
+      activeCount,
+      uptimePct,
+      projectsWithOpenTasks,
+      projectsWithRenewals,
+      urgentRenewals,
+    };
+  }, [projects, stats]);
+
+  const categoryCounts = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const p of projects) {
+      const cat = p.category || 'Genel';
+      map.set(cat, (map.get(cat) ?? 0) + 1);
+    }
+    return Array.from(map.entries());
   }, [projects]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return projects.filter((p) => {
+    const list = projects.filter((p) => {
       if (selectedCategory !== 'ALL' && (p.category || 'Genel') !== selectedCategory) return false;
       if (selectedStatus !== 'ALL' && p.status !== selectedStatus) return false;
+      if (smartFilter === 'down' && uptimeById[p.id]?.status !== 'down') return false;
+      if (smartFilter === 'renewals' && getProjectRenewalAlerts(p, 30).length === 0) return false;
+      if (smartFilter === 'tasks' && !(p.tasks ?? []).some((tk) => !tk.done)) return false;
+
       if (
         q &&
         !p.name.toLowerCase().includes(q) &&
@@ -70,251 +189,945 @@ export function Dashboard({
       }
       return true;
     });
-  }, [projects, selectedCategory, selectedStatus, query]);
+
+    if (sortMode === 'default') return list;
+
+    return [...list].sort((a, b) => {
+      if (sortMode === 'name') {
+        return a.name.localeCompare(b.name, 'tr');
+      }
+      if (sortMode === 'tasks') {
+        const aTasks = (a.tasks ?? []).filter((tk) => !tk.done).length;
+        const bTasks = (b.tasks ?? []).filter((tk) => !tk.done).length;
+        return bTasks - aTasks;
+      }
+      if (sortMode === 'latency') {
+        const aMs = uptimeById[a.id]?.latencyMs ?? Number.MAX_SAFE_INTEGER;
+        const bMs = uptimeById[b.id]?.latencyMs ?? Number.MAX_SAFE_INTEGER;
+        return aMs - bMs;
+      }
+      if (sortMode === 'renewal') {
+        const aAlert = getProjectRenewalAlerts(a, 3650)[0]?.daysLeft ?? Number.MAX_SAFE_INTEGER;
+        const bAlert = getProjectRenewalAlerts(b, 3650)[0]?.daysLeft ?? Number.MAX_SAFE_INTEGER;
+        return aAlert - bAlert;
+      }
+      return 0;
+    });
+  }, [projects, selectedCategory, selectedStatus, smartFilter, sortMode, query, uptimeById]);
+
+  // Global Tasks Center items
+  const allTasks = useMemo(() => {
+    const items: { project: Project; taskId: string; text: string; done: boolean }[] = [];
+    for (const p of projects) {
+      for (const tk of p.tasks ?? []) {
+        if (!showCompletedTasks && tk.done) continue;
+        items.push({ project: p, taskId: tk.id, text: tk.text, done: tk.done });
+      }
+    }
+    return items.sort((a, b) => Number(a.done) - Number(b.done));
+  }, [projects, showCompletedTasks]);
+
+  // Global Renewals Calendar (all recorded dates across all projects)
+  const allRenewals = useMemo(() => {
+    const items: {
+      project: Project;
+      kind: 'Domain' | 'Hosting' | 'Ödeme';
+      date: string;
+      daysLeft: number;
+      severity: 'expired' | 'urgent' | 'soon' | 'safe';
+      feeNote?: string;
+    }[] = [];
+
+    for (const p of projects) {
+      const r = p.renewals;
+      if (!r) continue;
+      const pairs: [('Domain' | 'Hosting' | 'Ödeme'), string | undefined][] = [
+        ['Domain', r.domainExpiry],
+        ['Hosting', r.hostingExpiry],
+        ['Ödeme', r.paymentDue],
+      ];
+      for (const [kind, date] of pairs) {
+        if (!date) continue;
+        const days = calcDaysUntil(date);
+        if (days === null) continue;
+        const severity =
+          days < 0 ? 'expired' : days <= 7 ? 'urgent' : days <= 30 ? 'soon' : 'safe';
+        items.push({ project: p, kind, date, daysLeft: days, severity, feeNote: r.feeNote });
+      }
+    }
+    return items.sort((a, b) => a.daysLeft - b.daysLeft);
+  }, [projects]);
 
   const isChecking = Object.values(uptimeById).some((u) => u.status === 'checking');
+  const firstAlertProject = stats.upcomingRenewals[0]
+    ? projects.find((p) => p.id === stats.upcomingRenewals[0].projectId)
+    : undefined;
+
+  const effectiveQuickProjectId = quickTaskProjectId || projects[0]?.id || '';
+
+  const handleQuickTaskSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    const trimmed = quickTaskText.trim();
+    if (!trimmed || !effectiveQuickProjectId || !onQuickAddTask) return;
+    const target = projects.find((p) => p.id === effectiveQuickProjectId);
+    if (!target) return;
+    onQuickAddTask(target, trimmed);
+    setQuickTaskText('');
+  };
+
+  const severityLabel = (sev: 'expired' | 'urgent' | 'soon' | 'safe') => {
+    if (sev === 'expired') return t.renewalExpired;
+    if (sev === 'urgent') return t.renewalUrgent;
+    if (sev === 'soon') return t.renewalSoon;
+    return t.renewalSafe;
+  };
 
   return (
     <div className="dashboard">
-      <div className="dashboard-header">
-        <div>
-          <h1>Proje Takip Panosu</h1>
-          <p>Tüm projelerinin canlı durumu, yaklaşan yenilemeler ve bekleyen görevler tek ekranda.</p>
-        </div>
-        <div className="dashboard-header-actions">
-          <button type="button" className="btn-secondary" onClick={onCheckUptime}>
-            <Activity size={14} className={isChecking ? 'spin' : ''} />
-            Durumları Kontrol Et
-          </button>
-          <button type="button" className="btn-primary" onClick={onAddProject}>
-            <Plus size={14} />
-            Yeni Proje Ekle
-          </button>
-        </div>
-      </div>
-
-      {/* KPI Cards */}
-      <div className="kpi-grid">
-        <div className="kpi-card">
-          <div className="kpi-icon blue">
-            <FolderKanban size={18} />
-          </div>
-          <div>
-            <div className="kpi-value">{stats.totalProjects}</div>
-            <div className="kpi-label">Toplam Proje</div>
-          </div>
-        </div>
-
-        <div className="kpi-card">
-          <div className="kpi-icon green">
-            <Activity size={18} />
-          </div>
-          <div>
-            <div className="kpi-value">
-              {stats.upCount}
-              {stats.downCount > 0 && <span className="kpi-down"> / {stats.downCount} kapalı</span>}
+      <div className="dashboard-inner">
+        {/* Hero Header */}
+        <header className="dashboard-header">
+          <div className="dashboard-title-block">
+            <div className="dashboard-eyebrow">
+              <Sparkles size={12} />
+              <span>{t.liveCommandCenter}</span>
             </div>
-            <div className="kpi-label">Çevrimiçi Site</div>
+            <h1>
+              {t.dashboardTitleLead}{' '}
+              <span className="dashboard-title-accent">{t.dashboardTitleAccent}</span>
+            </h1>
+            <p>{t.dashboardSubtitle}</p>
           </div>
-        </div>
 
-        <div className="kpi-card">
-          <div className="kpi-icon amber">
-            <CheckSquare size={18} />
+          <div className="dashboard-header-actions">
+            <button type="button" className="btn-secondary btn-elevated" onClick={onCheckUptime}>
+              <Activity size={14} className={isChecking ? 'spin' : ''} />
+              <span>{isChecking ? t.checkingStatus : t.checkStatus}</span>
+            </button>
+            <button type="button" className="btn-primary btn-cta" onClick={onAddProject}>
+              <Plus size={15} />
+              <span>{t.addNewProject}</span>
+            </button>
           </div>
-          <div>
-            <div className="kpi-value">{stats.openTasksCount}</div>
-            <div className="kpi-label">Bekleyen Görev</div>
-          </div>
-        </div>
+        </header>
 
-        <div className="kpi-card">
-          <div className={`kpi-icon ${stats.upcomingRenewalsCount > 0 ? 'red' : 'purple'}`}>
-            <CalendarClock size={18} />
-          </div>
-          <div>
-            <div className="kpi-value">{stats.upcomingRenewalsCount}</div>
-            <div className="kpi-label">Yaklaşan Yenileme (30g)</div>
-          </div>
-        </div>
-      </div>
-
-      {/* Upcoming Renewals Alert Strip */}
-      {stats.upcomingRenewals.length > 0 && (
-        <div className="renewals-strip">
-          <div className="renewals-strip-title">
-            <AlertTriangle size={15} />
-            <span>Yaklaşan Domain / Hosting / Ödeme Tarihleri</span>
-          </div>
-          <div className="renewals-list">
-            {stats.upcomingRenewals.map((alert) => {
-              const proj = projects.find((p) => p.id === alert.projectId);
-              return (
-                <button
-                  key={`${alert.projectId}-${alert.kind}`}
-                  type="button"
-                  className={`renewal-chip ${alert.severity}`}
-                  onClick={() => proj && onOpenTracking(proj, 'info')}
-                >
-                  <strong>{alert.projectName}</strong>
-                  <span>
-                    {alert.kind}: {alert.date} ({formatDaysLeft(alert.daysLeft)})
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* Filter Bar */}
-      <div className="dashboard-filters">
-        <div className="search-box" style={{ maxWidth: 260 }}>
-          <Search size={14} className="search-icon" />
-          <input
-            type="text"
-            className="search-input"
-            placeholder="Proje, müşteri veya URL ara..."
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-        </div>
-
-        <div className="filter-pills">
+        {/* KPI Cards */}
+        <section className="kpi-grid" aria-label={t.dashboard}>
           <button
             type="button"
-            className={`category-pill ${selectedCategory === 'ALL' ? 'active' : ''}`}
-            onClick={() => setSelectedCategory('ALL')}
+            className="kpi-card kpi-blue kpi-clickable"
+            onClick={() => {
+              setSubTab('projects');
+              setSmartFilter('all');
+            }}
           >
-            Tümü ({projects.length})
+            <div className="kpi-card-head">
+              <div className="kpi-icon blue">
+                <FolderKanban size={19} />
+              </div>
+              <span className="kpi-trend blue">
+                {derivedMetrics.activeCount} {t.activeCount}
+              </span>
+            </div>
+            <div className="kpi-body">
+              <div className="kpi-value">{stats.totalProjects}</div>
+              <div className="kpi-label">{t.totalProjects}</div>
+            </div>
+            <KpiSparkline variant="blue" />
           </button>
-          {categories.map((cat) => (
-            <button
-              key={cat}
-              type="button"
-              className={`category-pill ${selectedCategory === cat ? 'active' : ''}`}
-              onClick={() => setSelectedCategory(cat)}
-            >
-              {cat}
-            </button>
-          ))}
-        </div>
 
-        <select
-          className="status-filter-select"
-          value={selectedStatus}
-          onChange={(e) => setSelectedStatus(e.target.value as ProjectStatus | 'ALL')}
-        >
-          <option value="ALL">Tüm Durumlar</option>
-          {(Object.keys(PROJECT_STATUS_META) as ProjectStatus[]).map((st) => (
-            <option key={st} value={st}>
-              {PROJECT_STATUS_META[st].label}
-            </option>
-          ))}
-        </select>
-      </div>
-
-      {/* Project Cards Grid */}
-      {filtered.length === 0 ? (
-        <div className="dashboard-empty">
-          {projects.length === 0 ? (
-            <>
-              <h3>Henüz hiç proje eklemedin</h3>
-              <p>İlk projeni ekleyerek hem admin panelini tek tıkla aç hem de görev ve yenileme tarihlerini takip et.</p>
-              <button type="button" className="btn-primary" onClick={onAddProject}>
-                <Plus size={14} />
-                İlk Projeni Ekle
-              </button>
-            </>
-          ) : (
-            <p>Seçili filtrelere uyan proje bulunamadı.</p>
-          )}
-        </div>
-      ) : (
-        <div className="dash-grid">
-          {filtered.map((project) => {
-            const statusMeta = PROJECT_STATUS_META[project.status ?? 'active'];
-            const uptime = uptimeById[project.id];
-            const openTasks = (project.tasks ?? []).filter((t) => !t.done);
-            const alerts = getProjectRenewalAlerts(project, 30);
-            const lastLog = project.logs?.[0];
-
-            return (
-              <div key={project.id} className="dash-card">
-                <div className="dash-card-top">
-                  <div className="dash-card-title-row">
-                    <div className="project-icon">
-                      <ProjectAvatar
-                        faviconUrl={project.faviconUrl}
-                        icon={project.icon}
-                        color={project.color}
-                      />
-                    </div>
-                    <div style={{ minWidth: 0 }}>
-                      <div className="dash-card-name">{project.name}</div>
-                      <div className="dash-card-cat">{project.category}</div>
-                    </div>
-                  </div>
-                  <span
-                    className="status-badge"
-                    style={{ color: statusMeta.color, background: statusMeta.bg }}
-                  >
-                    {statusMeta.label}
+          <button
+            type="button"
+            className="kpi-card kpi-green kpi-clickable"
+            onClick={() => {
+              setSubTab('projects');
+              setSmartFilter(stats.downCount > 0 ? 'down' : 'all');
+            }}
+          >
+            <div className="kpi-card-head">
+              <div className="kpi-icon green">
+                <Globe size={19} />
+              </div>
+              <span className={`kpi-trend ${stats.downCount > 0 ? 'rose' : 'green'}`}>
+                %{derivedMetrics.uptimePct}
+              </span>
+            </div>
+            <div className="kpi-body">
+              <div className="kpi-value">
+                {stats.upCount}
+                {stats.downCount > 0 && (
+                  <span className="kpi-down">
+                    {' '}
+                    / {stats.downCount} {t.downCount}
                   </span>
-                </div>
-
-                <div className="dash-card-meta">
-                  {project.client?.name && (
-                    <span className="meta-pill">
-                      <User size={11} />
-                      {project.client.name}
-                    </span>
-                  )}
-                  {uptime?.status === 'up' && (
-                    <span className="meta-pill up">Çevrimiçi • {uptime.latencyMs ?? 0}ms</span>
-                  )}
-                  {uptime?.status === 'down' && (
-                    <span className="meta-pill down">Erişilemiyor</span>
-                  )}
-                  {openTasks.length > 0 && (
-                    <span className="meta-pill tasks">{openTasks.length} açık görev</span>
-                  )}
-                  {alerts[0] && (
-                    <span className={`meta-pill ${alerts[0].severity}`}>
-                      {alerts[0].kind}: {formatDaysLeft(alerts[0].daysLeft)}
-                    </span>
-                  )}
-                </div>
-
-                {lastLog && (
-                  <div className="dash-last-log" title={lastLog.text}>
-                    Son işlem: <strong>{lastLog.date.slice(0, 10)}</strong> — {lastLog.text}
-                  </div>
                 )}
+              </div>
+              <div className="kpi-label">{t.onlineSites}</div>
+            </div>
+            <KpiSparkline variant="green" />
+          </button>
 
-                <div className="dash-card-actions">
+          <button
+            type="button"
+            className="kpi-card kpi-amber kpi-clickable"
+            onClick={() => setSubTab('tasks')}
+          >
+            <div className="kpi-card-head">
+              <div className="kpi-icon amber">
+                <CheckSquare size={19} />
+              </div>
+              <span className={`kpi-trend ${stats.openTasksCount > 0 ? 'amber' : 'green'}`}>
+                {stats.openTasksCount > 0
+                  ? `${derivedMetrics.projectsWithOpenTasks} ${t.projectCount}`
+                  : t.allDone}
+              </span>
+            </div>
+            <div className="kpi-body">
+              <div className="kpi-value">{stats.openTasksCount}</div>
+              <div className="kpi-label">{t.pendingTasks}</div>
+            </div>
+            <KpiSparkline variant="amber" />
+          </button>
+
+          <button
+            type="button"
+            className={`kpi-card kpi-clickable ${
+              stats.upcomingRenewalsCount > 0 ? 'kpi-rose' : 'kpi-purple'
+            }`}
+            onClick={() => setSubTab('renewals')}
+          >
+            <div className="kpi-card-head">
+              <div className={`kpi-icon ${stats.upcomingRenewalsCount > 0 ? 'red' : 'purple'}`}>
+                <CalendarClock size={19} />
+              </div>
+              <span
+                className={`kpi-trend ${
+                  derivedMetrics.urgentRenewals > 0
+                    ? 'rose'
+                    : stats.upcomingRenewalsCount > 0
+                      ? 'amber'
+                      : 'purple'
+                }`}
+              >
+                {derivedMetrics.urgentRenewals > 0
+                  ? `${derivedMetrics.urgentRenewals} ${t.urgentCount}`
+                  : stats.upcomingRenewalsCount > 0
+                    ? t.approaching
+                    : t.upToDate}
+              </span>
+            </div>
+            <div className="kpi-body">
+              <div className="kpi-value">{stats.upcomingRenewalsCount}</div>
+              <div className="kpi-label">{t.upcomingRenewals}</div>
+            </div>
+            <KpiSparkline variant={stats.upcomingRenewalsCount > 0 ? 'rose' : 'purple'} />
+          </button>
+        </section>
+
+        {/* Sub-View Navigation Strip */}
+        <nav className="dash-subtabs" aria-label="Pano Görünümleri">
+          <button
+            type="button"
+            className={`dash-subtab ${subTab === 'projects' ? 'active' : ''}`}
+            onClick={() => setSubTab('projects')}
+          >
+            <FolderKanban size={15} />
+            <span>{t.tabProjects}</span>
+            <span className="subtab-count">{projects.length}</span>
+          </button>
+
+          <button
+            type="button"
+            className={`dash-subtab ${subTab === 'tasks' ? 'active' : ''}`}
+            onClick={() => setSubTab('tasks')}
+          >
+            <CheckSquare size={15} />
+            <span>{t.tabTasksCenter}</span>
+            {stats.openTasksCount > 0 && (
+              <span className="subtab-count amber">{stats.openTasksCount}</span>
+            )}
+          </button>
+
+          <button
+            type="button"
+            className={`dash-subtab ${subTab === 'renewals' ? 'active' : ''}`}
+            onClick={() => setSubTab('renewals')}
+          >
+            <CalendarClock size={15} />
+            <span>{t.tabRenewalsCenter}</span>
+            {stats.upcomingRenewalsCount > 0 && (
+              <span className="subtab-count rose">{stats.upcomingRenewalsCount}</span>
+            )}
+          </button>
+        </nav>
+
+        {/* ==================== SUBTAB 1: PROJECTS ==================== */}
+        {subTab === 'projects' && (
+          <>
+            {/* Upcoming Renewals Alert Strip */}
+            {stats.upcomingRenewals.length > 0 && (
+              <section className="renewals-strip" aria-label={t.renewalBannerTitle}>
+                <div className="renewals-strip-main">
+                  <div className="renewals-alert-icon">
+                    <AlertTriangle size={18} />
+                  </div>
+                  <div className="renewals-strip-content">
+                    <div className="renewals-strip-title">
+                      <span>{t.renewalBannerTitle}</span>
+                      <span className="renewals-count-badge">{stats.upcomingRenewals.length}</span>
+                    </div>
+                    <div className="renewals-list">
+                      {stats.upcomingRenewals.map((alert) => {
+                        const proj = projects.find((p) => p.id === alert.projectId);
+                        return (
+                          <button
+                            key={`${alert.projectId}-${alert.kind}`}
+                            type="button"
+                            className={`renewal-chip ${alert.severity}`}
+                            onClick={() => proj && onOpenTracking(proj, 'info')}
+                          >
+                            <strong className="renewal-chip-name">{alert.projectName}</strong>
+                            <span className="renewal-chip-detail">
+                              {alert.kind}: {alert.date} ({formatDaysLeftLocal(alert.daysLeft)})
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+
+                {firstAlertProject && (
                   <button
                     type="button"
-                    className="btn-primary btn-sm"
-                    onClick={() => onOpenProject(project.id)}
+                    className="renewals-cta-btn"
+                    onClick={() => setSubTab('renewals')}
                   >
-                    <ExternalLink size={13} />
-                    Admin Paneli Aç
+                    <span>{t.viewDetails}</span>
+                    <ArrowRight size={14} />
+                  </button>
+                )}
+              </section>
+            )}
+
+            {/* Smart Quick Filters + View Switcher + Sort */}
+            <section className="smart-toolbar" aria-label="Hızlı Filtreler">
+              <div className="smart-pills">
+                <button
+                  type="button"
+                  className={`smart-pill ${smartFilter === 'all' ? 'active' : ''}`}
+                  onClick={() => setSmartFilter('all')}
+                >
+                  {t.smartAll}
+                </button>
+                <button
+                  type="button"
+                  className={`smart-pill ${smartFilter === 'down' ? 'active' : ''}`}
+                  onClick={() => setSmartFilter('down')}
+                >
+                  <span>{t.smartDown}</span>
+                  {stats.downCount > 0 && <span className="smart-badge rose">{stats.downCount}</span>}
+                </button>
+                <button
+                  type="button"
+                  className={`smart-pill ${smartFilter === 'renewals' ? 'active' : ''}`}
+                  onClick={() => setSmartFilter('renewals')}
+                >
+                  <span>{t.smartRenewals}</span>
+                  {derivedMetrics.projectsWithRenewals > 0 && (
+                    <span className="smart-badge amber">{derivedMetrics.projectsWithRenewals}</span>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  className={`smart-pill ${smartFilter === 'tasks' ? 'active' : ''}`}
+                  onClick={() => setSmartFilter('tasks')}
+                >
+                  <span>{t.smartOpenTasks}</span>
+                  {derivedMetrics.projectsWithOpenTasks > 0 && (
+                    <span className="smart-badge blue">{derivedMetrics.projectsWithOpenTasks}</span>
+                  )}
+                </button>
+              </div>
+
+              <div className="smart-controls">
+                <div className="sort-select-wrap">
+                  <ArrowUpDown size={13} className="sort-icon" />
+                  <select
+                    className="status-filter-select sort-select"
+                    value={sortMode}
+                    onChange={(e) => setSortMode(e.target.value as SortMode)}
+                    aria-label="Sıralama"
+                  >
+                    <option value="default">{t.sortDefault}</option>
+                    <option value="name">{t.sortName}</option>
+                    <option value="renewal">{t.sortRenewal}</option>
+                    <option value="tasks">{t.sortTasks}</option>
+                    <option value="latency">{t.sortLatency}</option>
+                  </select>
+                </div>
+
+                <div className="view-toggle" role="group" aria-label="Görünüm Modu">
+                  <button
+                    type="button"
+                    className={`view-toggle-btn ${viewMode === 'grid' ? 'active' : ''}`}
+                    title={t.viewGrid}
+                    onClick={() => setViewMode('grid')}
+                  >
+                    <LayoutGrid size={15} />
                   </button>
                   <button
                     type="button"
-                    className="btn-secondary btn-sm"
-                    onClick={() => onOpenTracking(project, 'tasks')}
+                    className={`view-toggle-btn ${viewMode === 'table' ? 'active' : ''}`}
+                    title={t.viewTable}
+                    onClick={() => setViewMode('table')}
                   >
-                    <ClipboardList size={13} />
-                    Takip & Detay
+                    <List size={15} />
                   </button>
                 </div>
               </div>
-            );
-          })}
-        </div>
-      )}
+            </section>
+
+            {/* Search & Category Filter Bar */}
+            <section className="dashboard-filters" aria-label={t.projects}>
+              <div className="search-box dash-search-box">
+                <Search size={14} className="search-icon" />
+                <input
+                  type="text"
+                  className="search-input dash-search-input"
+                  placeholder={t.searchProjectsPlaceholder}
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                />
+                {query && (
+                  <button
+                    type="button"
+                    className="search-clear-btn"
+                    title={t.clearSearch}
+                    onClick={() => setQuery('')}
+                  >
+                    <X size={12} />
+                  </button>
+                )}
+              </div>
+
+              <div className="filter-pills">
+                <button
+                  type="button"
+                  className={`category-pill ${selectedCategory === 'ALL' ? 'active' : ''}`}
+                  onClick={() => setSelectedCategory('ALL')}
+                >
+                  <span>{t.all}</span>
+                  <span className="pill-count">{projects.length}</span>
+                </button>
+                {categoryCounts.map(([cat, count]) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    className={`category-pill ${selectedCategory === cat ? 'active' : ''}`}
+                    onClick={() => setSelectedCategory(cat)}
+                  >
+                    <span>{cat}</span>
+                    <span className="pill-count">{count}</span>
+                  </button>
+                ))}
+              </div>
+
+              <select
+                className="status-filter-select"
+                value={selectedStatus}
+                onChange={(e) => setSelectedStatus(e.target.value as ProjectStatus | 'ALL')}
+              >
+                <option value="ALL">{t.allStatuses}</option>
+                {(Object.keys(PROJECT_STATUS_META) as ProjectStatus[]).map((st) => (
+                  <option key={st} value={st}>
+                    {t.statusLabels[st]}
+                  </option>
+                ))}
+              </select>
+            </section>
+
+            {/* Projects Empty / Grid / Table */}
+            {filtered.length === 0 ? (
+              <div className="dashboard-empty">
+                {projects.length === 0 ? (
+                  <>
+                    <div className="dashboard-empty-icon">
+                      <FolderKanban size={26} />
+                    </div>
+                    <h3>{t.noProjectsTitle}</h3>
+                    <p>{t.noProjectsDesc}</p>
+                    <button type="button" className="btn-primary btn-cta" onClick={onAddProject}>
+                      <Plus size={14} />
+                      {t.addFirstProject}
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <div className="dashboard-empty-icon">
+                      <Search size={24} />
+                    </div>
+                    <h3>{t.noResultsTitle}</h3>
+                    <p>{t.noResultsDesc}</p>
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      onClick={() => {
+                        setQuery('');
+                        setSelectedCategory('ALL');
+                        setSelectedStatus('ALL');
+                        setSmartFilter('all');
+                      }}
+                    >
+                      {t.resetFilters}
+                    </button>
+                  </>
+                )}
+              </div>
+            ) : viewMode === 'grid' ? (
+              <section className="dash-grid" aria-label={t.projects}>
+                {filtered.map((project) => {
+                  const statusKey: ProjectStatus = project.status ?? 'active';
+                  const statusMeta = PROJECT_STATUS_META[statusKey];
+                  const uptime = uptimeById[project.id];
+                  const openTasks = (project.tasks ?? []).filter((tk) => !tk.done);
+                  const alerts = getProjectRenewalAlerts(project, 30);
+                  const lastLog = project.logs?.[0];
+                  const host = getHostname(project.url);
+
+                  return (
+                    <article
+                      key={project.id}
+                      className="dash-card"
+                      style={
+                        { '--card-accent': project.color || 'var(--accent)' } as React.CSSProperties
+                      }
+                    >
+                      <div className="dash-card-accent-bar" />
+
+                      <div className="dash-card-top">
+                        <div className="dash-card-title-row">
+                          <div className="dash-card-avatar">
+                            <ProjectAvatar
+                              faviconUrl={project.faviconUrl}
+                              icon={project.icon}
+                              color={project.color}
+                            />
+                          </div>
+                          <div className="dash-card-heading">
+                            <div className="dash-card-name" title={project.name}>
+                              {project.name}
+                            </div>
+                            <div className="dash-card-sub">
+                              <span>{project.category}</span>
+                              {host && (
+                                <>
+                                  <span className="dash-sub-sep">•</span>
+                                  <span className="dash-card-host" title={project.url}>
+                                    {host}
+                                  </span>
+                                </>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+
+                        <span
+                          className="status-badge"
+                          style={{ color: statusMeta.color, background: statusMeta.bg }}
+                        >
+                          <span
+                            className="status-badge-dot"
+                            style={{ background: statusMeta.color }}
+                          />
+                          {t.statusLabels[statusKey]}
+                        </span>
+                      </div>
+
+                      <div className="dash-card-meta">
+                        {project.client?.name && (
+                          <span className="meta-pill client">
+                            <User size={11} />
+                            <span>{project.client.name}</span>
+                          </span>
+                        )}
+
+                        {uptime?.status === 'up' && (
+                          <span className="meta-pill up">
+                            <span className="live-dot up" />
+                            <span>
+                              {t.online} • {uptime.latencyMs ?? 0}ms
+                            </span>
+                          </span>
+                        )}
+
+                        {uptime?.status === 'down' && (
+                          <span className="meta-pill down">
+                            <span className="live-dot down" />
+                            <span>{t.unreachable}</span>
+                          </span>
+                        )}
+
+                        {uptime?.status === 'checking' && (
+                          <span className="meta-pill checking">
+                            <Activity size={11} className="spin" />
+                            <span>{t.checking}</span>
+                          </span>
+                        )}
+
+                        {openTasks.length > 0 && (
+                          <button
+                            type="button"
+                            className="meta-pill tasks clickable"
+                            onClick={() => onOpenTracking(project, 'tasks')}
+                          >
+                            <CheckCircle2 size={11} />
+                            <span>
+                              {openTasks.length} {t.openTasksSuffix}
+                            </span>
+                          </button>
+                        )}
+
+                        {alerts[0] && (
+                          <button
+                            type="button"
+                            className={`meta-pill ${alerts[0].severity} clickable`}
+                            onClick={() => onOpenTracking(project, 'info')}
+                          >
+                            <CalendarClock size={11} />
+                            <span>
+                              {alerts[0].kind}: {formatDaysLeftLocal(alerts[0].daysLeft)}
+                            </span>
+                          </button>
+                        )}
+                      </div>
+
+                      {lastLog && (
+                        <div className="dash-last-log" title={lastLog.text}>
+                          <Clock size={12} className="dash-last-log-icon" />
+                          <span className="dash-last-log-text">
+                            {t.lastAction}: <strong>{lastLog.date.slice(0, 10)}</strong> —{' '}
+                            {lastLog.text}
+                          </span>
+                        </div>
+                      )}
+
+                      <div className="dash-card-actions">
+                        <button
+                          type="button"
+                          className="btn-primary btn-card-primary"
+                          onClick={() => onOpenProject(project.id)}
+                        >
+                          <ExternalLink size={13} />
+                          <span>{t.openAdminPanel}</span>
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-secondary btn-card-secondary"
+                          onClick={() => onOpenTracking(project, 'tasks')}
+                        >
+                          <ClipboardList size={13} />
+                          <span>{t.trackAndDetail}</span>
+                        </button>
+                      </div>
+                    </article>
+                  );
+                })}
+              </section>
+            ) : (
+              /* High-Density Table View */
+              <section className="dash-table-wrap" aria-label={t.viewTable}>
+                <table className="dash-table">
+                  <thead>
+                    <tr>
+                      <th>{t.colProject}</th>
+                      <th>{t.colClient}</th>
+                      <th>{t.colStatus}</th>
+                      <th>{t.colUptime}</th>
+                      <th>{t.colTasks}</th>
+                      <th>{t.colRenewal}</th>
+                      <th style={{ textAlign: 'right' }}>{t.colActions}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filtered.map((project) => {
+                      const statusKey: ProjectStatus = project.status ?? 'active';
+                      const statusMeta = PROJECT_STATUS_META[statusKey];
+                      const uptime = uptimeById[project.id];
+                      const openTasks = (project.tasks ?? []).filter((tk) => !tk.done);
+                      const alerts = getProjectRenewalAlerts(project, 30);
+
+                      return (
+                        <tr key={project.id}>
+                          <td>
+                            <div className="dt-proj-cell">
+                              <ProjectAvatar
+                                faviconUrl={project.faviconUrl}
+                                icon={project.icon}
+                                color={project.color}
+                                size="sm"
+                              />
+                              <div className="dt-proj-text">
+                                <span className="dt-proj-name">{project.name}</span>
+                                <span className="dt-proj-sub">
+                                  {project.category} · {getHostname(project.url)}
+                                </span>
+                              </div>
+                            </div>
+                          </td>
+                          <td className="dt-muted">{project.client?.name || '—'}</td>
+                          <td>
+                            <span
+                              className="status-badge"
+                              style={{ color: statusMeta.color, background: statusMeta.bg }}
+                            >
+                              <span
+                                className="status-badge-dot"
+                                style={{ background: statusMeta.color }}
+                              />
+                              {t.statusLabels[statusKey]}
+                            </span>
+                          </td>
+                          <td>
+                            {uptime?.status === 'up' ? (
+                              <span className="meta-pill up">
+                                <span className="live-dot up" />
+                                {uptime.latencyMs ?? 0}ms
+                              </span>
+                            ) : uptime?.status === 'down' ? (
+                              <span className="meta-pill down">
+                                <span className="live-dot down" />
+                                {t.unreachable}
+                              </span>
+                            ) : (
+                              <span className="dt-muted">—</span>
+                            )}
+                          </td>
+                          <td>
+                            {openTasks.length > 0 ? (
+                              <button
+                                type="button"
+                                className="meta-pill tasks clickable"
+                                onClick={() => onOpenTracking(project, 'tasks')}
+                              >
+                                {openTasks.length}
+                              </button>
+                            ) : (
+                              <span className="dt-muted">0</span>
+                            )}
+                          </td>
+                          <td>
+                            {alerts[0] ? (
+                              <button
+                                type="button"
+                                className={`meta-pill ${alerts[0].severity} clickable`}
+                                onClick={() => onOpenTracking(project, 'info')}
+                              >
+                                {alerts[0].kind}: {formatDaysLeftLocal(alerts[0].daysLeft)}
+                              </button>
+                            ) : (
+                              <span className="dt-muted">—</span>
+                            )}
+                          </td>
+                          <td>
+                            <div className="dt-actions">
+                              <button
+                                type="button"
+                                className="btn-primary btn-xs"
+                                onClick={() => onOpenProject(project.id)}
+                              >
+                                <ExternalLink size={12} />
+                                <span>{t.openAdminPanel}</span>
+                              </button>
+                              <button
+                                type="button"
+                                className="btn-secondary btn-xs"
+                                onClick={() => onOpenTracking(project, 'tasks')}
+                                title={t.trackAndDetail}
+                              >
+                                <ClipboardList size={12} />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </section>
+            )}
+          </>
+        )}
+
+        {/* ==================== SUBTAB 2: GLOBAL TASKS CENTER ==================== */}
+        {subTab === 'tasks' && (
+          <section className="center-panel" aria-label={t.tabTasksCenter}>
+            {onQuickAddTask && projects.length > 0 && (
+              <form className="quick-task-bar" onSubmit={handleQuickTaskSubmit}>
+                <select
+                  className="status-filter-select quick-task-select"
+                  value={effectiveQuickProjectId}
+                  onChange={(e) => setQuickTaskProjectId(e.target.value)}
+                >
+                  {projects.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="text"
+                  className="search-input dash-search-input quick-task-input"
+                  placeholder={t.quickAddTaskPlaceholder}
+                  value={quickTaskText}
+                  onChange={(e) => setQuickTaskText(e.target.value)}
+                />
+                <button
+                  type="submit"
+                  className="btn-primary btn-cta"
+                  disabled={!quickTaskText.trim()}
+                >
+                  <Plus size={14} />
+                  <span>{t.add}</span>
+                </button>
+              </form>
+            )}
+
+            <div className="center-toolbar">
+              <label className="checkbox-row">
+                <input
+                  type="checkbox"
+                  checked={showCompletedTasks}
+                  onChange={(e) => setShowCompletedTasks(e.target.checked)}
+                />
+                <span>{t.showCompleted}</span>
+              </label>
+            </div>
+
+            {allTasks.length === 0 ? (
+              <div className="dashboard-empty">
+                <div className="dashboard-empty-icon">
+                  <CheckCircle2 size={26} />
+                </div>
+                <h3>{t.noOpenTasksTitle}</h3>
+                <p>{t.noOpenTasksDesc}</p>
+              </div>
+            ) : (
+              <div className="global-task-list">
+                {allTasks.map(({ project, taskId, text, done }) => (
+                  <div
+                    key={`${project.id}-${taskId}`}
+                    className={`global-task-row ${done ? 'done' : ''}`}
+                  >
+                    <button
+                      type="button"
+                      className={`gt-check ${done ? 'checked' : ''}`}
+                      onClick={() => onToggleTask?.(project, taskId)}
+                      title={t.save}
+                    >
+                      <CheckCircle2 size={16} />
+                    </button>
+                    <div className="gt-body">
+                      <span className="gt-text">{text}</span>
+                      <div className="gt-meta">
+                        <ProjectAvatar
+                          faviconUrl={project.faviconUrl}
+                          icon={project.icon}
+                          color={project.color}
+                          size="sm"
+                        />
+                        <span>{project.name}</span>
+                        {project.client?.name && <span>· {project.client.name}</span>}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      className="btn-secondary btn-xs"
+                      onClick={() => onOpenTracking(project, 'tasks')}
+                    >
+                      {t.trackAndDetail}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* ==================== SUBTAB 3: RENEWALS CALENDAR ==================== */}
+        {subTab === 'renewals' && (
+          <section className="center-panel" aria-label={t.tabRenewalsCenter}>
+            {allRenewals.length === 0 ? (
+              <div className="dashboard-empty">
+                <div className="dashboard-empty-icon">
+                  <CalendarClock size={26} />
+                </div>
+                <h3>{t.noRenewalsTitle}</h3>
+                <p>{t.noRenewalsDesc}</p>
+              </div>
+            ) : (
+              <div className="dash-table-wrap">
+                <table className="dash-table">
+                  <thead>
+                    <tr>
+                      <th>{t.colProject}</th>
+                      <th>{t.colRenewal}</th>
+                      <th>{t.colStatus}</th>
+                      <th>{t.colClient}</th>
+                      <th style={{ textAlign: 'right' }}>{t.colActions}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {allRenewals.map((item) => (
+                      <tr key={`${item.project.id}-${item.kind}-${item.date}`}>
+                        <td>
+                          <div className="dt-proj-cell">
+                            <ProjectAvatar
+                              faviconUrl={item.project.faviconUrl}
+                              icon={item.project.icon}
+                              color={item.project.color}
+                              size="sm"
+                            />
+                            <div className="dt-proj-text">
+                              <span className="dt-proj-name">{item.project.name}</span>
+                              <span className="dt-proj-sub">{getHostname(item.project.url)}</span>
+                            </div>
+                          </div>
+                        </td>
+                        <td>
+                          <div className="dt-proj-text">
+                            <span className="dt-proj-name">
+                              {item.kind} · {item.date}
+                            </span>
+                            {item.feeNote && <span className="dt-proj-sub">{item.feeNote}</span>}
+                          </div>
+                        </td>
+                        <td>
+                          <span className={`meta-pill ${item.severity === 'safe' ? 'up' : item.severity}`}>
+                            {severityLabel(item.severity)} · {formatDaysLeftLocal(item.daysLeft)}
+                          </span>
+                        </td>
+                        <td className="dt-muted">{item.project.client?.name || '—'}</td>
+                        <td>
+                          <div className="dt-actions">
+                            <button
+                              type="button"
+                              className="btn-secondary btn-xs"
+                              onClick={() => onOpenTracking(item.project, 'info')}
+                            >
+                              {t.editInfo}
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        )}
+      </div>
     </div>
   );
 }

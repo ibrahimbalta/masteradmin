@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
-import { ExternalLink, FolderInput, FolderOutput, Palette, Shield, X } from 'lucide-react';
+import { ExternalLink, FolderInput, FolderOutput, Globe, Palette, Shield, X } from 'lucide-react';
 import type { AppSettings, ImportSummary, SettingsPatch, ThemeId } from '../../shared/types';
+import { useI18n } from '../i18n';
 import { modKey } from '../utils/platform';
 
 const THEMES: { id: ThemeId; label: string; bg: string; accent: string }[] = [
@@ -35,6 +36,7 @@ export function SettingsModal({
   onExportJson,
   onImportJson,
 }: SettingsModalProps) {
+  const { lang, t } = useI18n();
   const [currentPin, setCurrentPin] = useState('');
   const [newPin, setNewPin] = useState('');
   const [confirmPin, setConfirmPin] = useState('');
@@ -117,7 +119,7 @@ export function SettingsModal({
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal-card settings-modal" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
-          <h3>Ayarlar</h3>
+          <h3>{t.settings}</h3>
           <button type="button" className="icon-btn" onClick={onClose}>
             <X size={16} />
           </button>
@@ -125,8 +127,31 @@ export function SettingsModal({
 
         <section className="settings-section" style={{ borderTop: 'none', paddingTop: 0 }}>
           <div className="settings-section-title">
+            <Globe size={15} />
+            <span>{t.languageLabel}</span>
+          </div>
+          <div className="lang-switch-row">
+            <button
+              type="button"
+              className={`lang-pill ${lang === 'tr' ? 'active' : ''}`}
+              onClick={() => void onUpdateSettings({ language: 'tr' })}
+            >
+              🇹🇷 Türkçe
+            </button>
+            <button
+              type="button"
+              className={`lang-pill ${lang === 'en' ? 'active' : ''}`}
+              onClick={() => void onUpdateSettings({ language: 'en' })}
+            >
+              🇬🇧 English
+            </button>
+          </div>
+        </section>
+
+        <section className="settings-section">
+          <div className="settings-section-title">
             <Palette size={15} />
-            <span>Tema & Görünüm</span>
+            <span>{t.themeAndLook}</span>
           </div>
           <div className="theme-grid">
             {THEMES.map((t) => (

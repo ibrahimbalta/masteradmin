@@ -1,0 +1,869 @@
+import { useEffect, useMemo, useState } from 'react';
+import {
+  Activity,
+  AlertTriangle,
+  CalendarClock,
+  CheckCircle2,
+  ClipboardList,
+  ExternalLink,
+  FolderInput,
+  FolderKanban,
+  FolderOutput,
+  LayoutDashboard,
+  Lock,
+  Moon,
+  Palette,
+  Pencil,
+  Plus,
+  Search,
+  Settings,
+  Shield,
+  Star,
+  Sun,
+  Trash2,
+  X,
+} from 'lucide-react';
+import { getDashboardStats, PROJECT_STATUS_META } from '../../shared/tracking';
+import type {
+  AppSettings,
+  LockState,
+  Project,
+  ProjectInput,
+  SettingsPatch,
+  ThemeId,
+  UptimeResult,
+} from '../../shared/types';
+import { Dashboard } from '../components/Dashboard';
+import { LockScreen } from '../components/LockScreen';
+import { ProjectAvatar } from '../components/ProjectAvatar';
+import { ProjectModal } from '../components/ProjectModal';
+import { ProjectTrackingModal } from '../components/ProjectTrackingModal';
+import { I18nProvider, TRANSLATIONS } from '../i18n';
+
+type MobileTab = 'dashboard' | 'projects' | 'tasks' | 'settings';
+
+const THEMES: { id: ThemeId; label: string; bg: string; accent: string }[] = [
+  { id: 'light', label: 'Aydınlık', bg: '#f1f5f9', accent: '#2563eb' },
+  { id: 'midnight', label: 'Gece Mavisi', bg: '#0b1120', accent: '#3b82f6' },
+  { id: 'obsidian', label: 'Karbon', bg: '#09090b', accent: '#8b5cf6' },
+  { id: 'emerald', label: 'Zümrüt', bg: '#051512', accent: '#10b981' },
+  { id: 'ocean', label: 'Okyanus', bg: '#071521', accent: '#06b6d4' },
+];
+
+function getHost(url: string): string {
+  try {
+    return new URL(url).host.replace(/^www\./, '');
+  } catch {
+    return url;
+  }
+}
+
+export function MobileApp() {
+  const [activeTab, setActiveTab] = useState<MobileTab>('dashboard');
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [uptimeById, setUptimeById] = useState<Record<string, UptimeResult>>({});
+  const [settings, setSettings] = useState<AppSettings>({
+    hasPin: false,
+    lockOnStartup: false,
+    closeToTray: true,
+    theme: 'light',
+    language: 'tr',
+  });
+  const lang = settings.language === 'en' ? 'en' : 'tr';
+  const t = TRANSLATIONS[lang];
+  const [lockState, setLockState] = useState<LockState>({ locked: false, hasPin: false });
+
+  const [projectQuery, setProjectQuery] = useState('');
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editingProject, setEditingProject] = useState<Project | null>(null);
+  const [trackingState, setTrackingState] = useState<{
+    project: Project;
+    tab?: 'tasks' | 'info' | 'logs' | 'notes';
+  } | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Project | null>(null);
+
+  // Settings PIN & Backup state
+  const [currentPin, setCurrentPin] = useState('');
+  const [newPin, setNewPin] = useState('');
+  const [confirmPin, setConfirmPin] = useState('');
+  const [pinMsg, setPinMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [backupMsg, setBackupMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+
+  useEffect(() => {
+    let mounted = true;
+    void Promise.all([
+      window.masterAdmin.projects.list(),
+      window.masterAdmin.settings.get(),
+      window.masterAdmin.lock.getState(),
+      window.masterAdmin.uptime.getAll(),
+    ]).then(([projList, appSettings, initialLock, initialUptime]) => {
+      if (!mounted) return;
+      setProjects(projList);
+      setSettings(appSettings);
+      setLockState(initialLock);
+      setUptimeById(initialUptime);
+      if (projList.length > 0) {
+        void window.masterAdmin.uptime.checkAll();
+      }
+    });
+
+    const unsubLock = window.masterAdmin.lock.onChanged((next) => setLockState(next));
+    const unsubUptime = window.masterAdmin.uptime.onUpdated((res) => setUptimeById(res));
+
+    return () => {
+      mounted = false;
+      unsubLock();
+      unsubUptime();
+    };
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = settings.theme || 'light';
+  }, [settings.theme]);
+
+  const categories = useMemo(() => {
+    const set = new Set<string>(['Müşteri Projeleri', 'Kendi Projelerim', 'Sosyal Medya', 'Genel']);
+    for (const p of projects) {
+      if (p.category) set.add(p.category);
+    }
+    return Array.from(set);
+  }, [projects]);
+
+  const stats = useMemo(() => getDashboardStats(projects, uptimeById), [projects, uptimeById]);
+  const isChecking = Object.values(uptimeById).some((u) => u.status === 'checking');
+
+  const filteredProjects = useMemo(() => {
+    const q = projectQuery.trim().toLowerCase();
+    const list = q
+      ? projects.filter(
+          (p) =>
+            p.name.toLowerCase().includes(q) ||
+            p.category.toLowerCase().includes(q) ||
+            p.url.toLowerCase().includes(q) ||
+            (p.client?.name ?? '').toLowerCase().includes(q),
+        )
+      : projects;
+    return [...list].sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)));
+  }, [projects, projectQuery]);
+
+  const allOpenTasks = useMemo(() => {
+    const items: { project: Project; taskId: string; text: string }[] = [];
+    for (const project of projects) {
+      for (const task of project.tasks ?? []) {
+        if (!task.done) {
+          items.push({ project, taskId: task.id, text: task.text });
+        }
+      }
+    }
+    return items;
+  }, [projects]);
+
+  const handleOpenProject = async (projectId: string) => {
+    await window.masterAdmin.tabs.open(projectId);
+  };
+
+  const handleSaveProject = async (input: ProjectInput) => {
+    if (editingProject) {
+      const updated = await window.masterAdmin.projects.update(editingProject.id, input);
+      setProjects((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
+    } else {
+      const created = await window.masterAdmin.projects.create(input);
+      setProjects((prev) => [...prev, created]);
+    }
+  };
+
+  const handleSaveTracking = async (id: string, input: ProjectInput) => {
+    const updated = await window.masterAdmin.projects.update(id, input);
+    setProjects((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
+  };
+
+  const handleTogglePin = async (projectId: string) => {
+    const updated = await window.masterAdmin.projects.togglePin(projectId);
+    setProjects((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
+  };
+
+  const handleToggleTaskDone = async (project: Project, taskId: string) => {
+    const nextTasks = (project.tasks ?? []).map((t) =>
+      t.id === taskId ? { ...t, done: !t.done } : t,
+    );
+    const updated = await window.masterAdmin.projects.update(project.id, {
+      name: project.name,
+      url: project.url,
+      category: project.category,
+      color: project.color,
+      icon: project.icon,
+      pinned: project.pinned,
+      notes: project.notes,
+      extraLinks: project.extraLinks,
+      status: project.status,
+      client: project.client,
+      renewals: project.renewals,
+      tasks: nextTasks,
+      logs: project.logs,
+    });
+    setProjects((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
+  };
+
+  const handleQuickAddTask = async (project: Project, text: string) => {
+    const newTask = {
+      id: `t-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      text,
+      done: false,
+      createdAt: new Date().toISOString(),
+    };
+    await handleSaveTracking(project.id, {
+      name: project.name,
+      url: project.url,
+      category: project.category,
+      color: project.color,
+      icon: project.icon,
+      pinned: project.pinned,
+      notes: project.notes,
+      extraLinks: project.extraLinks,
+      status: project.status,
+      client: project.client,
+      renewals: project.renewals,
+      tasks: [newTask, ...(project.tasks ?? [])],
+      logs: project.logs,
+    });
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    await window.masterAdmin.projects.remove(deleteTarget.id);
+    setProjects((prev) => prev.filter((p) => p.id !== deleteTarget.id));
+    setDeleteTarget(null);
+  };
+
+  const handleUpdateSettings = async (patch: SettingsPatch) => {
+    const next = await window.masterAdmin.settings.update(patch);
+    setSettings(next);
+  };
+
+  const handlePinSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPinMsg(null);
+    if (!/^\d{4,12}$/.test(newPin)) {
+      setPinMsg({ type: 'err', text: 'PIN 4-12 rakam olmalıdır.' });
+      return;
+    }
+    if (newPin !== confirmPin) {
+      setPinMsg({ type: 'err', text: 'PIN kodları eşleşmiyor.' });
+      return;
+    }
+    try {
+      const next = await window.masterAdmin.settings.setPin(
+        newPin,
+        settings.hasPin ? currentPin : undefined,
+      );
+      setSettings(next);
+      setCurrentPin('');
+      setNewPin('');
+      setConfirmPin('');
+      setPinMsg({ type: 'ok', text: settings.hasPin ? 'PIN güncellendi.' : 'PIN oluşturuldu.' });
+    } catch (err) {
+      setPinMsg({ type: 'err', text: err instanceof Error ? err.message : 'Hata oluştu.' });
+    }
+  };
+
+  const handleRemovePin = async () => {
+    setPinMsg(null);
+    if (!currentPin) {
+      setPinMsg({ type: 'err', text: 'Mevcut PIN kodunu girin.' });
+      return;
+    }
+    try {
+      const next = await window.masterAdmin.settings.removePin(currentPin);
+      setSettings(next);
+      setCurrentPin('');
+      setPinMsg({ type: 'ok', text: 'PIN kilidi kaldırıldı.' });
+    } catch (err) {
+      setPinMsg({ type: 'err', text: err instanceof Error ? err.message : 'Hata oluştu.' });
+    }
+  };
+
+  const handleExport = async () => {
+    setBackupMsg(null);
+    try {
+      const res = await window.masterAdmin.projects.exportToFile();
+      if (!res.canceled) setBackupMsg({ type: 'ok', text: 'Yedek dosyası indirildi.' });
+    } catch (err) {
+      setBackupMsg({ type: 'err', text: err instanceof Error ? err.message : 'Hata oluştu.' });
+    }
+  };
+
+  const handleImport = async () => {
+    setBackupMsg(null);
+    try {
+      const res = await window.masterAdmin.projects.importFromFile();
+      if (!res.canceled && res.summary) {
+        setProjects(res.summary.projects);
+        setBackupMsg({
+          type: 'ok',
+          text: `${res.summary.added} proje içe aktarıldı (${res.summary.skipped} atlandı).`,
+        });
+      }
+    } catch (err) {
+      setBackupMsg({ type: 'err', text: err instanceof Error ? err.message : 'Hata oluştu.' });
+    }
+  };
+
+  return (
+    <I18nProvider lang={lang}>
+      <div className="mobile-shell">
+      {/* Top App Bar */}
+      <header className="mobile-topbar">
+        <div className="mobile-brand">
+          <span className="brand-logo" aria-hidden="true">
+            <svg width="26" height="26" viewBox="0 0 28 28" fill="none">
+              <defs>
+                <linearGradient id="ma-mob-grad" x1="2" y1="2" x2="26" y2="26" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stopColor="#2563eb" />
+                  <stop offset="100%" stopColor="#06b6d4" />
+                </linearGradient>
+              </defs>
+              <rect width="28" height="28" rx="8" fill="url(#ma-mob-grad)" />
+              <path
+                d="M7.5 20V8.5L14 15.2L20.5 8.5V20"
+                stroke="#ffffff"
+                strokeWidth="2.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </span>
+          <div>
+            <div className="mobile-brand-name">MasterAdmin</div>
+            <div className="mobile-brand-sub">{projects.length} proje • Mobil</div>
+          </div>
+        </div>
+
+        <div className="mobile-topbar-actions">
+          <button
+            type="button"
+            className="mobile-icon-btn"
+            title="Durumları kontrol et"
+            onClick={() => void window.masterAdmin.uptime.checkAll()}
+          >
+            <Activity size={18} className={isChecking ? 'spin' : ''} />
+          </button>
+          {settings.hasPin && (
+            <button
+              type="button"
+              className="mobile-icon-btn"
+              title="Kilitle"
+              onClick={() => void window.masterAdmin.lock.lock()}
+            >
+              <Lock size={17} />
+            </button>
+          )}
+          <button
+            type="button"
+            className="mobile-icon-btn"
+            title="Tema değiştir"
+            onClick={() =>
+              void handleUpdateSettings({
+                theme: settings.theme === 'light' ? 'midnight' : 'light',
+              })
+            }
+          >
+            {settings.theme === 'light' ? <Moon size={17} /> : <Sun size={17} />}
+          </button>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="mobile-content">
+        {activeTab === 'dashboard' && (
+          <Dashboard
+            projects={projects}
+            uptimeById={uptimeById}
+            onOpenProject={(id) => void handleOpenProject(id)}
+            onOpenTracking={(project, tab) => setTrackingState({ project, tab })}
+            onAddProject={() => {
+              setEditingProject(null);
+              setModalOpen(true);
+            }}
+            onCheckUptime={() => void window.masterAdmin.uptime.checkAll()}
+            onToggleTask={(project, taskId) => void handleToggleTaskDone(project, taskId)}
+            onQuickAddTask={(project, text) => void handleQuickAddTask(project, text)}
+          />
+        )}
+
+        {activeTab === 'projects' && (
+          <div className="mobile-page">
+            <div className="mobile-page-head">
+              <h2>Projelerim</h2>
+              <span className="mobile-count-pill">{filteredProjects.length}</span>
+            </div>
+
+            <div className="search-box mobile-search-box">
+              <Search size={15} className="search-icon" />
+              <input
+                type="text"
+                className="search-input dash-search-input"
+                placeholder="Proje, kategori veya URL ara..."
+                value={projectQuery}
+                onChange={(e) => setProjectQuery(e.target.value)}
+              />
+              {projectQuery && (
+                <button
+                  type="button"
+                  className="search-clear-btn"
+                  onClick={() => setProjectQuery('')}
+                >
+                  <X size={13} />
+                </button>
+              )}
+            </div>
+
+            {filteredProjects.length === 0 ? (
+              <div className="dashboard-empty">
+                <h3>Proje bulunamadı</h3>
+                <p>Yeni proje eklemek için sağ alttaki + butonuna dokunun.</p>
+              </div>
+            ) : (
+              <div className="mobile-project-list">
+                {filteredProjects.map((project) => {
+                  const uptime = uptimeById[project.id];
+                  const statusMeta = PROJECT_STATUS_META[project.status ?? 'active'];
+                  return (
+                    <div key={project.id} className="mobile-project-card">
+                      <div
+                        className="mobile-project-main"
+                        onClick={() => void handleOpenProject(project.id)}
+                      >
+                        <div className="dash-card-avatar">
+                          <ProjectAvatar
+                            faviconUrl={project.faviconUrl}
+                            icon={project.icon}
+                            color={project.color}
+                          />
+                        </div>
+                        <div className="mobile-project-info">
+                          <div className="mobile-project-title-row">
+                            <span className="mobile-project-name">{project.name}</span>
+                            <span
+                              className="status-badge"
+                              style={{ color: statusMeta.color, background: statusMeta.bg }}
+                            >
+                              {statusMeta.label}
+                            </span>
+                          </div>
+                          <div className="mobile-project-sub">
+                            <span>{project.category}</span>
+                            <span>•</span>
+                            <span>{getHost(project.url)}</span>
+                          </div>
+                          {uptime?.status === 'up' && (
+                            <div className="mobile-uptime-line up">
+                              <span className="live-dot up" />
+                              Çevrimiçi • {uptime.latencyMs ?? 0}ms
+                            </div>
+                          )}
+                          {uptime?.status === 'down' && (
+                            <div className="mobile-uptime-line down">
+                              <span className="live-dot down" />
+                              Erişilemiyor
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="mobile-project-bar">
+                        <button
+                          type="button"
+                          className="mobile-mini-btn primary"
+                          onClick={() => void handleOpenProject(project.id)}
+                        >
+                          <ExternalLink size={14} />
+                          Aç
+                        </button>
+                        <button
+                          type="button"
+                          className="mobile-mini-btn"
+                          onClick={() => setTrackingState({ project, tab: 'tasks' })}
+                        >
+                          <ClipboardList size={14} />
+                          Takip
+                        </button>
+                        <button
+                          type="button"
+                          className={`mobile-mini-btn ${project.pinned ? 'pinned' : ''}`}
+                          onClick={() => void handleTogglePin(project.id)}
+                          title="Sabitle"
+                        >
+                          <Star size={14} fill={project.pinned ? 'currentColor' : 'none'} />
+                        </button>
+                        <button
+                          type="button"
+                          className="mobile-mini-btn"
+                          onClick={() => {
+                            setEditingProject(project);
+                            setModalOpen(true);
+                          }}
+                          title="Düzenle"
+                        >
+                          <Pencil size={14} />
+                        </button>
+                        <button
+                          type="button"
+                          className="mobile-mini-btn danger"
+                          onClick={() => setDeleteTarget(project)}
+                          title="Sil"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
+        {activeTab === 'tasks' && (
+          <div className="mobile-page">
+            <div className="mobile-page-head">
+              <h2>Görevler & Yenilemeler</h2>
+              <span className="mobile-count-pill">{allOpenTasks.length}</span>
+            </div>
+
+            {stats.upcomingRenewals.length > 0 && (
+              <div className="mobile-section">
+                <div className="mobile-section-title">
+                  <AlertTriangle size={15} />
+                  <span>Yaklaşan Yenilemeler</span>
+                </div>
+                <div className="mobile-task-list">
+                  {stats.upcomingRenewals.map((alert) => {
+                    const proj = projects.find((p) => p.id === alert.projectId);
+                    return (
+                      <button
+                        key={`${alert.projectId}-${alert.kind}`}
+                        type="button"
+                        className={`mobile-renewal-row ${alert.severity}`}
+                        onClick={() => proj && setTrackingState({ project: proj, tab: 'info' })}
+                      >
+                        <CalendarClock size={16} />
+                        <div className="mobile-renewal-info">
+                          <strong>{alert.projectName}</strong>
+                          <span>
+                            {alert.kind} • {alert.date} (
+                            {alert.daysLeft < 0
+                              ? `${Math.abs(alert.daysLeft)} gün geçti`
+                              : `${alert.daysLeft} gün kaldı`}
+                            )
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            <div className="mobile-section">
+              <div className="mobile-section-title">
+                <CheckCircle2 size={15} />
+                <span>Açık Görevler</span>
+              </div>
+              {allOpenTasks.length === 0 ? (
+                <div className="dashboard-empty">
+                  <h3>Harika, açık görev yok!</h3>
+                  <p>Projelerin Takip & Detay bölümünden yeni görev ekleyebilirsiniz.</p>
+                </div>
+              ) : (
+                <div className="mobile-task-list">
+                  {allOpenTasks.map(({ project, taskId, text }) => (
+                    <div key={`${project.id}-${taskId}`} className="mobile-task-card">
+                      <button
+                        type="button"
+                        className="mobile-task-check"
+                        onClick={() => void handleToggleTaskDone(project, taskId)}
+                        title="Tamamlandı olarak işaretle"
+                      >
+                        <CheckCircle2 size={18} />
+                      </button>
+                      <div
+                        className="mobile-task-body"
+                        onClick={() => setTrackingState({ project, tab: 'tasks' })}
+                      >
+                        <div className="mobile-task-text">{text}</div>
+                        <div className="mobile-task-proj">{project.name}</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'settings' && (
+          <div className="mobile-page">
+            <div className="mobile-page-head">
+              <h2>Ayarlar & Yedekleme</h2>
+            </div>
+
+            <div className="mobile-settings-card">
+              <div className="settings-section-title">
+                <Palette size={15} />
+                <span>{t.languageLabel}</span>
+              </div>
+              <div className="lang-switch-row">
+                <button
+                  type="button"
+                  className={`lang-pill ${lang === 'tr' ? 'active' : ''}`}
+                  onClick={() => void handleUpdateSettings({ language: 'tr' })}
+                >
+                  🇹🇷 Türkçe
+                </button>
+                <button
+                  type="button"
+                  className={`lang-pill ${lang === 'en' ? 'active' : ''}`}
+                  onClick={() => void handleUpdateSettings({ language: 'en' })}
+                >
+                  🇬🇧 English
+                </button>
+              </div>
+            </div>
+
+            <div className="mobile-settings-card">
+              <div className="settings-section-title">
+                <Palette size={15} />
+                <span>{t.themeAndLook}</span>
+              </div>
+              <div className="theme-grid">
+                {THEMES.map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    className={`theme-card ${settings.theme === t.id ? 'active' : ''}`}
+                    onClick={() => void handleUpdateSettings({ theme: t.id })}
+                  >
+                    <span className="theme-preview" style={{ background: t.bg }}>
+                      <span className="theme-preview-dot" style={{ background: t.accent }} />
+                    </span>
+                    <span className="theme-label">{t.label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="mobile-settings-card">
+              <div className="settings-section-title">
+                <FolderOutput size={15} />
+                <span>Masaüstü ile Eşitle (JSON)</span>
+              </div>
+              <p className="mobile-settings-hint">
+                Bilgisayarındaki MasterAdmin'den JSON dışa aktarıp buradan tek dokunuşla içe
+                aktarabilirsin.
+              </p>
+              <div className="backup-actions">
+                <button type="button" className="btn-secondary" onClick={() => void handleExport()}>
+                  <FolderOutput size={14} />
+                  Dışa Aktar
+                </button>
+                <button type="button" className="btn-primary" onClick={() => void handleImport()}>
+                  <FolderInput size={14} />
+                  İçe Aktar
+                </button>
+              </div>
+              {backupMsg && <div className={`settings-msg ${backupMsg.type}`}>{backupMsg.text}</div>}
+            </div>
+
+            <div className="mobile-settings-card">
+              <div className="settings-section-title">
+                <Shield size={15} />
+                <span>PIN Kilidi</span>
+              </div>
+              <form className="pin-form" onSubmit={(e) => void handlePinSubmit(e)}>
+                {settings.hasPin && (
+                  <input
+                    type="password"
+                    inputMode="numeric"
+                    className="form-input"
+                    placeholder="Mevcut PIN"
+                    value={currentPin}
+                    onChange={(e) => setCurrentPin(e.target.value.replace(/\D/g, '').slice(0, 12))}
+                  />
+                )}
+                <div className="form-row">
+                  <input
+                    type="password"
+                    inputMode="numeric"
+                    className="form-input"
+                    placeholder="Yeni PIN (4-12)"
+                    value={newPin}
+                    onChange={(e) => setNewPin(e.target.value.replace(/\D/g, '').slice(0, 12))}
+                  />
+                  <input
+                    type="password"
+                    inputMode="numeric"
+                    className="form-input"
+                    placeholder="PIN Tekrar"
+                    value={confirmPin}
+                    onChange={(e) => setConfirmPin(e.target.value.replace(/\D/g, '').slice(0, 12))}
+                  />
+                </div>
+                {pinMsg && <div className={`settings-msg ${pinMsg.type}`}>{pinMsg.text}</div>}
+                <div className="pin-actions">
+                  <button type="submit" className="btn-primary">
+                    {settings.hasPin ? 'PIN Güncelle' : 'PIN Oluştur'}
+                  </button>
+                  {settings.hasPin && (
+                    <button
+                      type="button"
+                      className="btn-danger"
+                      onClick={() => void handleRemovePin()}
+                    >
+                      PIN Kaldır
+                    </button>
+                  )}
+                </div>
+              </form>
+            </div>
+
+            <div className="mobile-settings-card">
+              <div className="about-row">
+                <div>
+                  <div className="about-title">MasterAdmin Mobil v3.0.1</div>
+                  <div className="about-author">
+                    Geliştirici: <strong>İbrahim Balta</strong>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="btn-secondary btn-sm linkedin-btn"
+                  onClick={() =>
+                    void window.masterAdmin.shell.openExternal(
+                      'https://www.linkedin.com/in/ibrahimbalta/',
+                    )
+                  }
+                >
+                  <ExternalLink size={13} />
+                  LinkedIn
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </main>
+
+      {/* Floating Add Button */}
+      {activeTab !== 'settings' && (
+        <button
+          type="button"
+          className="mobile-fab"
+          aria-label="Yeni Proje Ekle"
+          onClick={() => {
+            setEditingProject(null);
+            setModalOpen(true);
+          }}
+        >
+          <Plus size={24} />
+        </button>
+      )}
+
+      {/* Bottom Navigation Bar */}
+      <nav className="mobile-bottom-nav" aria-label="Alt Menü">
+        <button
+          type="button"
+          className={`mobile-nav-item ${activeTab === 'dashboard' ? 'active' : ''}`}
+          onClick={() => setActiveTab('dashboard')}
+        >
+          <LayoutDashboard size={20} />
+          <span>Pano</span>
+        </button>
+        <button
+          type="button"
+          className={`mobile-nav-item ${activeTab === 'projects' ? 'active' : ''}`}
+          onClick={() => setActiveTab('projects')}
+        >
+          <FolderKanban size={20} />
+          <span>Projeler</span>
+        </button>
+        <button
+          type="button"
+          className={`mobile-nav-item ${activeTab === 'tasks' ? 'active' : ''}`}
+          onClick={() => setActiveTab('tasks')}
+        >
+          <span className="mobile-nav-icon-wrap">
+            <ClipboardList size={20} />
+            {allOpenTasks.length > 0 && (
+              <span className="mobile-nav-badge">{allOpenTasks.length}</span>
+            )}
+          </span>
+          <span>Görevler</span>
+        </button>
+        <button
+          type="button"
+          className={`mobile-nav-item ${activeTab === 'settings' ? 'active' : ''}`}
+          onClick={() => setActiveTab('settings')}
+        >
+          <Settings size={20} />
+          <span>Ayarlar</span>
+        </button>
+      </nav>
+
+      {/* Modals */}
+      {modalOpen && (
+        <ProjectModal
+          initial={editingProject}
+          categories={categories}
+          onClose={() => {
+            setModalOpen(false);
+            setEditingProject(null);
+          }}
+          onSubmit={handleSaveProject}
+        />
+      )}
+
+      {trackingState && (
+        <ProjectTrackingModal
+          project={trackingState.project}
+          initialTab={trackingState.tab}
+          onClose={() => setTrackingState(null)}
+          onSave={handleSaveTracking}
+          onOpenExternal={(url) => void window.masterAdmin.shell.openExternal(url)}
+        />
+      )}
+
+      {deleteTarget && (
+        <div className="modal-backdrop" onClick={() => setDeleteTarget(null)}>
+          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+            <h3>Projeyi Sil</h3>
+            <p style={{ color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+              <strong>{deleteTarget.name}</strong> projesini silmek istediğine emin misin?
+            </p>
+            <div className="modal-footer">
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => setDeleteTarget(null)}
+              >
+                İptal
+              </button>
+              <button type="button" className="btn-danger" onClick={() => void handleConfirmDelete()}>
+                Evet, Sil
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {lockState.locked && (
+        <LockScreen
+          onUnlock={async (pin) => {
+            const res = await window.masterAdmin.lock.unlock(pin);
+            setLockState(res.state);
+            return res.ok;
+          }}
+        />
+      )}
+      </div>
+    </I18nProvider>
+  );
+}

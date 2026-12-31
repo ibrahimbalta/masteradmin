@@ -6,15 +6,18 @@ import {
   ChevronDown,
   ChevronRight,
   Lock,
+  Moon,
   Pencil,
   Plus,
   Search,
   Settings,
   Star,
   StickyNote,
+  Sun,
   Trash2,
 } from 'lucide-react';
-import type { Project, UptimeResult } from '../../shared/types';
+import type { Project, ThemeId, UptimeResult } from '../../shared/types';
+import { useI18n } from '../i18n';
 import { ProjectAvatar } from './ProjectAvatar';
 
 interface SidebarProps {
@@ -22,6 +25,7 @@ interface SidebarProps {
   openProjectIds: Set<string>;
   activeProjectId: string | null;
   hasPin: boolean;
+  theme: ThemeId;
   uptimeById: Record<string, UptimeResult>;
   onOpenProject: (projectId: string) => void;
   onAddClick: () => void;
@@ -32,6 +36,7 @@ interface SidebarProps {
   onRenameCategory: (oldName: string, newName: string) => void;
   onReorder: (orderedIds: string[], movedId?: string, newCategory?: string) => void;
   onCheckUptime: () => void;
+  onToggleTheme: () => void;
   onLockClick: () => void;
   onSettingsClick: () => void;
 }
@@ -49,6 +54,7 @@ export function Sidebar({
   openProjectIds,
   activeProjectId,
   hasPin,
+  theme,
   uptimeById,
   onOpenProject,
   onAddClick,
@@ -59,9 +65,11 @@ export function Sidebar({
   onRenameCategory,
   onReorder,
   onCheckUptime,
+  onToggleTheme,
   onLockClick,
   onSettingsClick,
 }: SidebarProps) {
+  const { t } = useI18n();
   const [query, setQuery] = useState('');
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const [editingCat, setEditingCat] = useState<string | null>(null);
@@ -272,8 +280,25 @@ export function Sidebar({
       <div className="sidebar-header">
         <div className="brand-row">
           <div className="brand-title">
-            <span className="brand-dot" />
-            MasterAdmin
+            <span className="brand-logo" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 28 28" fill="none">
+                <defs>
+                  <linearGradient id="ma-logo-grad" x1="2" y1="2" x2="26" y2="26" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stopColor="#2563eb" />
+                    <stop offset="100%" stopColor="#06b6d4" />
+                  </linearGradient>
+                </defs>
+                <rect width="28" height="28" rx="8" fill="url(#ma-logo-grad)" />
+                <path
+                  d="M7.5 20V8.5L14 15.2L20.5 8.5V20"
+                  stroke="#ffffff"
+                  strokeWidth="2.6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </span>
+            <span className="brand-text">MasterAdmin</span>
           </div>
           <div className="brand-actions">
             <button
@@ -286,7 +311,7 @@ export function Sidebar({
             </button>
             <button type="button" className="btn-primary btn-sm" onClick={onAddClick}>
               <Plus size={14} />
-              Ekle
+              {t.add}
             </button>
           </div>
         </div>
@@ -296,7 +321,7 @@ export function Sidebar({
           <input
             type="text"
             className="search-input"
-            placeholder="Proje, grup veya not ara..."
+            placeholder={t.sidebarSearchPlaceholder}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
@@ -314,7 +339,9 @@ export function Sidebar({
               >
                 {collapsed.__pinned__ ? <ChevronRight size={13} /> : <ChevronDown size={13} />}
                 <Star size={11} fill="currentColor" style={{ color: '#f59e0b' }} />
-                <span>Sabitlenenler ({pinnedProjects.length})</span>
+                <span>
+                  {t.pinnedSection} ({pinnedProjects.length})
+                </span>
               </button>
             </div>
             {!collapsed.__pinned__ && pinnedProjects.map((p) => renderProjectRow(p, 'pin'))}
@@ -323,9 +350,7 @@ export function Sidebar({
 
         {grouped.length === 0 ? (
           <div style={{ padding: '16px 8px', color: 'var(--text-muted)', textAlign: 'center' }}>
-            {projects.length === 0
-              ? 'Henüz proje eklenmedi.'
-              : 'Aramayla eşleşen proje yok.'}
+            {projects.length === 0 ? t.noProjectsSidebar : t.noMatchesSidebar}
           </div>
         ) : (
           grouped.map(([category, items]) => {
@@ -397,19 +422,27 @@ export function Sidebar({
           type="button"
           className="sidebar-footer-btn"
           onClick={onLockClick}
-          title={hasPin ? `Uygulamayı kilitle (${modKey('L')})` : 'PIN kilidi oluştur'}
+          title={hasPin ? `${t.lock} (${modKey('L')})` : t.setupPin}
         >
           <Lock size={14} />
-          <span>{hasPin ? 'Kilitle' : 'PIN Kur'}</span>
+          <span>{hasPin ? t.lock : t.setupPin}</span>
         </button>
         <button
           type="button"
           className="sidebar-footer-btn"
           onClick={onSettingsClick}
-          title="Ayarlar"
+          title={t.settings}
         >
           <Settings size={14} />
-          <span>Ayarlar</span>
+          <span>{t.settings}</span>
+        </button>
+        <button
+          type="button"
+          className="sidebar-theme-btn"
+          onClick={onToggleTheme}
+          title={theme === 'light' ? t.switchToDark : t.switchToLight}
+        >
+          {theme === 'light' ? <Moon size={14} /> : <Sun size={14} />}
         </button>
       </div>
     </aside>

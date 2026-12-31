@@ -1,0 +1,964 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MasterAdmin — Tüm Müşteri Panelleriniz. Tek Bir Güçlü Çalışma Alanında.</title>
+    <meta
+      name="description"
+      content="Birden fazla müşteri admin panelini izole oturumlarla yönetin, canlı uptime izleyin, domain/hosting yenileme tarihlerini ve günlük operasyonları tek güvenli çalışma alanında organize edin."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <!-- Navigation -->
+    <header class="site-header" id="top">
+      <div class="container nav-inner">
+        <a href="#top" class="brand" aria-label="MasterAdmin Ana Sayfa">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+              <defs>
+                <linearGradient id="ma-brand-grad" x1="0" y1="0" x2="28" y2="28" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#2563EB" />
+                  <stop offset="100%" stop-color="#60A5FA" />
+                </linearGradient>
+              </defs>
+              <rect width="28" height="28" rx="8" fill="url(#ma-brand-grad)" />
+              <path
+                d="M7.5 19.5V8.5L14 15L20.5 8.5V19.5"
+                stroke="#FFFFFF"
+                stroke-width="2.4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </span>
+          <span class="brand-name">MasterAdmin</span>
+          <span class="brand-ver">v3.0</span>
+        </a>
+
+        <nav class="nav-links" aria-label="Ana Menü">
+          <a href="#showcase" data-i18n="navShowcase">Ürün</a>
+          <a href="#features" data-i18n="navFeatures">Özellikler</a>
+          <a href="#security" data-i18n="navSecurity">Güvenlik</a>
+          <a href="#pricing" data-i18n="navPricing">Fiyatlandırma</a>
+          <a href="#faq" data-i18n="navFaq">SSS</a>
+        </nav>
+
+        <div class="nav-actions">
+          <div class="lang-switch" role="group" aria-label="Dil Seçimi">
+            <button type="button" class="lang-btn active" data-lang="tr">TR</button>
+            <button type="button" class="lang-btn" data-lang="en">EN</button>
+          </div>
+          <a
+            href="https://github.com/ibrahimbalta/masteradmin/releases/latest"
+            target="_blank"
+            rel="noopener"
+            class="btn btn-primary btn-sm nav-cta"
+            data-i18n="ctaDownload"
+          >
+            Ücretsiz İndir
+          </a>
+          <button
+            type="button"
+            class="mobile-menu-btn"
+            id="mobileMenuBtn"
+            aria-label="Menüyü Aç"
+            aria-expanded="false"
+            aria-controls="mobileDrawer"
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="3" y1="7" x2="21" y2="7" />
+              <line x1="3" y1="12" x2="21" y2="12" />
+              <line x1="3" y1="17" x2="21" y2="17" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile Navigation Drawer -->
+      <div class="mobile-drawer" id="mobileDrawer" hidden>
+        <div class="container mobile-drawer-inner">
+          <a href="#showcase" class="drawer-link" data-i18n="navShowcase">Ürün</a>
+          <a href="#features" class="drawer-link" data-i18n="navFeatures">Özellikler</a>
+          <a href="#security" class="drawer-link" data-i18n="navSecurity">Güvenlik</a>
+          <a href="#pricing" class="drawer-link" data-i18n="navPricing">Fiyatlandırma</a>
+          <a href="#faq" class="drawer-link" data-i18n="navFaq">SSS</a>
+          <div class="drawer-footer">
+            <a
+              href="https://github.com/ibrahimbalta/masteradmin/releases/latest"
+              target="_blank"
+              rel="noopener"
+              class="btn btn-primary btn-full"
+              data-i18n="ctaDownload"
+            >
+              Ücretsiz İndir
+            </a>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <!-- Hero Section (2-Column Split with Large Realistic Product Preview) -->
+      <section class="hero">
+        <div class="container hero-grid">
+          <div class="hero-copy reveal">
+            <div class="hero-badge">
+              <span class="badge-dot" aria-hidden="true"></span>
+              <span data-i18n="heroBadge">MasterAdmin v3.0.1 — Masaüstü & Mobil</span>
+            </div>
+
+            <h1 data-i18n-html="heroTitle">
+              Tüm Müşteri Panelleriniz.<br />
+              <span class="title-accent">Tek Bir Güçlü Çalışma Alanında.</span>
+            </h1>
+
+            <p class="hero-lead" data-i18n="heroLead">
+              Birden fazla müşteri panelini yönetin, web sitelerinin canlı durumunu izleyin,
+              yenileme tarihlerini takip edin ve günlük operasyonlarınızı tek bir güvenli çalışma
+              alanından organize edin.
+            </p>
+
+            <div class="hero-ctas">
+              <a
+                href="https://github.com/ibrahimbalta/masteradmin/releases/latest"
+                target="_blank"
+                rel="noopener"
+                class="btn btn-primary btn-lg"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="7 10 12 15 17 10" />
+                  <line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+                <span data-i18n="ctaDownload">Ücretsiz İndir</span>
+              </a>
+              <a href="#showcase" class="btn btn-secondary btn-lg">
+                <span data-i18n="ctaExplore">Özellikleri Keşfet</span>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <line x1="5" y1="12" x2="19" y2="12" />
+                  <polyline points="12 5 19 12 12 19" />
+                </svg>
+              </a>
+            </div>
+
+            <div class="trust-row">
+              <span class="trust-platforms">Windows · macOS · Android</span>
+              <span class="trust-sep" aria-hidden="true"></span>
+              <span class="trust-note" data-i18n="trustNote">5 projeye kadar ücretsiz · Yerel öncelikli gizlilik</span>
+            </div>
+          </div>
+
+          <!-- Realistic MasterAdmin Desktop Workspace Preview -->
+          <div class="hero-visual reveal">
+            <div class="app-frame" role="img" aria-label="MasterAdmin masaüstü uygulama arayüzü">
+              <!-- Top TabBar -->
+              <div class="app-tabbar">
+                <div class="win-controls" aria-hidden="true">
+                  <span></span><span></span><span></span>
+                </div>
+                <div class="app-tabs">
+                  <div class="app-tab active">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                    <span data-i18n="uiTabDash">Pano</span>
+                  </div>
+                  <div class="app-tab">
+                    <span class="app-tab-dot" style="background:#2563EB"></span>
+                    <span>kardly.site</span>
+                  </div>
+                  <div class="app-tab">
+                    <span class="app-tab-dot" style="background:#10B981"></span>
+                    <span>kolaywebci.com</span>
+                  </div>
+                </div>
+                <div class="app-cmd-pill">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                  <kbd>⌘K</kbd>
+                </div>
+              </div>
+
+              <!-- App Body -->
+              <div class="app-body">
+                <aside class="app-sidebar">
+                  <div class="as-brand">
+                    <span class="as-logo">M</span>
+                    <span class="as-title">MasterAdmin</span>
+                  </div>
+                  <div class="as-cat" data-i18n="uiGroup1">KENDİ PROJELERİM</div>
+                  <div class="as-item active">
+                    <span class="as-av" style="background:#2563EB">K</span>
+                    <span class="as-name">Kardly.site</span>
+                    <span class="as-ms">94ms</span>
+                  </div>
+                  <div class="as-item">
+                    <span class="as-av" style="background:#0EA5E9">Kw</span>
+                    <span class="as-name">Kolaywebci</span>
+                    <span class="as-ms">118ms</span>
+                  </div>
+                  <div class="as-item">
+                    <span class="as-av" style="background:#10B981">Sb</span>
+                    <span class="as-name">Seramikbak</span>
+                    <span class="as-ms">104ms</span>
+                  </div>
+                  <div class="as-cat" data-i18n="uiGroup2">MÜŞTERİ PROJELERİ</div>
+                  <div class="as-item">
+                    <span class="as-av" style="background:#6366F1">Er</span>
+                    <span class="as-name">Kumru ERP</span>
+                    <span class="as-ms">126ms</span>
+                  </div>
+                  <div class="as-item">
+                    <span class="as-av" style="background:#F59E0B">Ht</span>
+                    <span class="as-name">HastaTakip</span>
+                    <span class="as-ms">142ms</span>
+                  </div>
+                </aside>
+
+                <div class="app-main">
+                  <div class="am-top">
+                    <div>
+                      <div class="am-title" data-i18n="uiDashTitle">Proje Takip Panosu</div>
+                      <div class="am-sub" data-i18n="uiDashSub">15 proje izleniyor · Tüm oturumlar izole</div>
+                    </div>
+                    <span class="am-add-btn" data-i18n="uiNewProject">+ Yeni Proje</span>
+                  </div>
+
+                  <div class="am-kpis">
+                    <div class="am-kpi">
+                      <span class="am-kpi-lbl" data-i18n="uiKpi1">Toplam Proje</span>
+                      <div class="am-kpi-row"><strong>15</strong><span class="am-pill blue">15 aktif</span></div>
+                    </div>
+                    <div class="am-kpi">
+                      <span class="am-kpi-lbl" data-i18n="uiKpi2">Çevrimiçi</span>
+                      <div class="am-kpi-row"><strong>15</strong><span class="am-pill green">%100</span></div>
+                    </div>
+                    <div class="am-kpi">
+                      <span class="am-kpi-lbl" data-i18n="uiKpi3">Açık Görev</span>
+                      <div class="am-kpi-row"><strong>3</strong><span class="am-pill amber">2 proje</span></div>
+                    </div>
+                    <div class="am-kpi">
+                      <span class="am-kpi-lbl" data-i18n="uiKpi4">Yenileme</span>
+                      <div class="am-kpi-row"><strong>1</strong><span class="am-pill rose">5g kaldı</span></div>
+                    </div>
+                  </div>
+
+                  <div class="am-alert">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                    <strong>kardly.site</strong>
+                    <span data-i18n="uiAlertText">Domain yenileme: 2026-01-05 (5 gün kaldı)</span>
+                  </div>
+
+                  <div class="am-cards">
+                    <div class="am-card">
+                      <div class="amc-head">
+                        <span class="as-av" style="background:#2563EB">K</span>
+                        <div>
+                          <div class="amc-name">Kardly.site</div>
+                          <div class="amc-host">kardly.site/admin</div>
+                        </div>
+                        <span class="amc-badge">Aktif</span>
+                      </div>
+                      <div class="amc-meta">
+                        <span class="amc-chip ok"><span class="live-dot"></span>94ms</span>
+                        <span class="amc-chip">1 açık görev</span>
+                      </div>
+                      <div class="amc-btns">
+                        <span class="amc-btn primary" data-i18n="uiOpenAdmin">Admin Paneli Aç</span>
+                        <span class="amc-btn" data-i18n="uiTrack">Takip</span>
+                      </div>
+                    </div>
+
+                    <div class="am-card">
+                      <div class="amc-head">
+                        <span class="as-av" style="background:#0EA5E9">Kw</span>
+                        <div>
+                          <div class="amc-name">Kolaywebci</div>
+                          <div class="amc-host">kolaywebci.com/panel</div>
+                        </div>
+                        <span class="amc-badge">Aktif</span>
+                      </div>
+                      <div class="amc-meta">
+                        <span class="amc-chip ok"><span class="live-dot"></span>118ms</span>
+                        <span class="amc-chip">persist:kw</span>
+                      </div>
+                      <div class="amc-btns">
+                        <span class="amc-btn primary" data-i18n="uiOpenAdmin">Admin Paneli Aç</span>
+                        <span class="amc-btn" data-i18n="uiTrack">Takip</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Floating Live Status Indicators -->
+            <div class="float-chip float-top" aria-hidden="true">
+              <span class="live-dot"></span>
+              <span class="mono">15/15</span>
+              <span data-i18n="floatOnline">Çevrimiçi · Ort. 108ms</span>
+            </div>
+            <div class="float-chip float-bottom" aria-hidden="true">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              <span data-i18n="floatIsolated">İzole Oturum · OS Keychain</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Interactive Product Showcase -->
+      <section class="section showcase-section" id="showcase">
+        <div class="container">
+          <div class="section-head center reveal">
+            <span class="section-kicker" data-i18n="scKicker">ÜRÜN DENEYİMİ</span>
+            <h2 data-i18n="scTitle">Gerçek bir masaüstü operasyon merkezi gibi tasarlandı</h2>
+            <p data-i18n="scSub">
+              Tarayıcı eklentisi değil; çoklu oturum, canlı durum izleme, yenileme takibi ve görev
+              yönetimini birleştiren yerli performanslı bir uygulama.
+            </p>
+          </div>
+
+          <div class="showcase-tabs" role="tablist" aria-label="Ürün Görünümleri">
+            <button type="button" class="sc-tab active" role="tab" aria-selected="true" data-sc="dashboard">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+              <span data-i18n="scTab1">Proje Panosu & Uptime</span>
+            </button>
+            <button type="button" class="sc-tab" role="tab" aria-selected="false" data-sc="sessions">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="12" y1="3" x2="12" y2="21"/></svg>
+              <span data-i18n="scTab2">İzole Oturumlar & Split View</span>
+            </button>
+            <button type="button" class="sc-tab" role="tab" aria-selected="false" data-sc="tracking">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              <span data-i18n="scTab3">Yenileme & Görev Takibi</span>
+            </button>
+          </div>
+
+          <!-- Showcase Stage -->
+          <div class="showcase-stage reveal">
+            <!-- Panel 1: Dashboard & Uptime -->
+            <div class="sc-panel active" data-sc-panel="dashboard">
+              <div class="sc-split">
+                <div class="sc-info">
+                  <span class="sc-step mono">01 / DASHBOARD</span>
+                  <h3 data-i18n="sc1Title">Tüm müşteri projelerinizin anlık sağlık özeti</h3>
+                  <p data-i18n="sc1Desc">
+                    Proje kartlarında canlı HTTP yanıt süresi, müşteri adı, açık görev sayısı ve son
+                    yapılan işlem tek bakışta görünür. Kategoriye veya duruma göre saniyeler içinde filtreleyin.
+                  </p>
+                  <ul class="sc-bullets">
+                    <li data-i18n="sc1b1">Otomatik uptime & milisaniye gecikme ölçümü</li>
+                    <li data-i18n="sc1b2">Kategori hapları ve anlık arama filtresi</li>
+                    <li data-i18n="sc1b3">Tek tıkla admin paneli açma veya takip kartına geçme</li>
+                  </ul>
+                </div>
+
+                <div class="sc-canvas">
+                  <div class="sc-card-grid">
+                    <div class="sc-proj-card">
+                      <div class="spc-bar" style="background:#2563EB"></div>
+                      <div class="spc-head">
+                        <span class="as-av" style="background:#2563EB">K</span>
+                        <div><strong>Kardly.site</strong><span>Kendi Projelerim · kardly.site</span></div>
+                        <span class="amc-badge">Aktif</span>
+                      </div>
+                      <div class="spc-tags">
+                        <span class="amc-chip ok"><span class="live-dot"></span>Çevrimiçi · 94ms</span>
+                        <span class="amc-chip warn">1 açık görev</span>
+                        <span class="amc-chip danger">Domain: 5g kaldı</span>
+                      </div>
+                      <div class="spc-log">Son işlem: <strong>2026-12-19</strong> — SSL sertifikası yenilendi</div>
+                    </div>
+
+                    <div class="sc-proj-card">
+                      <div class="spc-bar" style="background:#10B981"></div>
+                      <div class="spc-head">
+                        <span class="as-av" style="background:#10B981">Sb</span>
+                        <div><strong>Seramikbak</strong><span>E-Ticaret · seramikbak.com</span></div>
+                        <span class="amc-badge">Aktif</span>
+                      </div>
+                      <div class="spc-tags">
+                        <span class="amc-chip ok"><span class="live-dot"></span>Çevrimiçi · 104ms</span>
+                        <span class="amc-chip">Ali Bak</span>
+                      </div>
+                      <div class="spc-log">Son işlem: <strong>2026-12-28</strong> — Kargo entegrasyonu güncellendi</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Panel 2: Isolated Sessions & Split View -->
+            <div class="sc-panel" data-sc-panel="sessions">
+              <div class="sc-split">
+                <div class="sc-info">
+                  <span class="sc-step mono">02 / ISOLATION</span>
+                  <h3 data-i18n="sc2Title">50 farklı admin panelinde çıkış yapmadan aynı anda çalışın</h3>
+                  <p data-i18n="sc2Desc">
+                    Her proje kendi Chromium çerez ve oturum bölümünde açılır. Bölünmüş ekran (Split View)
+                    ile iki müşteri panelini yan yana kullanın, boşta kalan sekmeleri uyutarak RAM tasarrufu sağlayın.
+                  </p>
+                  <ul class="sc-bullets">
+                    <li data-i18n="sc2b1">Proje başına izole persist:project-id oturum kutusu</li>
+                    <li data-i18n="sc2b2">Yan yana iki panel karşılaştırması için Split View</li>
+                    <li data-i18n="sc2b3">Oturumu koruyan tek tıkla sekme uyutma (RAM tasarrufu)</li>
+                  </ul>
+                </div>
+
+                <div class="sc-canvas">
+                  <div class="split-demo">
+                    <div class="split-pane">
+                      <div class="sp-bar">
+                        <span class="sp-pill">persist:project-kardly</span>
+                        <span class="sp-url">https://kardly.site/wp-admin</span>
+                      </div>
+                      <div class="sp-body">
+                        <div class="sp-line w60"></div>
+                        <div class="sp-line w90"></div>
+                        <div class="sp-grid">
+                          <div class="sp-box"></div>
+                          <div class="sp-box"></div>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="split-pane">
+                      <div class="sp-bar">
+                        <span class="sp-pill green">persist:project-erp</span>
+                        <span class="sp-url">https://erp.kumrusoba.com</span>
+                      </div>
+                      <div class="sp-body">
+                        <div class="sp-line w75"></div>
+                        <div class="sp-line w50"></div>
+                        <div class="sp-grid">
+                          <div class="sp-box"></div>
+                          <div class="sp-box"></div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Panel 3: Renewals & Tasks -->
+            <div class="sc-panel" data-sc-panel="tracking">
+              <div class="sc-split">
+                <div class="sc-info">
+                  <span class="sc-step mono">03 / TRACKING</span>
+                  <h3 data-i18n="sc3Title">Unutulan domain yenilemeleri ve kaybolan müşteri notlarına son</h3>
+                  <p data-i18n="sc3Desc">
+                    Domain, hosting ve bakım ödeme tarihlerini proje kartında saklayın. Açık görevleri,
+                    müşteri telefon/e-posta bilgilerini ve yapılan işlem günlüğünü tek pencereden takip edin.
+                  </p>
+                  <ul class="sc-bullets">
+                    <li data-i18n="sc3b1">30 gün önceden otomatik yenileme uyarı şeridi</li>
+                    <li data-i18n="sc3b2">Proje bazlı görev listesi ve tarihli işlem geçmişi</li>
+                    <li data-i18n="sc3b3">Tek tıkla kopyalanabilir müşteri iletişim & ücret bilgileri</li>
+                  </ul>
+                </div>
+
+                <div class="sc-canvas">
+                  <div class="track-demo">
+                    <div class="td-row">
+                      <span class="td-check done"></span>
+                      <span class="td-text done">SSL yenilemesi ve HTTPS yönlendirme kontrolü</span>
+                      <span class="td-tag">Tamam</span>
+                    </div>
+                    <div class="td-row">
+                      <span class="td-check"></span>
+                      <span class="td-text">Ödeme sayfası mobil hız optimizasyonu</span>
+                      <span class="td-tag blue">Açık</span>
+                    </div>
+                    <div class="td-dates">
+                      <div class="td-date-box">
+                        <span>Domain Bitiş</span>
+                        <strong class="mono">2026-01-05</strong>
+                      </div>
+                      <div class="td-date-box">
+                        <span>Hosting Bitiş</span>
+                        <strong class="mono">2026-06-18</strong>
+                      </div>
+                      <div class="td-date-box">
+                        <span>Bakım Ödeme</span>
+                        <strong class="mono">2026-02-01</strong>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Features Section (6 Cards with Lucide SVG Icons) -->
+      <section class="section" id="features">
+        <div class="container">
+          <div class="section-head center reveal">
+            <span class="section-kicker" data-i18n="featKicker">ÖZELLİKLER</span>
+            <h2 data-i18n="featTitle">Günlük ajans operasyonları için gereken her şey</h2>
+            <p data-i18n="featSub">
+              Gereksiz karmaşa olmadan, yalnızca işinizi hızlandıran altı çekirdek yetenek.
+            </p>
+          </div>
+
+          <div class="features-grid">
+            <article class="feature-card reveal">
+              <div class="feature-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+              </div>
+              <h3 data-i18n="f1Title">İzole Chromium Oturumları</h3>
+              <p data-i18n="f1Desc">
+                Her proje kendi ayrı çerez ve depolama bölümünde açılır; hesaplarınız asla çakışmaz.
+              </p>
+            </article>
+
+            <article class="feature-card reveal">
+              <div class="feature-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+              </div>
+              <h3 data-i18n="f2Title">Canlı Uptime İzleme</h3>
+              <p data-i18n="f2Desc">
+                Tüm sitelerin çevrimiçi durumunu ve milisaniye gecikmesini tek panodan anlık takip edin.
+              </p>
+            </article>
+
+            <article class="feature-card reveal">
+              <div class="feature-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              </div>
+              <h3 data-i18n="f3Title">Domain & Hosting Yenileme Takibi</h3>
+              <p data-i18n="f3Desc">
+                Yaklaşan domain, hosting ve bakım ödeme tarihlerini 30 gün önceden uyarı şeridiyle görün.
+              </p>
+            </article>
+
+            <article class="feature-card reveal">
+              <div class="feature-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+              </div>
+              <h3 data-i18n="f4Title">Görevler & Müşteri Yönetimi</h3>
+              <p data-i18n="f4Desc">
+                Her projeye özel görev listesi, müşteri iletişim bilgileri ve tarihli işlem geçmişi tutun.
+              </p>
+            </article>
+
+            <article class="feature-card reveal">
+              <div class="feature-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 3a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3H6a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3V6a3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3h12a3 3 0 0 0 3-3 3 3 0 0 0-3-3z"/></svg>
+              </div>
+              <h3 data-i18n="f5Title">Akıllı Komut Paleti</h3>
+              <p data-i18n="f5Desc">
+                <code>Ctrl+K</code> / <code>⌘K</code> ile projeler arasında anında arayın, klavyeden çıkmadan çalışın.
+              </p>
+            </article>
+
+            <article class="feature-card reveal">
+              <div class="feature-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>
+              </div>
+              <h3 data-i18n="f6Title">Güvenli Yedekleme & Bulut Senkronizasyonu</h3>
+              <p data-i18n="f6Desc">
+                Tek tıkla JSON yedekleyin; Pro planda Windows, macOS ve Android arasında şifreli senkronize edin.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- Dedicated Light-Theme Security Section -->
+      <section class="section security-section" id="security">
+        <div class="container">
+          <div class="security-shell reveal">
+            <div class="security-top">
+              <div class="security-intro">
+                <span class="section-kicker" data-i18n="secKicker">GÜVENLİK MİMARİSİ</span>
+                <h2 data-i18n="secTitle">Hassas müşteri erişimleri için yerel öncelikli koruma</h2>
+                <p data-i18n="secSub">
+                  Admin şifreleri düz metin olarak saklanmaz. MasterAdmin, işletim sisteminin yerleşik
+                  şifreleme katmanlarını ve proje bazlı oturum izolasyonunu kullanır.
+                </p>
+              </div>
+
+              <!-- Clean Technical SVG Illustration -->
+              <div class="sec-diagram" aria-hidden="true">
+                <svg viewBox="0 0 360 150" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <rect x="8" y="45" width="96" height="60" rx="10" fill="#FFFFFF" stroke="#E5EAF2" stroke-width="1.5"/>
+                  <text x="56" y="71" text-anchor="middle" fill="#111827" font-size="11" font-weight="700" font-family="Inter, sans-serif">MasterAdmin</text>
+                  <text x="56" y="88" text-anchor="middle" fill="#64748B" font-size="9.5" font-family="JetBrains Mono, monospace">PIN · scrypt</text>
+
+                  <path d="M104 75 H134" stroke="#2563EB" stroke-width="1.5" stroke-dasharray="3 3"/>
+                  <circle cx="134" cy="75" r="3" fill="#2563EB"/>
+
+                  <rect x="136" y="20" width="104" height="46" rx="10" fill="#EEF2FF" stroke="#BFDBFE" stroke-width="1.5"/>
+                  <text x="188" y="40" text-anchor="middle" fill="#1E3A8A" font-size="10.5" font-weight="700" font-family="Inter, sans-serif">OS Keychain</text>
+                  <text x="188" y="55" text-anchor="middle" fill="#2563EB" font-size="9" font-family="JetBrains Mono, monospace">DPAPI / Keychain</text>
+
+                  <rect x="136" y="84" width="104" height="46" rx="10" fill="#FFFFFF" stroke="#E5EAF2" stroke-width="1.5"/>
+                  <text x="188" y="104" text-anchor="middle" fill="#111827" font-size="10.5" font-weight="700" font-family="Inter, sans-serif">Partitions</text>
+                  <text x="188" y="119" text-anchor="middle" fill="#10B981" font-size="9" font-family="JetBrains Mono, monospace">Isolated Sandbox</text>
+
+                  <path d="M240 43 H264" stroke="#2563EB" stroke-width="1.5" stroke-dasharray="3 3"/>
+                  <rect x="266" y="45" width="86" height="60" rx="10" fill="#FFFFFF" stroke="#E5EAF2" stroke-width="1.5"/>
+                  <text x="309" y="71" text-anchor="middle" fill="#111827" font-size="10.5" font-weight="700" font-family="Inter, sans-serif">Cloud (Pro)</text>
+                  <text x="309" y="88" text-anchor="middle" fill="#2563EB" font-size="9" font-family="JetBrains Mono, monospace">AES-256-GCM</text>
+                </svg>
+              </div>
+            </div>
+
+            <div class="sec-grid">
+              <div class="sec-card">
+                <div class="sec-card-title">
+                  <span class="sec-dot"></span>
+                  <h4>Windows DPAPI</h4>
+                </div>
+                <p data-i18n="sec1">
+                  Windows üzerinde kayıtlı admin bilgileri kullanıcı hesabınıza bağlı DPAPI katmanıyla şifrelenir.
+                </p>
+              </div>
+
+              <div class="sec-card">
+                <div class="sec-card-title">
+                  <span class="sec-dot"></span>
+                  <h4>macOS Keychain</h4>
+                </div>
+                <p data-i18n="sec2">
+                  macOS üzerinde şifreleme anahtarları doğrudan sistemin yerel Keychain kasası tarafından korunur.
+                </p>
+              </div>
+
+              <div class="sec-card">
+                <div class="sec-card-title">
+                  <span class="sec-dot"></span>
+                  <h4 data-i18n="sec3Title">İzole Proje Oturumları</h4>
+                </div>
+                <p data-i18n="sec3">
+                  Her müşteri paneli ayrı Chromium sandbox ve çerez bölümünde çalışır; oturum sızıntısı olmaz.
+                </p>
+              </div>
+
+              <div class="sec-card">
+                <div class="sec-card-title">
+                  <span class="sec-dot"></span>
+                  <h4 data-i18n="sec4Title">PIN Koruması</h4>
+                </div>
+                <p data-i18n="sec4">
+                  Tuzlanmış scrypt ile özetlenen PIN kilidiyle uygulamayı <code>Ctrl+L</code> / <code>⌘L</code> ile anında kilitleyin.
+                </p>
+              </div>
+
+              <div class="sec-card sec-card-wide">
+                <div class="sec-card-title">
+                  <span class="sec-dot"></span>
+                  <h4 data-i18n="sec5Title">AES-256-GCM Şifreli Bulut Senkronizasyonu</h4>
+                </div>
+                <p data-i18n="sec5">
+                  Pro ve Ajans planlarında isteğe bağlı bulut senkronizasyonu verileri cihazınızdan çıkmadan
+                  istemci tarafında AES-256-GCM ile şifreler.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Pricing Section -->
+      <section class="section" id="pricing">
+        <div class="container">
+          <div class="section-head center reveal">
+            <span class="section-kicker" data-i18n="priceKicker">FİYATLANDIRMA</span>
+            <h2 data-i18n="priceTitle">Sade, şeffaf ve ölçeklenebilir planlar</h2>
+            <p data-i18n="priceSub">
+              5 projeye kadar ücretsiz başlayın; bulut senkronizasyon ve ekip özelliklerine hazır olduğunuzda geçin.
+            </p>
+
+            <div class="billing-toggle" role="group" aria-label="Faturalandırma Dönemi">
+              <button type="button" class="bill-btn active" data-billing="monthly" data-i18n="billMonthly">
+                Aylık
+              </button>
+              <button type="button" class="bill-btn" data-billing="yearly">
+                <span data-i18n="billYearly">Yıllık</span>
+                <span class="bill-badge">-20%</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="pricing-grid">
+            <!-- Başlangıç -->
+            <article class="plan-card reveal">
+              <div class="plan-top">
+                <h3 data-i18n="p1Name">Başlangıç</h3>
+                <p data-i18n="p1Desc">Bireysel kullanım ve değerlendirme için.</p>
+              </div>
+              <div class="plan-price">
+                <span class="amount" data-price-tr-m="₺0" data-price-tr-y="₺0" data-price-en-m="$0" data-price-en-y="$0">₺0</span>
+                <span class="period" data-i18n="perForever">/ ücretsiz</span>
+              </div>
+              <ul class="plan-list">
+                <li data-i18n="p1f1">5 projeye kadar yerel yönetim</li>
+                <li data-i18n="p1f2">İzole oturumlar & PIN kilidi</li>
+                <li data-i18n="p1f3">Windows, macOS ve Android uygulamaları</li>
+                <li data-i18n="p1f4">JSON dışa / içe aktarma</li>
+              </ul>
+              <a
+                href="https://github.com/ibrahimbalta/masteradmin/releases/latest"
+                target="_blank"
+                rel="noopener"
+                class="btn btn-secondary btn-full"
+                data-i18n="p1Cta"
+              >
+                Ücretsiz İndir
+              </a>
+            </article>
+
+            <!-- Pro (Featured in Light Theme) -->
+            <article class="plan-card featured reveal">
+              <div class="plan-top">
+                <div class="plan-title-row">
+                  <h3>Pro</h3>
+                  <span class="plan-pill" data-i18n="mostPopular">En Popüler</span>
+                </div>
+                <p data-i18n="p2Desc">Aktif müşteri portföyü yöneten freelancer'lar için.</p>
+              </div>
+              <div class="plan-price">
+                <span
+                  class="amount"
+                  data-price-tr-m="₺199"
+                  data-price-tr-y="₺159"
+                  data-price-en-m="$9"
+                  data-price-en-y="$7"
+                >
+                  ₺199
+                </span>
+                <span class="period" data-i18n="perMonth">/ ay</span>
+              </div>
+              <ul class="plan-list">
+                <li data-i18n="p2f1">Sınırsız proje ve müşteri kaydı</li>
+                <li data-i18n="p2f2">Şifreli bulut senkronizasyon (Win · Mac · Android)</li>
+                <li data-i18n="p2f3">7/24 arka plan uptime + Telegram & E-posta uyarısı</li>
+                <li data-i18n="p2f4">30g / 7g / 1g otomatik yenileme bildirimleri</li>
+                <li data-i18n="p2f5">Aylık müşteri bakım PDF raporu</li>
+              </ul>
+              <button
+                type="button"
+                class="btn btn-primary btn-full js-waitlist"
+                data-plan="Pro"
+                data-i18n="p2Cta"
+              >
+                Pro Erken Erişim Talep Et
+              </button>
+            </article>
+
+            <!-- Ajans -->
+            <article class="plan-card reveal">
+              <div class="plan-top">
+                <h3 data-i18n="p3Name">Ajans</h3>
+                <p data-i18n="p3Desc">Çoklu ekip üyesiyle çalışan dijital ve yazılım ajansları için.</p>
+              </div>
+              <div class="plan-price">
+                <span
+                  class="amount"
+                  data-price-tr-m="₺699"
+                  data-price-tr-y="₺559"
+                  data-price-en-m="$29"
+                  data-price-en-y="$23"
+                >
+                  ₺699
+                </span>
+                <span class="period" data-i18n="perMonth">/ ay</span>
+              </div>
+              <ul class="plan-list">
+                <li data-i18n="p3f1">Pro planındaki tüm özellikler</li>
+                <li data-i18n="p3f2">5 ekip üyesi ve rol bazlı erişim yetkisi</li>
+                <li data-i18n="p3f3">Paylaşımlı şifreli kasa & ortak çalışma alanı</li>
+                <li data-i18n="p3f4">Ajans logolu (white-label) PDF müşteri raporu</li>
+                <li data-i18n="p3f5">Öncelikli teknik destek</li>
+              </ul>
+              <button
+                type="button"
+                class="btn btn-secondary btn-full js-waitlist"
+                data-plan="Agency"
+                data-i18n="p3Cta"
+              >
+                Ajans Erken Erişim
+              </button>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- FAQ Section -->
+      <section class="section faq-section" id="faq">
+        <div class="container faq-container">
+          <div class="section-head center reveal">
+            <span class="section-kicker" data-i18n="faqKicker">SSS</span>
+            <h2 data-i18n="faqTitle">Sık sorulan sorular</h2>
+          </div>
+
+          <div class="faq-list reveal">
+            <div class="faq-item open">
+              <button type="button" class="faq-trigger" aria-expanded="true">
+                <span data-i18n="q1">Verilerim ve şifrelerim nerede saklanır?</span>
+                <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+              </button>
+              <div class="faq-body">
+                <p data-i18n="a1">
+                  Başlangıç planında tüm proje verileri yalnızca kendi cihazınızda saklanır. Kayıtlı
+                  admin bilgileri Windows DPAPI veya macOS Keychain ile şifrelenir. Pro planda buluta
+                  yalnızca istemci tarafında AES-256-GCM ile şifrelenmiş veriler gönderilir.
+                </p>
+              </div>
+            </div>
+
+            <div class="faq-item">
+              <button type="button" class="faq-trigger" aria-expanded="false">
+                <span data-i18n="q2">Bilgisayardaki projelerimi Android telefona aktarabilir miyim?</span>
+                <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+              </button>
+              <div class="faq-body">
+                <p data-i18n="a2">
+                  Evet. Masaüstünde Ayarlar → Dışa Aktar ile aldığınız JSON dosyasını Android
+                  uygulamasındaki Ayarlar → İçe Aktar ekranından tek dokunuşla yükleyebilirsiniz.
+                  Pro planda bu senkronizasyon bulut üzerinden otomatik yapılır.
+                </p>
+              </div>
+            </div>
+
+            <div class="faq-item">
+              <button type="button" class="faq-trigger" aria-expanded="false">
+                <span data-i18n="q3">Abonelik ödemeleri ve fatura süreci nasıl işler?</span>
+                <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+              </button>
+              <div class="faq-body">
+                <p data-i18n="a3">
+                  Pro ve Ajans abonelikleri Lemon Squeezy üzerinden güvenle tahsil edilir ve vergi
+                  uyumlu faturanız e-posta adresinize otomatik olarak iletilir.
+                </p>
+              </div>
+            </div>
+
+            <div class="faq-item">
+              <button type="button" class="faq-trigger" aria-expanded="false">
+                <span data-i18n="q4">macOS veya Windows kurulumunda güvenlik uyarısı görürsem ne yapmalıyım?</span>
+                <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+              </button>
+              <div class="faq-body">
+                <p data-i18n="a4">
+                  Açık beta sürümleri imzasız paketlenir. macOS'ta uygulamayı Applications klasörüne
+                  taşıdıktan sonra sağ tık → Aç ile, Windows'ta ise "Ek bilgi → Yine de çalıştır"
+                  seçeneğiyle güvenle açabilirsiniz.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="site-footer">
+      <div class="container footer-grid">
+        <div class="footer-brand">
+          <a href="#top" class="brand">
+            <span class="brand-mark" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 28 28" fill="none">
+                <rect width="28" height="28" rx="8" fill="#2563EB" />
+                <path d="M7.5 19.5V8.5L14 15L20.5 8.5V19.5" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </span>
+            <span class="brand-name">MasterAdmin</span>
+          </a>
+          <p data-i18n="footerDesc">
+            Web ajansları ve yazılım ekipleri için geliştirilmiş çoklu oturum ve müşteri operasyon merkezi.
+          </p>
+          <div class="footer-lang">
+            <div class="lang-switch" role="group" aria-label="Footer Dil Seçimi">
+              <button type="button" class="lang-btn active" data-lang="tr">TR</button>
+              <button type="button" class="lang-btn" data-lang="en">EN</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="footer-col">
+          <h4 data-i18n="fcProduct">Ürün</h4>
+          <a href="#showcase" data-i18n="navShowcase">Ürün</a>
+          <a href="#features" data-i18n="navFeatures">Özellikler</a>
+          <a href="#security" data-i18n="navSecurity">Güvenlik</a>
+          <a href="#pricing" data-i18n="navPricing">Fiyatlandırma</a>
+        </div>
+
+        <div class="footer-col">
+          <h4 data-i18n="fcDownloads">İndir</h4>
+          <a href="https://github.com/ibrahimbalta/masteradmin/releases/latest" target="_blank" rel="noopener">Windows (.exe)</a>
+          <a href="https://github.com/ibrahimbalta/masteradmin/releases/latest" target="_blank" rel="noopener">macOS (.dmg)</a>
+          <a href="https://github.com/ibrahimbalta/masteradmin/releases/latest" target="_blank" rel="noopener">Android (.apk)</a>
+        </div>
+
+        <div class="footer-col">
+          <h4 data-i18n="fcConnect">Bağlantılar</h4>
+          <a href="https://github.com/ibrahimbalta/masteradmin" target="_blank" rel="noopener">GitHub</a>
+          <a href="https://www.linkedin.com/in/ibrahimbalta/" target="_blank" rel="noopener">LinkedIn</a>
+          <a href="#faq" data-i18n="navFaq">SSS</a>
+        </div>
+      </div>
+
+      <div class="container footer-bottom">
+        <span>© 2026 MasterAdmin · İbrahim Balta</span>
+        <span class="mono">v3.0.1</span>
+      </div>
+    </footer>
+
+    <!-- Waitlist Modal (Preserves Netlify Forms submission) -->
+    <div class="modal-overlay" id="waitlistModal" hidden>
+      <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="waitlistTitle">
+        <button type="button" class="modal-close" id="closeWaitlistBtn" aria-label="Kapat">×</button>
+        <span class="section-kicker">EARLY ACCESS</span>
+        <h3 id="waitlistTitle" data-i18n="modalTitle">Pro & Ajans Erken Erişimi</h3>
+        <p data-i18n="modalSub">
+          Bulut senkronizasyon, 7/24 çökme bildirimleri ve ekip paylaşımı açıldığında kurucu indirimiyle
+          öncelikli davet alın.
+        </p>
+
+        <form
+          name="masteradmin-waitlist"
+          method="POST"
+          data-netlify="true"
+          netlify-honeypot="bot-field"
+          id="waitlistForm"
+        >
+          <input type="hidden" name="form-name" value="masteradmin-waitlist" />
+          <input type="hidden" name="plan" id="waitlistPlanInput" value="Pro" />
+          <p hidden>
+            <label>Bot field: <input name="bot-field" /></label>
+          </p>
+
+          <label class="field">
+            <span data-i18n="fieldEmail">İş E-postası</span>
+            <input type="email" name="email" required placeholder="adiniz@ajans.com" />
+          </label>
+
+          <label class="field">
+            <span data-i18n="fieldProjects">Yönettiğiniz aktif proje sayısı</span>
+            <select name="project_count">
+              <option value="1-5">1 – 5</option>
+              <option value="6-20" selected>6 – 20</option>
+              <option value="21-50">21 – 50</option>
+              <option value="50+">50+</option>
+            </select>
+          </label>
+
+          <button type="submit" class="btn btn-primary btn-full" data-i18n="modalSubmit">
+            Davet Listesine Katıl
+          </button>
+          <div class="form-feedback" id="waitlistFeedback" hidden></div>
+        </form>
+      </div>
+    </div>
+
+    <script src="./app.js"></script>
+  </body>
+</html>

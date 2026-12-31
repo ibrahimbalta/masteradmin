@@ -96,18 +96,21 @@ export interface ViewBounds {
 export type NavAction = 'back' | 'forward' | 'reload' | 'stop' | 'home';
 
 export type ThemeId = 'midnight' | 'obsidian' | 'emerald' | 'ocean' | 'light';
+export type Language = 'tr' | 'en';
 
 export interface AppSettings {
   hasPin: boolean;
   lockOnStartup: boolean;
   closeToTray: boolean;
   theme: ThemeId;
+  language?: Language;
 }
 
 export interface SettingsPatch {
   lockOnStartup?: boolean;
   closeToTray?: boolean;
   theme?: ThemeId;
+  language?: Language;
 }
 
 export interface ProjectCredentials {
