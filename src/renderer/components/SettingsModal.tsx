@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { ExternalLink, FolderInput, FolderOutput, Globe, Palette, Shield, X } from 'lucide-react';
+import { Bell, ExternalLink, FolderInput, FolderOutput, Globe, Palette, Send, Shield, X } from 'lucide-react';
 import type { AppSettings, ImportSummary, SettingsPatch, ThemeId } from '../../shared/types';
 import { useI18n } from '../i18n';
 import { modKey } from '../utils/platform';
@@ -43,6 +43,60 @@ export function SettingsModal({
   const [pinMsg, setPinMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [backupMsg, setBackupMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+
+  // Notifications state
+  const [tgToken, setTgToken] = useState(settings.notifications?.telegramBotToken ?? '');
+  const [tgChatId, setTgChatId] = useState(settings.notifications?.telegramChatId ?? '');
+  const [webhookUrl, setWebhookUrl] = useState(settings.notifications?.webhookUrl ?? '');
+  const [notifyOnDown, setNotifyOnDown] = useState(settings.notifications?.notifyOnDown ?? true);
+  const [notifyRenewalDays, setNotifyRenewalDays] = useState(
+    settings.notifications?.notifyOnRenewalDays ?? 7,
+  );
+  const [notifMsg, setNotifMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [notifBusy, setNotifBusy] = useState(false);
+
+  const handleSaveNotifications = async () => {
+    setNotifMsg(null);
+    setNotifBusy(true);
+    try {
+      await onUpdateSettings({
+        notifications: {
+          telegramBotToken: tgToken.trim(),
+          telegramChatId: tgChatId.trim(),
+          webhookUrl: webhookUrl.trim(),
+          notifyOnDown,
+          notifyOnRenewalDays: notifyRenewalDays,
+        },
+      });
+      setNotifMsg({ type: 'ok', text: 'Bildirim ayarları kaydedildi.' });
+    } catch (err) {
+      setNotifMsg({ type: 'err', text: cleanIpcError(err) });
+    } finally {
+      setNotifBusy(false);
+    }
+  };
+
+  const handleTestNotification = async () => {
+    setNotifMsg(null);
+    setNotifBusy(true);
+    try {
+      await onUpdateSettings({
+        notifications: {
+          telegramBotToken: tgToken.trim(),
+          telegramChatId: tgChatId.trim(),
+          webhookUrl: webhookUrl.trim(),
+          notifyOnDown,
+          notifyOnRenewalDays: notifyRenewalDays,
+        },
+      });
+      const res = await window.masterAdmin.notifications.sendTest();
+      setNotifMsg({ type: res.ok ? 'ok' : 'err', text: res.message });
+    } catch (err) {
+      setNotifMsg({ type: 'err', text: cleanIpcError(err) });
+    } finally {
+      setNotifBusy(false);
+    }
+  };
 
   const handlePinSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -258,6 +312,105 @@ export function SettingsModal({
         </section>
 
         <section className="settings-section">
+          <div className="settings-section-title">
+            <Bell size={15} />
+            <span>Çökme & Yenileme Alarmları (Telegram / Webhook)</span>
+          </div>
+          <p className="settings-hint">
+            Bir müşteri sitesi erişilemez olduğunda veya domain/hosting yenilemesi yaklaştığında Telegram ya da Discord/Slack/Make webhook adresinize anında bildirim gönderir.
+          </p>
+
+          <div className="form-row">
+            <div className="form-field">
+              <label htmlFor="tg-token">Telegram Bot Token</label>
+              <input
+                id="tg-token"
+                type="password"
+                className="form-input"
+                placeholder="123456:ABC-DEF..."
+                value={tgToken}
+                onChange={(e) => setTgToken(e.target.value)}
+              />
+            </div>
+            <div className="form-field">
+              <label htmlFor="tg-chat">Telegram Chat ID</label>
+              <input
+                id="tg-chat"
+                type="text"
+                className="form-input"
+                placeholder="ör. 987654321"
+                value={tgChatId}
+                onChange={(e) => setTgChatId(e.target.value)}
+              />
+            </div>
+          </div>
+
+          <div className="form-field">
+            <label htmlFor="webhook-url">Webhook URL (Discord / Slack / WhatsApp Bot / n8n)</label>
+            <input
+              id="webhook-url"
+              type="url"
+              className="form-input"
+              placeholder="https://hooks.slack.com/... veya https://discord.com/api/webhooks/..."
+              value={webhookUrl}
+              onChange={(e) => setWebhookUrl(e.target.value)}
+            />
+          </div>
+
+          <div className="form-row">
+            <label className="toggle-row" style={{ margin: 0 }}>
+              <input
+                type="checkbox"
+                checked={notifyOnDown}
+                onChange={(e) => setNotifyOnDown(e.target.checked)}
+              />
+              <span>Site çöktüğünde / açıldığında bildir</span>
+            </label>
+            <div className="form-field">
+              <label htmlFor="renewal-days">Yenileme uyarısı</label>
+              <select
+                id="renewal-days"
+                className="form-input"
+                value={notifyRenewalDays}
+                onChange={(e) => setNotifyRenewalDays(Number(e.target.value))}
+              >
+                <option value={0}>Kapalı</option>
+                <option value={3}>3 gün kala</option>
+                <option value={7}>7 gün kala</option>
+                <option value={14}>14 gün kala</option>
+                <option value={30}>30 gün kala</option>
+              </select>
+            </div>
+          </div>
+
+          {notifMsg && (
+            <div className={notifMsg.type === 'err' ? 'form-error' : 'form-success'}>
+              {notifMsg.text}
+            </div>
+          )}
+
+          <div className="pin-actions">
+            <button
+              type="button"
+              className="btn-primary"
+              disabled={notifBusy}
+              onClick={() => void handleSaveNotifications()}
+            >
+              Ayarları Kaydet
+            </button>
+            <button
+              type="button"
+              className="btn-secondary"
+              disabled={notifBusy}
+              onClick={() => void handleTestNotification()}
+            >
+              <Send size={13} />
+              Test Bildirimi Gönder
+            </button>
+          </div>
+        </section>
+
+        <section className="settings-section">
           <div className="settings-section-title">Yedekleme & Paylaşım (JSON)</div>
           <p className="settings-hint">
             Proje listeni, gruplarını, görevlerini, yenileme tarihlerini ve işlem geçmişini JSON olarak yedekle (şifreler ve oturum çerezleri dahil edilmez).
@@ -294,7 +447,7 @@ export function SettingsModal({
         <section className="settings-section about-section">
           <div className="about-row">
             <div>
-              <div className="about-title">MasterAdmin v3.0</div>
+              <div className="about-title">MasterAdmin v3.3</div>
               <div className="about-author">Geliştirici: <strong>İbrahim Balta</strong></div>
             </div>
             <button

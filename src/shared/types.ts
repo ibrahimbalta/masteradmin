@@ -50,6 +50,7 @@ export interface Project {
   renewals: ProjectRenewal;
   tasks: ProjectTask[];
   logs: ProjectLogEntry[];
+  proxyUrl?: string;
 }
 
 export interface ProjectInput {
@@ -66,6 +67,7 @@ export interface ProjectInput {
   renewals?: ProjectRenewal;
   tasks?: ProjectTask[];
   logs?: ProjectLogEntry[];
+  proxyUrl?: string;
 }
 
 export interface TabState {
@@ -98,12 +100,21 @@ export type NavAction = 'back' | 'forward' | 'reload' | 'stop' | 'home';
 export type ThemeId = 'midnight' | 'obsidian' | 'emerald' | 'ocean' | 'light';
 export type Language = 'tr' | 'en';
 
+export interface NotificationSettings {
+  telegramBotToken?: string;
+  telegramChatId?: string;
+  webhookUrl?: string;
+  notifyOnDown?: boolean;
+  notifyOnRenewalDays?: number;
+}
+
 export interface AppSettings {
   hasPin: boolean;
   lockOnStartup: boolean;
   closeToTray: boolean;
   theme: ThemeId;
   language?: Language;
+  notifications?: NotificationSettings;
 }
 
 export interface SettingsPatch {
@@ -111,6 +122,7 @@ export interface SettingsPatch {
   closeToTray?: boolean;
   theme?: ThemeId;
   language?: Language;
+  notifications?: NotificationSettings;
 }
 
 export interface ProjectCredentials {
@@ -205,6 +217,9 @@ export interface MasterAdminApi {
     remove: (projectId: string) => Promise<void>;
     listSummaries: () => Promise<Record<string, CredentialSummary>>;
     fillNow: (projectId: string, submit?: boolean) => Promise<boolean>;
+  };
+  notifications: {
+    sendTest: () => Promise<{ ok: boolean; message: string }>;
   };
 }
 

@@ -12,8 +12,10 @@ import type {
   UptimeResult,
 } from '../shared/types';
 import { canAddProject } from '../shared/plans';
+import type { PlatformTemplate } from '../shared/platformTemplates';
 import { cloudClient } from './cloud/config';
 import type { CloudSession } from './cloud/supabaseSync';
+import { ClientReportModal } from './components/ClientReportModal';
 import { CloudAccountModal } from './components/CloudAccountModal';
 import { CommandPalette } from './components/CommandPalette';
 import { CredentialModal } from './components/CredentialModal';
@@ -58,6 +60,8 @@ export function App() {
   } | null>(null);
   const [credProject, setCredProject] = useState<Project | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Project | null>(null);
+  const [reportProject, setReportProject] = useState<Project | null>(null);
+  const [selectedTemplate, setSelectedTemplate] = useState<PlatformTemplate | null>(null);
   const [cloudSession, setCloudSession] = useState<CloudSession | null>(() =>
     cloudClient.getStoredSession(),
   );
@@ -214,6 +218,7 @@ export function App() {
     Boolean(trackingState) ||
     Boolean(credProject) ||
     Boolean(deleteTarget) ||
+    Boolean(reportProject) ||
     cloudModalOpen ||
     Boolean(activeTab?.loadError);
 
@@ -395,13 +400,14 @@ export function App() {
     });
   };
 
-  const handleOpenAddProject = () => {
+  const handleOpenAddProject = (template?: PlatformTemplate | null) => {
     if (cloudSession && !canAddProject(cloudSession.plan, projects.length)) {
       setCloudLimitReached(true);
       setCloudModalOpen(true);
       return;
     }
     setEditingProject(null);
+    setSelectedTemplate(template ?? null);
     setModalOpen(true);
   };
 
@@ -475,7 +481,7 @@ export function App() {
             cloudEmail={cloudSession?.email ?? null}
             uptimeById={uptimeById}
             onOpenProject={handleOpenProject}
-            onAddClick={handleOpenAddProject}
+            onAddClick={() => handleOpenAddProject(null)}
             onEditClick={(project) => {
               setEditingProject(project);
               setModalOpen(true);
@@ -524,7 +530,9 @@ export function App() {
                 uptimeById={uptimeById}
                 onOpenProject={(id) => void handleOpenProject(id)}
                 onOpenTracking={(project, tab) => setTrackingState({ project, tab })}
-                onAddProject={handleOpenAddProject}
+                onOpenReport={(project) => setReportProject(project)}
+                onAddProject={() => handleOpenAddProject(null)}
+                onAddFromTemplate={(tpl) => handleOpenAddProject(tpl)}
                 onCheckUptime={() => void window.masterAdmin.uptime.checkAll()}
                 onToggleTask={(project, taskId) => void handleToggleDashboardTask(project, taskId)}
                 onQuickAddTask={(project, text) => void handleQuickAddDashboardTask(project, text)}
@@ -556,12 +564,22 @@ export function App() {
       {modalOpen && (
         <ProjectModal
           initial={editingProject}
+          template={selectedTemplate}
           categories={categories}
           onClose={() => {
             setModalOpen(false);
             setEditingProject(null);
+            setSelectedTemplate(null);
           }}
           onSubmit={handleSaveProject}
+        />
+      )}
+
+      {reportProject && (
+        <ClientReportModal
+          project={reportProject}
+          uptime={uptimeById[reportProject.id]}
+          onClose={() => setReportProject(null)}
         />
       )}
 

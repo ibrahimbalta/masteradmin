@@ -106,6 +106,9 @@ const api: MasterAdminApi = {
     fillNow: (projectId: string, submit?: boolean) =>
       ipcRenderer.invoke('credentials:fillNow', projectId, submit),
   },
+  notifications: {
+    sendTest: () => ipcRenderer.invoke('notifications:sendTest'),
+  },
 };
 
 contextBridge.exposeInMainWorld('masterAdmin', api);

@@ -1,7 +1,7 @@
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
-import type { AppSettings, Language, SettingsPatch, ThemeId } from '../shared/types';
+import type { AppSettings, Language, NotificationSettings, SettingsPatch, ThemeId } from '../shared/types';
 
 const VALID_THEMES: ThemeId[] = ['midnight', 'obsidian', 'emerald', 'ocean', 'light'];
 const VALID_LANGUAGES: Language[] = ['tr', 'en'];
@@ -13,7 +13,16 @@ interface StoredSettings {
   closeToTray: boolean;
   theme: ThemeId;
   language: Language;
+  notifications: NotificationSettings;
 }
+
+const DEFAULT_NOTIFICATIONS: NotificationSettings = {
+  telegramBotToken: '',
+  telegramChatId: '',
+  webhookUrl: '',
+  notifyOnDown: true,
+  notifyOnRenewalDays: 7,
+};
 
 const DEFAULT_STORED: StoredSettings = {
   pinHash: null,
@@ -22,6 +31,7 @@ const DEFAULT_STORED: StoredSettings = {
   closeToTray: true,
   theme: 'midnight',
   language: 'tr',
+  notifications: { ...DEFAULT_NOTIFICATIONS },
 };
 
 function validatePinFormat(pin: string): string {
@@ -50,6 +60,7 @@ export class SettingsStore {
       closeToTray: this.data.closeToTray,
       theme: this.data.theme,
       language: this.data.language,
+      notifications: { ...DEFAULT_NOTIFICATIONS, ...this.data.notifications },
     };
   }
 
@@ -107,17 +118,32 @@ export class SettingsStore {
     if (patch.language && VALID_LANGUAGES.includes(patch.language)) {
       this.data.language = patch.language;
     }
+    if (patch.notifications && typeof patch.notifications === 'object') {
+      const n = patch.notifications;
+      this.data.notifications = {
+        ...DEFAULT_NOTIFICATIONS,
+        ...this.data.notifications,
+        ...(typeof n.telegramBotToken === 'string' ? { telegramBotToken: n.telegramBotToken.trim() } : {}),
+        ...(typeof n.telegramChatId === 'string' ? { telegramChatId: n.telegramChatId.trim() } : {}),
+        ...(typeof n.webhookUrl === 'string' ? { webhookUrl: n.webhookUrl.trim() } : {}),
+        ...(typeof n.notifyOnDown === 'boolean' ? { notifyOnDown: n.notifyOnDown } : {}),
+        ...(typeof n.notifyOnRenewalDays === 'number' && Number.isFinite(n.notifyOnRenewalDays)
+          ? { notifyOnRenewalDays: Math.max(0, Math.min(60, Math.round(n.notifyOnRenewalDays))) }
+          : {}),
+      };
+    }
     this.save();
     return this.getPublic();
   }
 
   private load(): void {
     if (!existsSync(this.filePath)) {
-      this.data = { ...DEFAULT_STORED };
+      this.data = { ...DEFAULT_STORED, notifications: { ...DEFAULT_NOTIFICATIONS } };
       return;
     }
     try {
       const parsed = JSON.parse(readFileSync(this.filePath, 'utf8'));
+      const rawNotif = parsed?.notifications && typeof parsed.notifications === 'object' ? parsed.notifications : {};
       this.data = {
         pinHash: typeof parsed?.pinHash === 'string' ? parsed.pinHash : null,
         pinSalt: typeof parsed?.pinSalt === 'string' ? parsed.pinSalt : null,
@@ -125,9 +151,19 @@ export class SettingsStore {
         closeToTray: typeof parsed?.closeToTray === 'boolean' ? parsed.closeToTray : true,
         theme: VALID_THEMES.includes(parsed?.theme) ? parsed.theme : 'midnight',
         language: VALID_LANGUAGES.includes(parsed?.language) ? parsed.language : 'tr',
+        notifications: {
+          telegramBotToken: typeof rawNotif.telegramBotToken === 'string' ? rawNotif.telegramBotToken : '',
+          telegramChatId: typeof rawNotif.telegramChatId === 'string' ? rawNotif.telegramChatId : '',
+          webhookUrl: typeof rawNotif.webhookUrl === 'string' ? rawNotif.webhookUrl : '',
+          notifyOnDown: typeof rawNotif.notifyOnDown === 'boolean' ? rawNotif.notifyOnDown : true,
+          notifyOnRenewalDays:
+            typeof rawNotif.notifyOnRenewalDays === 'number' && Number.isFinite(rawNotif.notifyOnRenewalDays)
+              ? rawNotif.notifyOnRenewalDays
+              : 7,
+        },
       };
     } catch {
-      this.data = { ...DEFAULT_STORED };
+      this.data = { ...DEFAULT_STORED, notifications: { ...DEFAULT_NOTIFICATIONS } };
     }
   }
 

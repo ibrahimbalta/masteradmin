@@ -7,6 +7,7 @@ export type FetchLike = (
 
 export class UptimeMonitor {
   private results: Record<string, UptimeResult> = {};
+  private lastKnownStatus: Record<string, 'up' | 'down'> = {};
   private timer: NodeJS.Timeout | null = null;
 
   constructor(
@@ -14,6 +15,11 @@ export class UptimeMonitor {
     private readonly onUpdate: (results: Record<string, UptimeResult>) => void,
     private readonly fetchImpl: FetchLike = (url, init) => fetch(url, init),
     private readonly timeoutMs = 8000,
+    private readonly onStatusTransition?: (
+      project: Project,
+      previous: 'up' | 'down' | undefined,
+      next: UptimeResult,
+    ) => void,
   ) {}
 
   getAll(): Record<string, UptimeResult> {
@@ -84,6 +90,7 @@ export class UptimeMonitor {
         checkedAt: new Date().toISOString(),
       };
       this.results[project.id] = result;
+      this.recordTransition(project, result);
       this.emit();
       return result;
     } catch {
@@ -94,10 +101,22 @@ export class UptimeMonitor {
         checkedAt: new Date().toISOString(),
       };
       this.results[project.id] = result;
+      this.recordTransition(project, result);
       this.emit();
       return result;
     } finally {
       clearTimeout(timeout);
+    }
+  }
+
+  private recordTransition(project: Project, next: UptimeResult): void {
+    if (next.status !== 'up' && next.status !== 'down') return;
+    const prev = this.lastKnownStatus[project.id];
+    this.lastKnownStatus[project.id] = next.status;
+    if (prev !== next.status) {
+      if (next.status === 'down' || (prev === 'down' && next.status === 'up')) {
+        this.onStatusTransition?.(project, prev, next);
+      }
     }
   }
 

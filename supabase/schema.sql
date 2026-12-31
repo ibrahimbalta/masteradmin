@@ -88,30 +88,36 @@ create policy "Users can view own profile"
 create policy "Users can update own profile"
   on public.profiles for update using (auth.uid() = id);
 
+create policy "Members can view their memberships"
+  on public.workspace_members for select using (user_id = auth.uid());
+
 create policy "Members can view their workspaces"
   on public.workspaces for select using (
-    owner_id = auth.uid() or exists (
-      select 1 from public.workspace_members m
-      where m.workspace_id = id and m.user_id = auth.uid()
+    owner_id = auth.uid() or id in (
+      select workspace_id from public.workspace_members where user_id = auth.uid()
     )
   );
 
 create policy "Members can manage workspace projects"
-  on public.projects for all using (
-    exists (
-      select 1 from public.workspaces w
-      left join public.workspace_members m on m.workspace_id = w.id
-      where w.id = workspace_id and (w.owner_id = auth.uid() or m.user_id = auth.uid())
-    )
+  on public.projects for all
+  using (
+    workspace_id in (select id from public.workspaces where owner_id = auth.uid())
+    or workspace_id in (select workspace_id from public.workspace_members where user_id = auth.uid())
+  )
+  with check (
+    workspace_id in (select id from public.workspaces where owner_id = auth.uid())
+    or workspace_id in (select workspace_id from public.workspace_members where user_id = auth.uid())
   );
 
 create policy "Members can manage workspace credentials"
-  on public.encrypted_credentials for all using (
-    exists (
-      select 1 from public.workspaces w
-      left join public.workspace_members m on m.workspace_id = w.id
-      where w.id = workspace_id and (w.owner_id = auth.uid() or m.user_id = auth.uid())
-    )
+  on public.encrypted_credentials for all
+  using (
+    workspace_id in (select id from public.workspaces where owner_id = auth.uid())
+    or workspace_id in (select workspace_id from public.workspace_members where user_id = auth.uid())
+  )
+  with check (
+    workspace_id in (select id from public.workspaces where owner_id = auth.uid())
+    or workspace_id in (select workspace_id from public.workspace_members where user_id = auth.uid())
   );
 
 -- Auto-create profile & personal workspace on new user signup

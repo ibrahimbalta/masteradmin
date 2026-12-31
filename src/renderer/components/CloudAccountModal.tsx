@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import { PLAN_LIMITS } from '../../shared/plans';
 import type { Project } from '../../shared/types';
-import { cloudClient } from '../cloud/config';
+import { CHECKOUT_URLS, cloudClient } from '../cloud/config';
 import type { CloudSession } from '../cloud/supabaseSync';
 import { useI18n } from '../i18n';
 
@@ -179,10 +179,50 @@ export function CloudAccountModal({
               </strong>
               <p>
                 {isEn
-                  ? 'Upgrade to Pro for unlimited projects, cloud sync across Windows, macOS & Android, and 24/7 uptime alerts.'
-                  : 'Sınırsız proje, Windows ↔ macOS ↔ Android bulut senkronizasyonu ve 7/24 çökme uyarıları için Pro plana geçin.'}
+                  ? 'Upgrade to Pro or grab the limited Founding Lifetime Deal for unlimited projects, per-project proxy, Telegram alerts, and cloud sync.'
+                  : 'Sınırsız proje, proje bazlı proxy, Telegram çökme uyarıları ve bulut senkronizasyonu için hemen yükseltin.'}
               </p>
             </div>
+          </div>
+        )}
+
+        {(limitReached || session?.plan === 'starter') && (
+          <div className="cloud-upgrade-grid">
+            <button
+              type="button"
+              className="cloud-upgrade-card featured"
+              onClick={() => void window.masterAdmin.shell.openExternal(CHECKOUT_URLS.founding)}
+            >
+              <span className="cloud-upgrade-tag">
+                {isEn ? 'FOUNDING DEAL · FIRST 50' : 'KURUCU PAKET · İLK 50 KİŞİ'}
+              </span>
+              <span className="cloud-upgrade-price">
+                {isEn ? '$49 once' : '₺1.490 tek sefer'}
+              </span>
+              <span className="cloud-upgrade-sub">
+                {isEn
+                  ? 'Lifetime Pro access · Unlimited projects · No monthly fees'
+                  : 'Ömür boyu sınırsız Pro erişimi · Aylık ödeme yok'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              className="cloud-upgrade-card"
+              onClick={() => void window.masterAdmin.shell.openExternal(CHECKOUT_URLS.pro)}
+            >
+              <span className="cloud-upgrade-tag" style={{ color: 'var(--accent)' }}>
+                {isEn ? 'PRO MONTHLY' : 'PRO AYLIK'}
+              </span>
+              <span className="cloud-upgrade-price">
+                {isEn ? '$9 / mo' : '₺199 / ay'}
+              </span>
+              <span className="cloud-upgrade-sub">
+                {isEn
+                  ? 'Unlimited projects, proxy, Telegram alerts & cloud sync'
+                  : 'Sınırsız proje, proxy, Telegram alarmı ve bulut senkron'}
+              </span>
+            </button>
           </div>
         )}
 

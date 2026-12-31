@@ -1,6 +1,6 @@
 {
   "name": "masteradmin",
-  "version": "3.2.0",
+  "version": "3.3.0",
   "private": true,
   "author": "İbrahim Balta",
   "description": "Tek pencereden tum projelerin admin panellerini izole oturumlarla yonetme uygulamasi",

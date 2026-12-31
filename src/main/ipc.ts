@@ -9,6 +9,7 @@ import type {
   ViewBounds,
 } from '../shared/types';
 import { CredentialStore } from './credentialStore';
+import { sendAlertNotification } from './notifier';
 import { SettingsStore } from './settingsStore';
 import { normalizeAdminUrl, ProjectStore } from './store';
 import { UptimeMonitor } from './uptimeMonitor';
@@ -181,5 +182,15 @@ export function registerIpcHandlers(
     const creds = credentialStore.get(projectId);
     if (!creds) return false;
     return viewManager.fillCredentials(projectId, creds, submit);
+  });
+
+  // Notifications (Telegram / Webhook)
+  handle('notifications:sendTest', async () => {
+    const notif = settingsStore.getPublic().notifications;
+    return sendAlertNotification(
+      notif,
+      '✅ MasterAdmin Test Bildirimi',
+      'Telegram / Webhook bağlantı testiniz başarıyla çalıştı. Çökme ve yenileme uyarıları artık bu kanala iletilecek.',
+    );
   });
 }

@@ -10,16 +10,20 @@ import {
   ClipboardList,
   Clock,
   ExternalLink,
+  FileText,
   FolderKanban,
   Globe,
   LayoutGrid,
   List,
   Plus,
   Search,
+  Shield,
   Sparkles,
   User,
   X,
+  Zap,
 } from 'lucide-react';
+import { PLATFORM_TEMPLATES, type PlatformTemplate } from '../../shared/platformTemplates';
 import {
   getDashboardStats,
   getProjectRenewalAlerts,
@@ -39,7 +43,9 @@ interface DashboardProps {
   uptimeById: Record<string, UptimeResult>;
   onOpenProject: (projectId: string) => void;
   onOpenTracking: (project: Project, initialTab?: 'tasks' | 'info' | 'logs' | 'notes') => void;
+  onOpenReport?: (project: Project) => void;
   onAddProject: () => void;
+  onAddFromTemplate?: (template: PlatformTemplate) => void;
   onCheckUptime: () => void;
   onToggleTask?: (project: Project, taskId: string) => void;
   onQuickAddTask?: (project: Project, text: string) => void;
@@ -105,7 +111,9 @@ export function Dashboard({
   uptimeById,
   onOpenProject,
   onOpenTracking,
+  onOpenReport,
   onAddProject,
+  onAddFromTemplate,
   onCheckUptime,
   onToggleTask,
   onQuickAddTask,
@@ -165,6 +173,9 @@ export function Dashboard({
     for (const p of projects) {
       const cat = p.category || 'Genel';
       map.set(cat, (map.get(cat) ?? 0) + 1);
+    }
+    if (!map.has('Sosyal Medya')) {
+      map.set('Sosyal Medya', 0);
     }
     return Array.from(map.entries());
   }, [projects]);
@@ -310,6 +321,29 @@ export function Dashboard({
             </button>
           </div>
         </header>
+
+        {/* Quick Platform Launchpad Strip */}
+        {onAddFromTemplate && (
+          <section className="quick-launch-strip" aria-label="Hızlı Platform Şablonları">
+            <div className="quick-launch-label">
+              <Zap size={13} />
+              <span>Hızlı Ekle:</span>
+            </div>
+            <div className="quick-launch-pills">
+              {PLATFORM_TEMPLATES.map((tpl) => (
+                <button
+                  key={tpl.id}
+                  type="button"
+                  className="quick-launch-pill"
+                  onClick={() => onAddFromTemplate(tpl)}
+                >
+                  <span className="quick-launch-dot" style={{ background: tpl.color }} />
+                  <span>+ {tpl.label}</span>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
 
         {/* KPI Cards */}
         <section className="kpi-grid" aria-label={t.dashboard}>
@@ -690,7 +724,13 @@ export function Dashboard({
                   const statusKey: ProjectStatus = project.status ?? 'active';
                   const statusMeta = PROJECT_STATUS_META[statusKey];
                   const uptime = uptimeById[project.id];
-                  const openTasks = (project.tasks ?? []).filter((tk) => !tk.done);
+                  const allProjTasks = project.tasks ?? [];
+                  const doneTasks = allProjTasks.filter((tk) => tk.done);
+                  const openTasks = allProjTasks.filter((tk) => !tk.done);
+                  const taskPct =
+                    allProjTasks.length > 0
+                      ? Math.round((doneTasks.length / allProjTasks.length) * 100)
+                      : 0;
                   const alerts = getProjectRenewalAlerts(project, 30);
                   const lastLog = project.logs?.[0];
                   const host = getHostname(project.url);
@@ -698,12 +738,13 @@ export function Dashboard({
                   return (
                     <article
                       key={project.id}
-                      className="dash-card"
+                      className={`dash-card dash-card-pro ${uptime?.status === 'down' ? 'is-down' : ''}`}
                       style={
                         { '--card-accent': project.color || 'var(--accent)' } as React.CSSProperties
                       }
                     >
                       <div className="dash-card-accent-bar" />
+                      <div className="dash-card-glow" aria-hidden="true" />
 
                       <div className="dash-card-top">
                         <div className="dash-card-title-row">
@@ -719,100 +760,119 @@ export function Dashboard({
                               {project.name}
                             </div>
                             <div className="dash-card-sub">
-                              <span>{project.category}</span>
+                              <span className="dash-cat-tag">{project.category}</span>
                               {host && (
-                                <>
-                                  <span className="dash-sub-sep">•</span>
-                                  <span className="dash-card-host" title={project.url}>
-                                    {host}
-                                  </span>
-                                </>
+                                <span className="dash-card-host" title={project.url}>
+                                  {host}
+                                </span>
                               )}
                             </div>
                           </div>
                         </div>
 
-                        <span
-                          className="status-badge"
-                          style={{ color: statusMeta.color, background: statusMeta.bg }}
-                        >
+                        <div className="dash-card-badges-right">
+                          {project.proxyUrl && (
+                            <span className="proxy-badge" title={`İzole Proxy: ${project.proxyUrl}`}>
+                              <Shield size={10} />
+                              <span>Proxy</span>
+                            </span>
+                          )}
                           <span
-                            className="status-badge-dot"
-                            style={{ background: statusMeta.color }}
-                          />
-                          {t.statusLabels[statusKey]}
-                        </span>
+                            className="status-badge"
+                            style={{ color: statusMeta.color, background: statusMeta.bg }}
+                          >
+                            <span
+                              className="status-badge-dot"
+                              style={{ background: statusMeta.color }}
+                            />
+                            {t.statusLabels[statusKey]}
+                          </span>
+                        </div>
                       </div>
 
-                      <div className="dash-card-meta">
-                        {project.client?.name && (
-                          <span className="meta-pill client">
-                            <User size={11} />
-                            <span>{project.client.name}</span>
-                          </span>
-                        )}
-
-                        {uptime?.status === 'up' && (
-                          <span className="meta-pill up">
-                            <span className="live-dot up" />
-                            <span>
-                              {t.online} • {uptime.latencyMs ?? 0}ms
+                      {/* Telemetry 3-column metrics strip */}
+                      <div className="dash-card-telemetry">
+                        <div className="telemetry-cell">
+                          <span className="telemetry-lbl">Canlı Durum</span>
+                          {uptime?.status === 'up' ? (
+                            <span className="telemetry-val up">
+                              <span className="live-dot up" />
+                              {uptime.latencyMs ?? 0}ms
                             </span>
-                          </span>
-                        )}
-
-                        {uptime?.status === 'down' && (
-                          <span className="meta-pill down">
-                            <span className="live-dot down" />
-                            <span>{t.unreachable}</span>
-                          </span>
-                        )}
-
-                        {uptime?.status === 'checking' && (
-                          <span className="meta-pill checking">
-                            <Activity size={11} className="spin" />
-                            <span>{t.checking}</span>
-                          </span>
-                        )}
-
-                        {openTasks.length > 0 && (
-                          <button
-                            type="button"
-                            className="meta-pill tasks clickable"
-                            onClick={() => onOpenTracking(project, 'tasks')}
-                          >
-                            <CheckCircle2 size={11} />
-                            <span>
-                              {openTasks.length} {t.openTasksSuffix}
+                          ) : uptime?.status === 'down' ? (
+                            <span className="telemetry-val down">
+                              <span className="live-dot down" />
+                              {t.unreachable}
                             </span>
-                          </button>
-                        )}
-
-                        {alerts[0] && (
-                          <button
-                            type="button"
-                            className={`meta-pill ${alerts[0].severity} clickable`}
-                            onClick={() => onOpenTracking(project, 'info')}
-                          >
-                            <CalendarClock size={11} />
-                            <span>
-                              {alerts[0].kind}: {formatDaysLeftLocal(alerts[0].daysLeft)}
+                          ) : uptime?.status === 'checking' ? (
+                            <span className="telemetry-val checking">
+                              <Activity size={11} className="spin" />
+                              {t.checking}
                             </span>
-                          </button>
-                        )}
+                          ) : (
+                            <span className="telemetry-val muted">Bekliyor</span>
+                          )}
+                        </div>
+
+                        <button
+                          type="button"
+                          className="telemetry-cell clickable"
+                          onClick={() => onOpenTracking(project, 'tasks')}
+                        >
+                          <span className="telemetry-lbl">Görevler</span>
+                          {allProjTasks.length > 0 ? (
+                            <div className="telemetry-task-wrap">
+                              <span className={`telemetry-val ${openTasks.length > 0 ? 'amber' : 'up'}`}>
+                                {doneTasks.length}/{allProjTasks.length}
+                              </span>
+                              <span className="telemetry-bar">
+                                <span
+                                  className="telemetry-bar-fill"
+                                  style={{ width: `${taskPct}%` }}
+                                />
+                              </span>
+                            </div>
+                          ) : (
+                            <span className="telemetry-val muted">Yok</span>
+                          )}
+                        </button>
+
+                        <button
+                          type="button"
+                          className="telemetry-cell clickable"
+                          onClick={() => onOpenTracking(project, 'info')}
+                        >
+                          <span className="telemetry-lbl">Yenileme</span>
+                          {alerts[0] ? (
+                            <span className={`telemetry-val ${alerts[0].severity}`}>
+                              {formatDaysLeftLocal(alerts[0].daysLeft)}
+                            </span>
+                          ) : project.renewals?.domainExpiry || project.renewals?.hostingExpiry ? (
+                            <span className="telemetry-val up">Güncel</span>
+                          ) : (
+                            <span className="telemetry-val muted">Tarih yok</span>
+                          )}
+                        </button>
                       </div>
 
-                      {lastLog && (
-                        <div className="dash-last-log" title={lastLog.text}>
-                          <Clock size={12} className="dash-last-log-icon" />
-                          <span className="dash-last-log-text">
-                            {t.lastAction}: <strong>{lastLog.date.slice(0, 10)}</strong> —{' '}
-                            {lastLog.text}
-                          </span>
+                      {(project.client?.name || lastLog) && (
+                        <div className="dash-card-context">
+                          {project.client?.name && (
+                            <span className="context-client">
+                              <User size={11} />
+                              <span>{project.client.name}</span>
+                            </span>
+                          )}
+                          {lastLog && (
+                            <span className="context-log" title={lastLog.text}>
+                              <Clock size={11} />
+                              <span>{lastLog.text}</span>
+                            </span>
+                          )}
                         </div>
                       )}
 
-                      <div className="dash-card-actions">
+                      <div className="dash-card-actions dash-card-actions-pro">
                         <button
                           type="button"
                           className="btn-primary btn-card-primary"
@@ -821,13 +881,25 @@ export function Dashboard({
                           <ExternalLink size={13} />
                           <span>{t.openAdminPanel}</span>
                         </button>
+                        {onOpenReport && (
+                          <button
+                            type="button"
+                            className="btn-secondary btn-card-icon"
+                            title="Tek Tıkla Müşteri Raporu (WhatsApp / PDF)"
+                            onClick={() => onOpenReport(project)}
+                          >
+                            <FileText size={13} />
+                            <span>Rapor</span>
+                          </button>
+                        )}
                         <button
                           type="button"
-                          className="btn-secondary btn-card-secondary"
+                          className="btn-secondary btn-card-icon"
+                          title={t.trackAndDetail}
                           onClick={() => onOpenTracking(project, 'tasks')}
                         >
                           <ClipboardList size={13} />
-                          <span>{t.trackAndDetail}</span>
+                          <span>Takip</span>
                         </button>
                       </div>
                     </article>

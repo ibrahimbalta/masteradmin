@@ -100,15 +100,66 @@ class ElectronManagedView implements ManagedView {
   }
 }
 
+interface ParsedProxy {
+  rules: string;
+  username?: string;
+  password?: string;
+}
+
+function parseProxyUrl(raw?: string): ParsedProxy | null {
+  if (!raw || !raw.trim()) return null;
+  try {
+    const parsed = new URL(raw.trim());
+    if (!['http:', 'https:', 'socks4:', 'socks5:'].includes(parsed.protocol)) return null;
+    const hostPort = parsed.port ? `${parsed.hostname}:${parsed.port}` : parsed.hostname;
+    const rules = `${parsed.protocol}//${hostPort}`;
+    return {
+      rules,
+      username: parsed.username ? decodeURIComponent(parsed.username) : undefined,
+      password: parsed.password ? decodeURIComponent(parsed.password) : undefined,
+    };
+  } catch {
+    return null;
+  }
+}
+
 export class ElectronViewHost implements ViewHost {
+  private readonly proxyAuthByPartition = new Map<string, { username: string; password: string }>();
+
   constructor(
     private readonly mainWindow: BrowserWindow,
     private readonly onLockShortcut?: () => void,
     private readonly onAppShortcut?: (action: ShortcutAction) => void,
   ) {}
 
-  createView(partition: string): ManagedView {
+  applyProxy(partition: string, proxyUrl?: string): void {
     const ses = session.fromPartition(partition);
+    const parsed = parseProxyUrl(proxyUrl);
+    if (!parsed) {
+      this.proxyAuthByPartition.delete(partition);
+      void ses.setProxy({ mode: 'direct' });
+      return;
+    }
+    if (parsed.username) {
+      this.proxyAuthByPartition.set(partition, {
+        username: parsed.username,
+        password: parsed.password ?? '',
+      });
+    } else {
+      this.proxyAuthByPartition.delete(partition);
+    }
+    void ses.setProxy({ proxyRules: parsed.rules });
+  }
+
+  createView(partition: string, proxyUrl?: string): ManagedView {
+    const ses = session.fromPartition(partition);
+    const cleanUa = ses
+      .getUserAgent()
+      .replace(/\s*Electron\/[^\s]+/gi, '')
+      .replace(/\s*masteradmin\/[^\s]+/gi, '');
+    ses.setUserAgent(cleanUa);
+    this.applyProxy(partition, proxyUrl);
+
     const nativeView = new WebContentsView({
       webPreferences: {
         session: ses,
@@ -116,6 +167,15 @@ export class ElectronViewHost implements ViewHost {
         nodeIntegration: false,
         sandbox: true,
       },
+    });
+
+    nativeView.webContents.on('login', (event, _request, authInfo, callback) => {
+      if (!authInfo.isProxy) return;
+      const creds = this.proxyAuthByPartition.get(partition);
+      if (creds) {
+        event.preventDefault();
+        callback(creds.username, creds.password);
+      }
     });
 
     nativeView.webContents.on('before-input-event', (event, input) => {

@@ -5,11 +5,13 @@ import { CredentialStore, type SecretCipher } from './credentialStore';
 import { ElectronViewHost, matchShortcut } from './electronViewHost';
 import { registerIpcHandlers, type LockController } from './ipc';
 import { setupApplicationMenu } from './menu';
+import { sendAlertNotification } from './notifier';
 import { SettingsStore } from './settingsStore';
 import { ProjectStore } from './store';
 import { resolveIconPath, TrayController } from './tray';
 import { UptimeMonitor } from './uptimeMonitor';
 import { ViewManager } from './viewManager';
+import { getProjectRenewalAlerts } from '../shared/tracking';
 
 let mainWindow: BrowserWindow | null = null;
 let viewManager: ViewManager | null = null;
@@ -135,6 +137,26 @@ function createMainWindow(): void {
         mainWindow.webContents.send('uptime:updated', results);
       }
     },
+    undefined,
+    8000,
+    (project, prev, next) => {
+      const notif = settingsStore.getPublic().notifications;
+      if (!notif?.notifyOnDown) return;
+      if (!notif.telegramBotToken && !notif.webhookUrl) return;
+      if (next.status === 'down') {
+        void sendAlertNotification(
+          notif,
+          `🔴 Site Erişilemiyor: ${project.name}`,
+          `URL: ${project.url}${project.client?.name ? `\nMüşteri: ${project.client.name}` : ''}\nDurum: ${next.statusCode ? `HTTP ${next.statusCode}` : 'Bağlantı zaman aşımı'}`,
+        );
+      } else if (prev === 'down' && next.status === 'up') {
+        void sendAlertNotification(
+          notif,
+          `🟢 Site Tekrar Çevrimiçi: ${project.name}`,
+          `URL: ${project.url}\nYanıt süresi: ${next.latencyMs ?? 0}ms`,
+        );
+      }
+    },
   );
 
   registerIpcHandlers(
@@ -198,9 +220,28 @@ function createMainWindow(): void {
     void mainWindow.loadFile(join(__dirname, '../../dist/index.html'));
   }
 
-  // Start uptime checks after startup
+  // Start uptime checks & renewal notification digest after startup
   setTimeout(() => {
     uptimeMonitor?.start();
+    const notif = settingsStore.getPublic().notifications;
+    const days = notif?.notifyOnRenewalDays ?? 0;
+    if (days > 0 && (notif?.telegramBotToken || notif?.webhookUrl)) {
+      const urgent = store
+        .list()
+        .flatMap((p) =>
+          getProjectRenewalAlerts(p, days).map(
+            (a) =>
+              `• ${p.name} — ${a.kind} (${a.daysLeft < 0 ? `${Math.abs(a.daysLeft)} gün geçti` : a.daysLeft === 0 ? 'BUGÜN' : `${a.daysLeft} gün kaldı`})`,
+          ),
+        );
+      if (urgent.length > 0) {
+        void sendAlertNotification(
+          notif,
+          `⚠️ Yaklaşan Yenilemeler (${urgent.length})`,
+          urgent.slice(0, 12).join('\n'),
+        );
+      }
+    }
   }, 1500);
 }
 

@@ -25,6 +25,13 @@ describe('SettingsStore', () => {
       closeToTray: true,
       theme: 'midnight',
       language: 'tr',
+      notifications: {
+        telegramBotToken: '',
+        telegramChatId: '',
+        webhookUrl: '',
+        notifyOnDown: true,
+        notifyOnRenewalDays: 7,
+      },
     });
     expect(store.update({ theme: 'emerald', language: 'en' })).toMatchObject({
       theme: 'emerald',

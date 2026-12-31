@@ -109,6 +109,23 @@ function cloneProject(p: Project): Project {
   };
 }
 
+function normalizeProxyUrl(raw?: string): string | undefined {
+  if (typeof raw !== 'string') return undefined;
+  const trimmed = raw.trim();
+  if (!trimmed) return undefined;
+  const candidate = /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(trimmed) ? trimmed : `http://${trimmed}`;
+  let parsed: URL;
+  try {
+    parsed = new URL(candidate);
+  } catch {
+    throw new Error('Geçerli bir Proxy adresi girin (ör. http://kullanici:sifre@ip:port veya socks5://ip:port).');
+  }
+  if (!['http:', 'https:', 'socks4:', 'socks5:'].includes(parsed.protocol)) {
+    throw new Error('Proxy protokolü http://, https://, socks4:// veya socks5:// olmalıdır.');
+  }
+  return candidate;
+}
+
 function validateInput(input: ProjectInput, existing?: Project) {
   const name = input.name.trim();
   if (!name) {
@@ -137,8 +154,10 @@ function validateInput(input: ProjectInput, existing?: Project) {
     input.tasks !== undefined ? normalizeTasks(input.tasks) : (existing?.tasks ?? []);
   const logs =
     input.logs !== undefined ? normalizeLogs(input.logs) : (existing?.logs ?? []);
+  const proxyUrl =
+    input.proxyUrl !== undefined ? normalizeProxyUrl(input.proxyUrl) : existing?.proxyUrl;
 
-  return { name, url, category, color, icon, pinned, notes, extraLinks, status, client, renewals, tasks, logs };
+  return { name, url, category, color, icon, pinned, notes, extraLinks, status, client, renewals, tasks, logs, proxyUrl };
 }
 
 function hydrateProject(raw: Record<string, unknown>, index: number): Project | null {
@@ -185,6 +204,7 @@ function hydrateProject(raw: Record<string, unknown>, index: number): Project | 
     renewals: normalizeRenewals(raw.renewals as ProjectRenewal | undefined),
     tasks: normalizeTasks(raw.tasks as ProjectTask[] | undefined),
     logs: normalizeLogs(raw.logs as ProjectLogEntry[] | undefined),
+    proxyUrl: typeof raw.proxyUrl === 'string' && raw.proxyUrl.trim() ? raw.proxyUrl.trim() : undefined,
   };
 }
 

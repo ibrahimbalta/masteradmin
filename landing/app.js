@@ -1,285 +1,219 @@
 const COPY = {
   tr: {
-    navShowcase: 'Ürün',
-    navFeatures: 'Özellikler',
+    navFeatures: 'Mimari',
+    navSocial: 'Sosyal & Reklam',
     navSecurity: 'Güvenlik',
     navDownload: 'İndir',
     navPricing: 'Fiyatlandırma',
-    navFaq: 'SSS',
     ctaDownload: 'Ücretsiz İndir',
-    ctaExplore: 'Özellikleri Keşfet',
-    heroBadge: 'MasterAdmin v3.1.0 — Masaüstü & Mobil',
-    dlKicker: 'DOĞRUDAN İNDİR · v3.1.0',
-    dlTitle: 'Cihazınıza uygun sürümü tek tıkla indirin',
-    dlSub: 'Tüm kurulum dosyaları doğrudan indirilir; ek hesap veya aracı sayfa gerekmez.',
+    ctaPro: 'Pro Bulut Erken Erişim',
+    heroPill: 'MasterAdmin 3.2 — Bulut Senkronizasyon & Sosyal Medya Çoklu Oturum',
+    heroTitle: 'Web, Sosyal Medya ve Reklam Panelleriniz.<br /><span class="headline-muted">Tek Bir İzole Komuta Merkezinde.</span>',
+    heroLead:
+      'Onlarca müşteri WordPress paneli, Instagram, Meta Business, Google Ads, YouTube Studio ve e-ticaret mağazasını çerezler karışmadan tek pencerede yönetin. Canlı uptime, yenileme takvimi ve görev merkezi dahili gelir.',
+    pgTabDash: 'Pano',
+    pgSearch: 'Hızlı Ara',
+    pgGroupWeb: 'WEB & E-TİCARET',
+    pgGroupSocial: 'SOSYAL MEDYA & REKLAM',
+    pgKpi1: 'Toplam Panel',
+    pgKpi2: 'Canlı Uptime',
+    pgKpi3: 'Açık Görev',
+    pgKpi4: 'Yenileme (30g)',
+    pgIgDesc: 'Diğer 12 müşteri Instagram hesabından tamamen bağımsız oturum. Çıkış yapmadan DM, Reels ve istatistik yönetimi.',
+    pgIgDesc2: 'Sağ bölmede aynı müşterinin reklam paneli veya web sitesiyle yan yana çalışın.',
+    pgAdsDesc: 'Electron ibaresi temizlenmiş güncel Chrome kimliği sayesinde Google hesapları güvenle açılır.',
+    pgAdsDesc2: 'Reklam hesap şifreleriniz Windows DPAPI veya macOS Keychain ile şifrelenir.',
+    pgWpDesc: 'Sekmeyi uyuttuğunuzda RAM anında boşalır; tekrar tıkladığınızda oturumunuz kapanmadan kaldığınız yerden devam edersiniz.',
+    pgWpDesc2: 'Müşteri iletişim kartı, ücret notu ve yapılan güncellemeler tek tıkla elinizin altında.',
+    pgHint: 'Yukarıdaki sekmelere veya ⌘K butonuna tıklayarak çalışma alanını canlı deneyimleyin.',
+    ecoLabel: 'TEK PENCEREDE İZOLE ÇALIŞAN PLATFORMLAR',
+    bentoKicker: 'MİMARİ & YETENEKLER',
+    bentoTitle: 'Web ajansları, sosyal medya ekipleri ve e-ticaret yöneticileri için mühendislik harikası.',
+    b1Title: 'Sıfır Çerez Çakışmasıyla Sınırsız Hesap',
+    b1Desc: 'Her web sitesi, Instagram hesabı, Meta Reklam yöneticisi veya e-ticaret mağazası kendi izole oturumunda yaşar. Profil değiştirmeden, gizli sekme açmadan 50+ hesapta aynı anda oturumunuz açık kalsın.',
+    b2Title: 'Canlı Uptime & Milisaniye Gecikme',
+    b2Desc: 'Tüm müşteri sitelerinin erişilebilirliğini ve yanıt süresini tek ekranda izleyin. Sorunlu siteler anında öne çıkar.',
+    b3Title: 'Domain, Hosting & Bakım Takvimi',
+    b3Desc: 'Kritik bitiş tarihlerini 30 gün önceden aciliyet sırasıyla görün. Unutulan domain veya geciken müşteri tahsilatı kalmasın.',
+    b4Title: 'Kart/Tablo Görünümü, Global Görev Merkezi & Bulut Senkron',
+    b4Desc: 'Yüksek yoğunluklu tablo görünümüyle 100 projeyi saniyeler içinde tarayın; tüm müşterilerin açık görevlerini tek listeden kapatın ve Supabase bulutuyla Windows, macOS ve Android arasında anında eşitleyin.',
+    secKicker: 'GÜVENLİK & GİZLİLİK',
+    secTitle: 'Sıfır telemetri. İşletim sistemi düzeyinde şifreleme.',
+    secLead: 'Müşteri admin panelleri ve reklam hesapları en kritik varlıklarınızdır. MasterAdmin, şifrelerinizi asla düz metin saklamaz ve yerel öncelikli mimariyle çalışır.',
+    sec1: 'Kullanıcı hesabınıza bağlı donanım destekli kasa şifrelemesi',
+    sec2: 'macOS yerel Keychain entegrasyonu ile güvenli anahtar saklama',
+    sec3: 'Tuzlanmış scrypt özetleme ve Ctrl+L / ⌘L ile anında ekran kilidi',
+    sec4: 'Bulut senkronizasyonda istemci tarafı uçtan uca şifreleme',
+    dlKicker: 'DOĞRUDAN İNDİR · v3.3.0',
+    dlTitle: 'Tek tıkla indirip hemen kullanmaya başlayın',
+    dlSub: 'Windows, macOS (Apple Silicon & Intel) ve Android için doğrudan kurulum dosyaları.',
     dlWinSetup: 'Windows Kurulum (.exe)',
     dlWinPortable: 'Windows Portable (.exe)',
     dlMacArm: 'Apple Silicon M1–M4 (.dmg)',
     dlMacIntel: 'Intel Mac (.dmg)',
     dlAndroid: 'Android Uygulaması (.apk)',
     dlAllReleases: 'Tüm Sürümler (GitHub)',
-    heroTitle: 'Tüm Müşteri Panelleriniz.<br /><span class="title-accent">Tek Bir Güçlü Çalışma Alanında.</span>',
-    heroLead:
-      'Birden fazla müşteri panelini yönetin, web sitelerinin canlı durumunu izleyin, yenileme tarihlerini takip edin ve günlük operasyonlarınızı tek bir güvenli çalışma alanından organize edin.',
-    trustNote: '5 projeye kadar ücretsiz · Yerel öncelikli gizlilik',
-    uiTabDash: 'Pano',
-    uiGroup1: 'KENDİ PROJELERİM',
-    uiGroup2: 'MÜŞTERİ PROJELERİ',
-    uiDashTitle: 'Proje Takip Panosu',
-    uiDashSub: '15 proje izleniyor · Tüm oturumlar izole',
-    uiNewProject: '+ Yeni Proje',
-    uiKpi1: 'Toplam Proje',
-    uiKpi2: 'Çevrimiçi',
-    uiKpi3: 'Açık Görev',
-    uiKpi4: 'Yenileme',
-    uiAlertText: 'Domain yenileme: 2026-01-05 (5 gün kaldı)',
-    uiOpenAdmin: 'Admin Paneli Aç',
-    uiTrack: 'Takip',
-    floatOnline: 'Çevrimiçi · Ort. 108ms',
-    floatIsolated: 'İzole Oturum · OS Keychain',
-    scKicker: 'ÜRÜN DENEYİMİ',
-    scTitle: 'Gerçek bir masaüstü operasyon merkezi gibi tasarlandı',
-    scSub:
-      'Tarayıcı eklentisi değil; çoklu oturum, canlı durum izleme, yenileme takibi ve görev yönetimini birleştiren yerli performanslı bir uygulama.',
-    scTab1: 'Proje Panosu & Uptime',
-    scTab2: 'İzole Oturumlar & Split View',
-    scTab3: 'Yenileme & Görev Takibi',
-    sc1Title: 'Tüm müşteri projelerinizin anlık sağlık özeti',
-    sc1Desc:
-      'Proje kartlarında canlı HTTP yanıt süresi, müşteri adı, açık görev sayısı ve son yapılan işlem tek bakışta görünür. Kategoriye veya duruma göre saniyeler içinde filtreleyin.',
-    sc1b1: 'Otomatik uptime & milisaniye gecikme ölçümü',
-    sc1b2: 'Kategori hapları ve anlık arama filtresi',
-    sc1b3: 'Tek tıkla admin paneli açma veya takip kartına geçme',
-    sc2Title: '50 farklı admin panelinde çıkış yapmadan aynı anda çalışın',
-    sc2Desc:
-      'Her proje kendi Chromium çerez ve oturum bölümünde açılır. Bölünmüş ekran (Split View) ile iki müşteri panelini yan yana kullanın, boşta kalan sekmeleri uyutarak RAM tasarrufu sağlayın.',
-    sc2b1: 'Proje başına izole persist:project-id oturum kutusu',
-    sc2b2: 'Yan yana iki panel karşılaştırması için Split View',
-    sc2b3: 'Oturumu koruyan tek tıkla sekme uyutma (RAM tasarrufu)',
-    sc3Title: 'Unutulan domain yenilemeleri ve kaybolan müşteri notlarına son',
-    sc3Desc:
-      'Domain, hosting ve bakım ödeme tarihlerini proje kartında saklayın. Açık görevleri, müşteri telefon/e-posta bilgilerini ve yapılan işlem günlüğünü tek pencereden takip edin.',
-    sc3b1: '30 gün önceden otomatik yenileme uyarı şeridi',
-    sc3b2: 'Proje bazlı görev listesi ve tarihli işlem geçmişi',
-    sc3b3: 'Tek tıkla kopyalanabilir müşteri iletişim & ücret bilgileri',
-    featKicker: 'ÖZELLİKLER',
-    featTitle: 'Günlük ajans operasyonları için gereken her şey',
-    featSub: 'Gereksiz karmaşa olmadan, yalnızca işinizi hızlandıran altı çekirdek yetenek.',
-    f1Title: 'İzole Chromium Oturumları',
-    f1Desc: 'Her proje kendi ayrı çerez ve depolama bölümünde açılır; hesaplarınız asla çakışmaz.',
-    f2Title: 'Canlı Uptime İzleme',
-    f2Desc: 'Tüm sitelerin çevrimiçi durumunu ve milisaniye gecikmesini tek panodan anlık takip edin.',
-    f3Title: 'Domain & Hosting Yenileme Takibi',
-    f3Desc: 'Yaklaşan domain, hosting ve bakım ödeme tarihlerini 30 gün önceden uyarı şeridiyle görün.',
-    f4Title: 'Görevler & Müşteri Yönetimi',
-    f4Desc: 'Her projeye özel görev listesi, müşteri iletişim bilgileri ve tarihli işlem geçmişi tutun.',
-    f5Title: 'Akıllı Komut Paleti',
-    f5Desc: 'Ctrl+K / ⌘K ile projeler arasında anında arayın, klavyeden çıkmadan çalışın.',
-    f6Title: 'Güvenli Yedekleme & Bulut Senkronizasyonu',
-    f6Desc: 'Tek tıkla JSON yedekleyin; Pro planda Windows, macOS ve Android arasında şifreli senkronize edin.',
-    secKicker: 'GÜVENLİK MİMARİSİ',
-    secTitle: 'Hassas müşteri erişimleri için yerel öncelikli koruma',
-    secSub:
-      'Admin şifreleri düz metin olarak saklanmaz. MasterAdmin, işletim sisteminin yerleşik şifreleme katmanlarını ve proje bazlı oturum izolasyonunu kullanır.',
-    sec1: 'Windows üzerinde kayıtlı admin bilgileri kullanıcı hesabınıza bağlı DPAPI katmanıyla şifrelenir.',
-    sec2: 'macOS üzerinde şifreleme anahtarları doğrudan sistemin yerel Keychain kasası tarafından korunur.',
-    sec3Title: 'İzole Proje Oturumları',
-    sec3: 'Her müşteri paneli ayrı Chromium sandbox ve çerez bölümünde çalışır; oturum sızıntısı olmaz.',
-    sec4Title: 'PIN Koruması',
-    sec4: 'Tuzlanmış scrypt ile özetlenen PIN kilidiyle uygulamayı Ctrl+L / ⌘L ile anında kilitleyin.',
-    sec5Title: 'AES-256-GCM Şifreli Bulut Senkronizasyonu',
-    sec5: 'Pro ve Ajans planlarında isteğe bağlı bulut senkronizasyonu verileri cihazınızdan çıkmadan istemci tarafında AES-256-GCM ile şifreler.',
     priceKicker: 'FİYATLANDIRMA',
-    priceTitle: 'Sade, şeffaf ve ölçeklenebilir planlar',
-    priceSub: '5 projeye kadar ücretsiz başlayın; bulut senkronizasyon ve ekip özelliklerine hazır olduğunuzda geçin.',
+    priceTitle: 'Şeffaf planlar. Gizli ücret yok.',
+    priceSub: '5 projeye kadar ücretsiz başlayın; bulut senkronizasyon ve ekip yönetimi için yükseltin.',
     billMonthly: 'Aylık',
     billYearly: 'Yıllık',
     p1Name: 'Başlangıç',
-    p1Desc: 'Bireysel kullanım ve değerlendirme için.',
+    p1Desc: 'Bireysel kullanım ve deneme için.',
     perForever: '/ ücretsiz',
     perMonth: '/ ay',
     p1f1: '5 projeye kadar yerel yönetim',
-    p1f2: 'İzole oturumlar & PIN kilidi',
+    p1f2: 'İzole web & sosyal medya oturumları',
     p1f3: 'Windows, macOS ve Android uygulamaları',
     p1f4: 'JSON dışa / içe aktarma',
     p1Cta: 'Ücretsiz İndir',
-    mostPopular: 'En Popüler',
-    p2Desc: "Aktif müşteri portföyü yöneten freelancer'lar için.",
-    p2f1: 'Sınırsız proje ve müşteri kaydı',
+    mostPopular: 'POPÜLER',
+    p2Desc: "Freelancer'lar ve sosyal medya uzmanları için.",
+    p2f1: 'Sınırsız proje, web ve sosyal medya hesabı',
     p2f2: 'Şifreli bulut senkronizasyon (Win · Mac · Android)',
     p2f3: '7/24 arka plan uptime + Telegram & E-posta uyarısı',
     p2f4: '30g / 7g / 1g otomatik yenileme bildirimleri',
     p2f5: 'Aylık müşteri bakım PDF raporu',
     p2Cta: 'Pro Erken Erişim Talep Et',
     p3Name: 'Ajans',
-    p3Desc: 'Çoklu ekip üyesiyle çalışan dijital ve yazılım ajansları için.',
+    p3Desc: 'Çoklu ekip üyesiyle çalışan dijital ajanslar için.',
     p3f1: 'Pro planındaki tüm özellikler',
-    p3f2: '5 ekip üyesi ve rol bazlı erişim yetkisi',
+    p3f2: '5 ekip üyesi ve rol bazlı yetkiler',
     p3f3: 'Paylaşımlı şifreli kasa & ortak çalışma alanı',
-    p3f4: 'Ajans logolu (white-label) PDF müşteri raporu',
+    p3f4: 'Ajans logolu white-label PDF müşteri raporu',
     p3f5: 'Öncelikli teknik destek',
     p3Cta: 'Ajans Erken Erişim',
-    faqKicker: 'SSS',
     faqTitle: 'Sık sorulan sorular',
-    q1: 'Verilerim ve şifrelerim nerede saklanır?',
-    a1: 'Başlangıç planında tüm proje verileri yalnızca kendi cihazınızda saklanır. Kayıtlı admin bilgileri Windows DPAPI veya macOS Keychain ile şifrelenir. Pro planda buluta yalnızca istemci tarafında AES-256-GCM ile şifrelenmiş veriler gönderilir.',
-    q2: 'Bilgisayardaki projelerimi Android telefona aktarabilir miyim?',
-    a2: 'Evet. Masaüstünde Ayarlar → Dışa Aktar ile aldığınız JSON dosyasını Android uygulamasındaki Ayarlar → İçe Aktar ekranından tek dokunuşla yükleyebilirsiniz. Pro planda bu senkronizasyon bulut üzerinden otomatik yapılır.',
-    q3: 'Abonelik ödemeleri ve fatura süreci nasıl işler?',
-    a3: 'Pro ve Ajans abonelikleri Lemon Squeezy üzerinden güvenle tahsil edilir ve vergi uyumlu faturanız e-posta adresinize otomatik olarak iletilir.',
-    q4: 'macOS veya Windows kurulumunda güvenlik uyarısı görürsem ne yapmalıyım?',
-    a4: "Açık beta sürümleri imzasız paketlenir. macOS'ta uygulamayı Applications klasörüne taşıdıktan sonra sağ tık → Aç ile, Windows'ta ise \"Ek bilgi → Yine de çalıştır\" seçeneğiyle güvenle açabilirsiniz.",
-    footerDesc: 'Web ajansları ve yazılım ekipleri için geliştirilmiş çoklu oturum ve müşteri operasyon merkezi.',
+    q1: 'Admin şifrelerim ve oturum çerezlerim buluta gönderiliyor mu?',
+    a1: 'Hayır. Müşteri panellerine ait admin şifreleri ve açık oturum çerezleri asla sunucularımıza gönderilmez; yalnızca kendi cihazınızda Windows DPAPI veya macOS Keychain ile donanım düzeyinde şifrelenerek saklanır. Bulut senkronizasyonda yalnızca proje listesi, görevler ve yenileme tarihleri eşitlenir.',
+    q2: 'Geliştirici veya sunucu yöneticileri şifrelerimi görebilir mi?',
+    a2: 'Hayır. Müşteri paneli şifreleriniz cihazınızdan hiç çıkmaz. MasterAdmin hesap giriş şifreniz ise Supabase Auth üzerinde endüstri standardı tek yönlü bcrypt algoritmasıyla özetlenir; veritabanı sahibi dahil hiç kimse şifrenizi okuyamaz.',
+    q3: 'Sosyal medya ve reklam hesaplarını da izole yönetebilir miyim?',
+    a3: 'Evet. Instagram, Meta Business Suite, TikTok Business, LinkedIn, Google Ads ve YouTube Studio dahil her hesap kendi ayrı Chromium oturumunda çalışır; çerezler asla birbirine karışmaz.',
+    q4: 'Bilgisayardaki projelerimi Android telefona nasıl aktarırım?',
+    a4: 'Bulut hesabınızla giriş yaparak tek tıkla Buluta Yükle / Buluttan İndir diyebilir veya bulut kullanmadan Ayarlar → JSON Dışa/İçe Aktar ile anında taşıyabilirsiniz.',
+    q5: 'macOS veya Windows kurulumunda neden güvenlik uyarısı görebilirim?',
+    a5: "Açık beta sürümleri imzasız paketlenir. macOS'ta uygulamayı Applications klasörüne taşıdıktan sonra sağ tık → Aç ile, Windows'ta \"Ek bilgi → Yine de çalıştır\" adımıyla güvenle açabilirsiniz.",
+    q6: 'Ücretsiz plan kalıcı mı, kredi kartı gerekiyor mu?',
+    a6: 'Evet. 5 projeye kadar tüm temel masaüstü ve Android özellikleri kredi kartı gerekmeden kalıcı olarak ücretsizdir; istediğiniz zaman Pro veya Ajans planına geçebilirsiniz.',
+    footerDesc: 'Web, sosyal medya ve reklam operasyonları için izole çoklu oturum çalışma alanı.',
     fcProduct: 'Ürün',
-    fcDownloads: 'İndir',
+    fcDownloads: 'Doğrudan İndir',
     fcConnect: 'Bağlantılar',
     modalTitle: 'Pro & Ajans Erken Erişimi',
-    modalSub: 'Bulut senkronizasyon, 7/24 çökme bildirimleri ve ekip paylaşımı açıldığında kurucu indirimiyle öncelikli davet alın.',
+    modalSub: 'Bulut senkronizasyon, 7/24 çökme bildirimleri ve ekip paylaşımı için öncelikli davet alın.',
     fieldEmail: 'İş E-postası',
-    fieldProjects: 'Yönettiğiniz aktif proje sayısı',
+    fieldProjects: 'Yönettiğiniz aktif proje / hesap sayısı',
     modalSubmit: 'Davet Listesine Katıl',
     modalSuccess: 'Kaydınız alındı. Erken erişim açıldığında e-posta ile bilgilendireceğiz.',
   },
   en: {
-    navShowcase: 'Product',
-    navFeatures: 'Features',
+    navFeatures: 'Architecture',
+    navSocial: 'Social & Ads',
     navSecurity: 'Security',
     navDownload: 'Download',
     navPricing: 'Pricing',
-    navFaq: 'FAQ',
     ctaDownload: 'Download Free',
-    ctaExplore: 'Explore Features',
-    heroBadge: 'MasterAdmin v3.1.0 — Desktop & Mobile',
-    dlKicker: 'DIRECT DOWNLOAD · v3.1.0',
-    dlTitle: 'Download for your platform in one click',
-    dlSub: 'Every installer downloads directly—no account or extra redirect required.',
+    ctaPro: 'Pro Cloud Early Access',
+    heroPill: 'MasterAdmin 3.2 — Cloud Sync & Social Media Multi-Session',
+    heroTitle: 'Your Web, Social & Ad Dashboards.<br /><span class="headline-muted">One Isolated Command Center.</span>',
+    heroLead:
+      'Run dozens of client WordPress panels, Instagram, Meta Business, Google Ads, YouTube Studio, and e-commerce stores side by side with zero cookie bleed. Live uptime, renewals, and task triage built in.',
+    pgTabDash: 'Dashboard',
+    pgSearch: 'Quick Search',
+    pgGroupWeb: 'WEB & E-COMMERCE',
+    pgGroupSocial: 'SOCIAL & AD ACCOUNTS',
+    pgKpi1: 'Total Panels',
+    pgKpi2: 'Live Uptime',
+    pgKpi3: 'Open Tasks',
+    pgKpi4: 'Renewals (30d)',
+    pgIgDesc: 'Completely isolated from your other 12 client Instagram accounts. Manage DMs, Reels, and analytics without logging out.',
+    pgIgDesc2: 'Pair with the client’s ad account or website in Split View side by side.',
+    pgAdsDesc: 'Clean Chrome browser identity ensures Google Ads, Analytics, and YouTube Studio sign-ins work smoothly.',
+    pgAdsDesc2: 'Ad account credentials stay encrypted via Windows DPAPI or macOS Keychain.',
+    pgWpDesc: 'Suspend idle tabs to free RAM immediately—resume right where you left off with sessions intact.',
+    pgWpDesc2: 'Client contacts, retainer notes, and dated change logs are always one click away.',
+    pgHint: 'Click any tab above or press ⌘K to test the live workspace preview.',
+    ecoLabel: 'PLATFORMS ISOLATED IN ONE WINDOW',
+    bentoKicker: 'ARCHITECTURE & CAPABILITIES',
+    bentoTitle: 'Engineered for web agencies, social media teams, and e-commerce operators.',
+    b1Title: 'Unlimited Accounts. Zero Cookie Collisions.',
+    b1Desc: 'Every website, Instagram account, Meta Ad Manager, or Shopify store lives inside its own isolated session partition. Stay signed into 50+ accounts simultaneously without browser profile juggling.',
+    b2Title: 'Live Uptime & Millisecond Latency',
+    b2Desc: 'Monitor availability and response times across every client domain from one unified view.',
+    b3Title: 'Domain, Hosting & Retainer Calendar',
+    b3Desc: 'Surface expiring domains, hosting, and client payments 30 days ahead sorted by urgency.',
+    b4Title: 'Grid/Table Views, Global Task Center & Cloud Sync',
+    b4Desc: 'Scan 100+ projects in compact Table View, check off tasks across all clients from one inbox, and sync between Windows, macOS, and Android via Supabase Cloud.',
+    secKicker: 'SECURITY & PRIVACY',
+    secTitle: 'Zero telemetry. OS-native encryption.',
+    secLead: 'Client dashboards and ad accounts are high-value assets. MasterAdmin never stores plaintext credentials and operates local-first.',
+    sec1: 'Hardware-backed vault encryption tied to your Windows account',
+    sec2: 'Native macOS Keychain protection for stored keys',
+    sec3: 'Salted scrypt PIN lock triggered instantly via Ctrl+L / ⌘L',
+    sec4: 'Client-side AES-256-GCM end-to-end cloud encryption',
+    dlKicker: 'DIRECT DOWNLOAD · v3.3.0',
+    dlTitle: 'Download in one click and start immediately',
+    dlSub: 'Direct installers for Windows, macOS (Apple Silicon & Intel), and Android.',
     dlWinSetup: 'Windows Installer (.exe)',
     dlWinPortable: 'Windows Portable (.exe)',
     dlMacArm: 'Apple Silicon M1–M4 (.dmg)',
     dlMacIntel: 'Intel Mac (.dmg)',
     dlAndroid: 'Android App (.apk)',
     dlAllReleases: 'All Releases (GitHub)',
-    heroTitle: 'All Your Client Admin Panels.<br /><span class="title-accent">One Powerful Workspace.</span>',
-    heroLead:
-      'Manage multiple client dashboards, monitor website uptime, track renewals and organize daily operations from one secure desktop workspace.',
-    trustNote: 'Free up to 5 projects · Local-first privacy',
-    uiTabDash: 'Dashboard',
-    uiGroup1: 'INTERNAL PROJECTS',
-    uiGroup2: 'CLIENT PROJECTS',
-    uiDashTitle: 'Project Tracking Dashboard',
-    uiDashSub: '15 projects monitored · All sessions isolated',
-    uiNewProject: '+ New Project',
-    uiKpi1: 'Total Projects',
-    uiKpi2: 'Online',
-    uiKpi3: 'Open Tasks',
-    uiKpi4: 'Renewals',
-    uiAlertText: 'Domain renewal: 2026-01-05 (5 days left)',
-    uiOpenAdmin: 'Open Admin',
-    uiTrack: 'Track',
-    floatOnline: 'Online · Avg. 108ms',
-    floatIsolated: 'Isolated Session · OS Keychain',
-    scKicker: 'PRODUCT EXPERIENCE',
-    scTitle: 'Engineered like a true desktop operations center',
-    scSub:
-      'Not a browser extension—a native-performance workspace combining isolated sessions, live uptime, renewals, and task tracking.',
-    scTab1: 'Dashboard & Uptime',
-    scTab2: 'Isolated Sessions & Split View',
-    scTab3: 'Renewals & Tasks',
-    sc1Title: 'Real-time health overview across every client project',
-    sc1Desc:
-      'See live HTTP latency, client names, open task counts, and recent updates at a glance. Filter by category or status in milliseconds.',
-    sc1b1: 'Automatic uptime & millisecond latency measurement',
-    sc1b2: 'Category pills and instant search filtering',
-    sc1b3: 'One-click access to admin panels or tracking drawers',
-    sc2Title: 'Stay signed into 50+ admin panels simultaneously',
-    sc2Desc:
-      'Every project runs in its own Chromium cookie partition. Use Split View to work across two panels side by side and suspend idle tabs to save RAM.',
-    sc2b1: 'Dedicated persist:project-id session container per project',
-    sc2b2: 'Side-by-side Split View for cross-panel workflows',
-    sc2b3: 'One-click tab suspension that preserves login sessions',
-    sc3Title: 'Never miss a client renewal or lose track of tasks',
-    sc3Desc:
-      'Store domain, hosting, and retainer due dates right inside each project alongside open tasks, client contacts, and dated activity logs.',
-    sc3b1: 'Automated 30-day renewal alert strip on your dashboard',
-    sc3b2: 'Per-project task checklists and timestamped activity logs',
-    sc3b3: 'One-click copyable client contacts and fee notes',
-    featKicker: 'FEATURES',
-    featTitle: 'Everything needed for daily agency operations',
-    featSub: 'Six focused capabilities built to speed up multi-client management without clutter.',
-    f1Title: 'Isolated Chromium Sessions',
-    f1Desc: 'Each project opens in its own cookie and storage partition so client logins never collide.',
-    f2Title: 'Live Uptime Monitoring',
-    f2Desc: 'Track online status and response latency in milliseconds across every site from one view.',
-    f3Title: 'Domain & Hosting Renewal Tracking',
-    f3Desc: 'Spot upcoming domain, hosting, and payment dates 30 days ahead with priority dashboard alerts.',
-    f4Title: 'Tasks & Customer Management',
-    f4Desc: 'Organize project checklists, client contact details, and dated maintenance logs in one place.',
-    f5Title: 'Smart Command Palette',
-    f5Desc: 'Search projects and trigger actions instantly with Ctrl+K / ⌘K without leaving the keyboard.',
-    f6Title: 'Secure Backup & Cloud Sync',
-    f6Desc: 'Export JSON backups in one click, or sync encrypted workspaces across Windows, macOS, and Android on Pro.',
-    secKicker: 'SECURITY ARCHITECTURE',
-    secTitle: 'Local-first protection for privileged client access',
-    secSub:
-      'Credentials are never stored in plaintext. MasterAdmin relies on OS-native encryption layers and strict per-project session isolation.',
-    sec1: 'On Windows, stored credentials are encrypted via DPAPI bound to your local user profile.',
-    sec2: 'On macOS, encryption keys are protected natively by the system Keychain.',
-    sec3Title: 'Isolated Project Sessions',
-    sec3: 'Every client panel runs inside its own Chromium sandbox and cookie partition with zero session bleed.',
-    sec4Title: 'PIN Protection',
-    sec4: 'Lock your workspace instantly with Ctrl+L / ⌘L using salted scrypt PIN hashing.',
-    sec5Title: 'AES-256-GCM Encrypted Cloud Sync',
-    sec5: 'Optional cloud synchronization on Pro and Agency encrypts payloads client-side with AES-256-GCM before upload.',
     priceKicker: 'PRICING',
-    priceTitle: 'Simple, transparent plans that scale with you',
-    priceSub: 'Start free for up to 5 projects; upgrade whenever you need cloud sync and team features.',
+    priceTitle: 'Transparent plans. No hidden fees.',
+    priceSub: 'Start free up to 5 projects; upgrade for cloud sync and team collaboration.',
     billMonthly: 'Monthly',
     billYearly: 'Yearly',
     p1Name: 'Starter',
-    p1Desc: 'For solo use and evaluation.',
+    p1Desc: 'For individual use and testing.',
     perForever: '/ free',
     perMonth: '/ mo',
     p1f1: 'Local management up to 5 projects',
-    p1f2: 'Isolated sessions & PIN lock',
+    p1f2: 'Isolated web & social media sessions',
     p1f3: 'Windows, macOS & Android apps',
     p1f4: 'JSON export & import backup',
     p1Cta: 'Download Free',
-    mostPopular: 'Most Popular',
-    p2Desc: 'For freelancers managing active client portfolios.',
-    p2f1: 'Unlimited projects and clients',
+    mostPopular: 'POPULAR',
+    p2Desc: 'For freelancers and social media managers.',
+    p2f1: 'Unlimited web, social & ad accounts',
     p2f2: 'Encrypted cloud sync (Win · Mac · Android)',
-    p2f3: '24/7 uptime monitoring + Telegram & email alerts',
-    p2f4: '30d / 7d / 1d automated renewal notifications',
+    p2f3: '24/7 uptime + Telegram & email alerts',
+    p2f4: '30d / 7d / 1d automated renewal reminders',
     p2f5: 'Monthly client maintenance PDF reports',
     p2Cta: 'Request Pro Early Access',
     p3Name: 'Agency',
-    p3Desc: 'For digital and software teams collaborating across clients.',
+    p3Desc: 'For digital agencies collaborating as a team.',
     p3f1: 'Everything in Pro included',
-    p3f2: '5 team seats with role-based permissions',
+    p3f2: '5 team seats with role permissions',
     p3f3: 'Shared encrypted vault & team workspace',
     p3f4: 'White-label PDF client reports',
     p3f5: 'Priority technical support',
     p3Cta: 'Request Agency Access',
-    faqKicker: 'FAQ',
     faqTitle: 'Frequently asked questions',
-    q1: 'Where are my data and credentials stored?',
-    a1: 'On Starter, all project data remains strictly on your device and credentials are encrypted using Windows DPAPI or macOS Keychain. On Pro, only client-side AES-256-GCM encrypted payloads are synced.',
-    q2: 'Can I transfer desktop projects to the Android app?',
-    a2: 'Yes. Export a JSON backup from desktop Settings and import it in one tap on Android. Pro keeps all your devices synced automatically.',
-    q3: 'How do payments and invoicing work?',
-    a3: 'Pro and Agency subscriptions are processed securely via Lemon Squeezy with automated tax-compliant invoices sent directly to your email.',
-    q4: 'What if macOS or Windows shows an unsigned app warning?',
-    a4: 'Public beta builds are unsigned. On macOS drag MasterAdmin to Applications then right-click → Open; on Windows click "More info → Run anyway".',
-    footerDesc: 'Multi-session admin browser and client operations workspace built for web agencies and software teams.',
+    q1: 'Are my admin passwords and session cookies ever uploaded to the cloud?',
+    a1: 'No. Client admin passwords and active browser session cookies never leave your device—they stay encrypted locally via Windows DPAPI or macOS Keychain. Cloud sync only transfers your project list, tasks, and renewal dates.',
+    q2: 'Can the developer or server admins see my passwords?',
+    a2: 'No. Client panel credentials never leave your machine, and your MasterAdmin account password is one-way hashed with bcrypt via Supabase Auth—nobody, including database administrators, can read it.',
+    q3: 'Can I manage social media and ad accounts in isolated sessions?',
+    a3: 'Yes. Instagram, Meta Business Suite, TikTok Business, LinkedIn, Google Ads, and YouTube Studio each run in their own isolated Chromium partition with zero cookie overlap.',
+    q4: 'How do I transfer desktop projects to the Android app?',
+    a4: 'Sign in with your cloud account to Push/Pull in one tap, or transfer offline anytime via Settings → JSON Export/Import.',
+    q5: 'Why might macOS or Windows show an unsigned app prompt?',
+    a5: 'Public beta builds are unsigned. On macOS drag MasterAdmin to Applications then right-click → Open; on Windows click "More info → Run anyway".',
+    q6: 'Is the Free plan permanent and does it require a credit card?',
+    a6: 'Yes. Up to 5 projects on desktop and Android are permanently free with no credit card required; upgrade to Pro or Agency whenever you need more.',
+    footerDesc: 'Isolated multi-session workspace for web, social media, and ad operations.',
     fcProduct: 'Product',
-    fcDownloads: 'Download',
+    fcDownloads: 'Direct Download',
     fcConnect: 'Links',
     modalTitle: 'Pro & Agency Early Access',
-    modalSub: 'Get priority access and a founding-member discount when cloud sync and 24/7 alerts launch.',
+    modalSub: 'Get priority access for cloud sync, 24/7 alerts, and team workspaces.',
     fieldEmail: 'Work Email',
-    fieldProjects: 'Active projects you manage',
+    fieldProjects: 'Active projects / accounts you manage',
     modalSubmit: 'Request Invite',
-    modalSuccess: 'You are on the list. We will reach out as soon as early access opens.',
+    modalSuccess: 'You are on the list. We will notify you as soon as early access opens.',
   },
 };
 
@@ -307,51 +241,69 @@ function applyLang(lang) {
     const key = el.getAttribute('data-i18n-html');
     if (dict[key]) el.innerHTML = dict[key];
   });
-
   document.querySelectorAll('.lang-btn').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.lang === currentLang);
   });
   updatePrices();
 }
 
-// Language toggles (header + footer synced)
-document.querySelectorAll('.lang-btn').forEach((btn) => {
-  btn.addEventListener('click', () => applyLang(btn.dataset.lang));
-});
-
-// Billing toggle
-document.querySelectorAll('.bill-btn').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    currentBilling = btn.dataset.billing;
-    document.querySelectorAll('.bill-btn').forEach((b) => b.classList.toggle('active', b === btn));
+// Language & Billing
+document.querySelectorAll('.lang-btn').forEach((b) => b.addEventListener('click', () => applyLang(b.dataset.lang)));
+document.querySelectorAll('.bill-btn').forEach((b) =>
+  b.addEventListener('click', () => {
+    currentBilling = b.dataset.billing;
+    document.querySelectorAll('.bill-btn').forEach((x) => x.classList.toggle('active', x === b));
     updatePrices();
+  }),
+);
+
+// Interactive Hero Playground Tabs & Sidebar
+function switchPlayground(target) {
+  document.querySelectorAll('.pg-tab').forEach((t) => t.classList.toggle('active', t.dataset.pg === target));
+  document.querySelectorAll('.pgs-row').forEach((r) => r.classList.toggle('active', r.dataset.pg === target));
+  document.querySelectorAll('.pg-pane').forEach((p) => p.classList.toggle('active', p.dataset.pgPane === target));
+}
+
+document.querySelectorAll('[data-pg]').forEach((el) => {
+  el.addEventListener('click', () => switchPlayground(el.dataset.pg));
+});
+
+// Live ⌘K Command Palette inside Playground
+const pgOverlay = document.getElementById('pgCmdOverlay');
+document.getElementById('pgCmdTrigger')?.addEventListener('click', () => {
+  if (pgOverlay) pgOverlay.hidden = false;
+});
+document.getElementById('pgCmdClose')?.addEventListener('click', () => {
+  if (pgOverlay) pgOverlay.hidden = true;
+});
+pgOverlay?.addEventListener('click', (e) => {
+  if (e.target === pgOverlay) pgOverlay.hidden = true;
+});
+document.querySelectorAll('[data-pg-jump]').forEach((item) => {
+  item.addEventListener('click', () => {
+    switchPlayground(item.dataset.pgJump);
+    if (pgOverlay) pgOverlay.hidden = true;
   });
 });
 
-// Interactive Showcase Tabs
-document.querySelectorAll('.sc-tab').forEach((tab) => {
-  tab.addEventListener('click', () => {
-    const target = tab.dataset.sc;
-    document.querySelectorAll('.sc-tab').forEach((t) => {
-      const isActive = t === tab;
-      t.classList.toggle('active', isActive);
-      t.setAttribute('aria-selected', String(isActive));
-    });
-    document.querySelectorAll('.sc-panel').forEach((panel) => {
-      panel.classList.toggle('active', panel.dataset.scPanel === target);
-    });
+// Cursor-Tracking Spotlight Glow on Bento/Download/Pricing Cards
+document.querySelectorAll('.spotlight').forEach((card) => {
+  card.addEventListener('pointermove', (e) => {
+    const rect = card.getBoundingClientRect();
+    card.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+    card.style.setProperty('--my', `${e.clientY - rect.top}px`);
   });
 });
 
-// Smooth FAQ Accordion
+// FAQ Accordion
 document.querySelectorAll('.faq-trigger').forEach((trigger) => {
   trigger.addEventListener('click', () => {
     const item = trigger.closest('.faq-item');
     if (!item) return;
     const willOpen = !item.classList.contains('open');
-    document.querySelectorAll('.faq-item').forEach((other) => {
-      other.classList.remove('open');
-      other.querySelector('.faq-trigger')?.setAttribute('aria-expanded', 'false');
+    document.querySelectorAll('.faq-item').forEach((o) => {
+      o.classList.remove('open');
+      o.querySelector('.faq-trigger')?.setAttribute('aria-expanded', 'false');
     });
     if (willOpen) {
       item.classList.add('open');
@@ -360,7 +312,7 @@ document.querySelectorAll('.faq-trigger').forEach((trigger) => {
   });
 });
 
-// Mobile Drawer Navigation
+// Mobile Drawer
 const mobileBtn = document.getElementById('mobileMenuBtn');
 const mobileDrawer = document.getElementById('mobileDrawer');
 mobileBtn?.addEventListener('click', () => {
@@ -369,26 +321,24 @@ mobileBtn?.addEventListener('click', () => {
   mobileDrawer.hidden = !open;
   mobileBtn.setAttribute('aria-expanded', String(open));
 });
-document.querySelectorAll('.drawer-link').forEach((link) => {
-  link.addEventListener('click', () => {
+document.querySelectorAll('.drawer-link').forEach((l) =>
+  l.addEventListener('click', () => {
     if (mobileDrawer) mobileDrawer.hidden = true;
     mobileBtn?.setAttribute('aria-expanded', 'false');
-  });
-});
+  }),
+);
 
-// Waitlist Modal (Netlify Forms preserved)
+// Waitlist Modal
 const modal = document.getElementById('waitlistModal');
 const planInput = document.getElementById('waitlistPlanInput');
 const feedback = document.getElementById('waitlistFeedback');
 
-function openModal(plan) {
-  if (planInput && plan) planInput.value = plan;
-  if (feedback) feedback.hidden = true;
-  if (modal) modal.hidden = false;
-}
-
 document.querySelectorAll('.js-waitlist').forEach((btn) => {
-  btn.addEventListener('click', () => openModal(btn.dataset.plan));
+  btn.addEventListener('click', () => {
+    if (planInput && btn.dataset.plan) planInput.value = btn.dataset.plan;
+    if (feedback) feedback.hidden = true;
+    if (modal) modal.hidden = false;
+  });
 });
 document.getElementById('closeWaitlistBtn')?.addEventListener('click', () => {
   if (modal) modal.hidden = true;
@@ -397,21 +347,43 @@ modal?.addEventListener('click', (e) => {
   if (e.target === modal) modal.hidden = true;
 });
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && modal && !modal.hidden) modal.hidden = true;
+  if (e.key === 'Escape') {
+    if (modal && !modal.hidden) modal.hidden = true;
+    if (pgOverlay && !pgOverlay.hidden) pgOverlay.hidden = true;
+  }
 });
+
+const SUPABASE_URL = 'https://vssxqhzhjlxrzqrzdmea.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_Vz06p0IAr1YDYp7pzpTmNw_mZVmC9PO';
 
 document.getElementById('waitlistForm')?.addEventListener('submit', async (e) => {
   e.preventDefault();
   const form = e.target;
-  try {
-    await fetch('/', {
+  const formData = new FormData(form);
+  const payload = {
+    email: String(formData.get('email') || '').trim(),
+    plan: String(formData.get('plan') || 'Pro'),
+    project_count: String(formData.get('project_count') || '6-20'),
+  };
+
+  await Promise.allSettled([
+    fetch(`${SUPABASE_URL}/rest/v1/waitlist_requests`, {
+      method: 'POST',
+      headers: {
+        apikey: SUPABASE_KEY,
+        Authorization: `Bearer ${SUPABASE_KEY}`,
+        'Content-Type': 'application/json',
+        Prefer: 'return=minimal',
+      },
+      body: JSON.stringify(payload),
+    }),
+    fetch('/', {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams(new FormData(form)).toString(),
-    });
-  } catch {
-    // Allow local preview
-  }
+      body: new URLSearchParams(formData).toString(),
+    }),
+  ]);
+
   if (feedback) {
     feedback.textContent = COPY[currentLang].modalSuccess;
     feedback.hidden = false;
@@ -419,7 +391,7 @@ document.getElementById('waitlistForm')?.addEventListener('submit', async (e) =>
   form.reset();
 });
 
-// Lightweight Scroll Reveal
+// Scroll Reveal
 if ('IntersectionObserver' in window) {
   const observer = new IntersectionObserver(
     (entries) => {

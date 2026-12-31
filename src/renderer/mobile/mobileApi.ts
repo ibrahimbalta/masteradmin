@@ -457,6 +457,12 @@ export function ensureMobileApi(): void {
       },
       fillNow: async () => false,
     },
+    notifications: {
+      sendTest: async () => ({
+        ok: false,
+        message: 'Telegram / Webhook bildirimleri masaüstü uygulamasında arka planda çalışır.',
+      }),
+    },
   };
 
   window.masterAdmin = api;

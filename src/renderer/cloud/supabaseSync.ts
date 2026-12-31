@@ -157,7 +157,8 @@ export class SupabaseCloudClient {
       },
     );
     if (!res.ok) {
-      throw new Error('Bulut senkronizasyon yüklemesi başarısız.');
+      const errBody = await res.text().catch(() => '');
+      throw new Error(`Bulut yükleme hatası (${res.status}): ${errBody.slice(0, 140)}`);
     }
   }
 

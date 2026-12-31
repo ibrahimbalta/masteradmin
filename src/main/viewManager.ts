@@ -28,7 +28,8 @@ export interface ManagedView {
 }
 
 export interface ViewHost {
-  createView(partition: string): ManagedView;
+  createView(partition: string, proxyUrl?: string): ManagedView;
+  applyProxy?(partition: string, proxyUrl?: string): void;
   attachView(view: ManagedView): void;
   detachView(view: ManagedView): void;
 }
@@ -223,7 +224,11 @@ export class ViewManager {
   updateProjectMeta(project: Project): void {
     const entry = this.entries.get(project.id);
     if (entry) {
+      const proxyChanged = (entry.project.proxyUrl || '') !== (project.proxyUrl || '');
       entry.project = project;
+      if (proxyChanged) {
+        this.host.applyProxy?.(`persist:project-${project.id}`, project.proxyUrl);
+      }
       if (project.faviconUrl) {
         entry.state.faviconUrl = project.faviconUrl;
       }
@@ -368,7 +373,7 @@ export class ViewManager {
 
   private mountView(entry: TabEntry, urlToLoad: string): void {
     const partition = `persist:project-${entry.project.id}`;
-    const view = this.host.createView(partition);
+    const view = this.host.createView(partition, entry.project.proxyUrl);
     this.host.attachView(view);
     entry.view = view;
     entry.state.suspended = false;
