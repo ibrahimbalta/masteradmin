@@ -3,6 +3,7 @@ import type {
   CredentialSummary,
   LockState,
   MasterAdminApi,
+  NotificationSettings,
   Project,
   ProjectCredentials,
   ProjectInput,
@@ -24,13 +25,23 @@ interface StoredSettings {
   closeToTray: boolean;
   theme: AppSettings['theme'];
   language: 'tr' | 'en';
+  notifications: NotificationSettings;
 }
+
+const DEFAULT_NOTIFICATIONS: NotificationSettings = {
+  telegramBotToken: '',
+  telegramChatId: '',
+  webhookUrl: '',
+  notifyOnDown: true,
+  notifyOnRenewalDays: 7,
+};
 
 const DEFAULT_SETTINGS: StoredSettings = {
   lockOnStartup: false,
   closeToTray: true,
   theme: 'light',
   language: 'tr',
+  notifications: { ...DEFAULT_NOTIFICATIONS },
 };
 
 function readJson<T>(key: string, fallback: T): T {
@@ -359,12 +370,20 @@ export function ensureMobileApi(): void {
         closeToTray: settings.closeToTray,
         theme: settings.theme,
         language: settings.language,
+        notifications: { ...DEFAULT_NOTIFICATIONS, ...(settings.notifications ?? {}) },
       }),
       update: async (patch: SettingsPatch) => {
         if (typeof patch.lockOnStartup === 'boolean') settings.lockOnStartup = patch.lockOnStartup;
         if (typeof patch.closeToTray === 'boolean') settings.closeToTray = patch.closeToTray;
         if (patch.theme) settings.theme = patch.theme;
         if (patch.language) settings.language = patch.language;
+        if (patch.notifications && typeof patch.notifications === 'object') {
+          settings.notifications = {
+            ...DEFAULT_NOTIFICATIONS,
+            ...(settings.notifications ?? {}),
+            ...patch.notifications,
+          };
+        }
         persistSettings();
         return api.settings.get();
       },
@@ -458,10 +477,69 @@ export function ensureMobileApi(): void {
       fillNow: async () => false,
     },
     notifications: {
-      sendTest: async () => ({
-        ok: false,
-        message: 'Telegram / Webhook bildirimleri masaüstü uygulamasında arka planda çalışır.',
-      }),
+      sendTest: async () => {
+        const n = settings.notifications ?? DEFAULT_NOTIFICATIONS;
+        const token = (n.telegramBotToken || '').trim();
+        const chatId = (n.telegramChatId || '').trim();
+        const webhook = (n.webhookUrl || '').trim();
+        if (!token && !webhook) {
+          return { ok: false, message: 'Telegram Bot Token veya Webhook URL girilmemiş.' };
+        }
+        const text =
+          '✅ MasterAdmin Mobil Test Bildirimi\nTelegram / Webhook bağlantınız başarıyla doğrulandı.';
+        const delivered: string[] = [];
+        const errors: string[] = [];
+        if (token && chatId) {
+          try {
+            const res = await fetch(
+              `https://api.telegram.org/bot${encodeURIComponent(token)}/sendMessage`,
+              {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ chat_id: chatId, text, disable_web_page_preview: true }),
+              },
+            );
+            if (!res.ok) {
+              const errData = await res.json().catch(() => ({}));
+              errors.push(`Telegram: ${errData?.description || res.status}`);
+            } else {
+              delivered.push('Telegram');
+            }
+          } catch (err) {
+            errors.push(`Telegram: ${err instanceof Error ? err.message : 'bağlantı hatası'}`);
+          }
+        } else if (token && !chatId) {
+          errors.push('Telegram Chat ID eksik.');
+        }
+        if (webhook) {
+          try {
+            const res = await fetch(webhook, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                title: 'MasterAdmin Mobil Test Bildirimi',
+                text,
+                content: text,
+                source: 'MasterAdmin Mobile',
+              }),
+            });
+            if (!res.ok) errors.push(`Webhook: HTTP ${res.status}`);
+            else delivered.push('Webhook');
+          } catch (err) {
+            errors.push(`Webhook: ${err instanceof Error ? err.message : 'bağlantı hatası'}`);
+          }
+        }
+        if (delivered.length > 0 && errors.length === 0) {
+          return { ok: true, message: `Bildirim gönderildi (${delivered.join(' + ')}).` };
+        }
+        if (delivered.length > 0) {
+          return {
+            ok: true,
+            message: `${delivered.join(' + ')} gönderildi. Hata: ${errors.join('; ')}`,
+          };
+        }
+        return { ok: false, message: errors.join(' | ') || 'Bildirim gönderilemedi.' };
+      },
     },
   };
 

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
+  Bell,
   CalendarClock,
   CheckCircle2,
   ClipboardList,
@@ -17,6 +18,7 @@ import {
   Pencil,
   Plus,
   Search,
+  Send,
   Settings,
   Shield,
   Star,
@@ -99,6 +101,15 @@ export function MobileApp() {
   const [pinMsg, setPinMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [backupMsg, setBackupMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
+  // Notifications state (Telegram / Webhook)
+  const [tgToken, setTgToken] = useState('');
+  const [tgChatId, setTgChatId] = useState('');
+  const [webhookUrl, setWebhookUrl] = useState('');
+  const [notifyOnDown, setNotifyOnDown] = useState(true);
+  const [notifyRenewalDays, setNotifyRenewalDays] = useState(7);
+  const [notifMsg, setNotifMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [notifBusy, setNotifBusy] = useState(false);
+
   useEffect(() => {
     let mounted = true;
     void Promise.all([
@@ -110,6 +121,11 @@ export function MobileApp() {
       if (!mounted) return;
       setProjects(projList);
       setSettings(appSettings);
+      setTgToken(appSettings.notifications?.telegramBotToken ?? '');
+      setTgChatId(appSettings.notifications?.telegramChatId ?? '');
+      setWebhookUrl(appSettings.notifications?.webhookUrl ?? '');
+      setNotifyOnDown(appSettings.notifications?.notifyOnDown ?? true);
+      setNotifyRenewalDays(appSettings.notifications?.notifyOnRenewalDays ?? 7);
       setLockState(initialLock);
       setUptimeById(initialUptime);
       if (projList.length > 0) {
@@ -331,6 +347,50 @@ export function MobileApp() {
       setPinMsg({ type: 'ok', text: 'PIN kilidi kaldırıldı.' });
     } catch (err) {
       setPinMsg({ type: 'err', text: err instanceof Error ? err.message : 'Hata oluştu.' });
+    }
+  };
+
+  const handleSaveNotifications = async () => {
+    setNotifMsg(null);
+    setNotifBusy(true);
+    try {
+      const next = await window.masterAdmin.settings.update({
+        notifications: {
+          telegramBotToken: tgToken.trim(),
+          telegramChatId: tgChatId.trim(),
+          webhookUrl: webhookUrl.trim(),
+          notifyOnDown,
+          notifyOnRenewalDays: notifyRenewalDays,
+        },
+      });
+      setSettings(next);
+      setNotifMsg({ type: 'ok', text: 'Bildirim ayarları kaydedildi.' });
+    } catch (err) {
+      setNotifMsg({ type: 'err', text: err instanceof Error ? err.message : 'Hata oluştu.' });
+    } finally {
+      setNotifBusy(false);
+    }
+  };
+
+  const handleTestNotification = async () => {
+    setNotifMsg(null);
+    setNotifBusy(true);
+    try {
+      await window.masterAdmin.settings.update({
+        notifications: {
+          telegramBotToken: tgToken.trim(),
+          telegramChatId: tgChatId.trim(),
+          webhookUrl: webhookUrl.trim(),
+          notifyOnDown,
+          notifyOnRenewalDays: notifyRenewalDays,
+        },
+      });
+      const res = await window.masterAdmin.notifications.sendTest();
+      setNotifMsg({ type: res.ok ? 'ok' : 'err', text: res.message });
+    } catch (err) {
+      setNotifMsg({ type: 'err', text: err instanceof Error ? err.message : 'Hata oluştu.' });
+    } finally {
+      setNotifBusy(false);
     }
   };
 
@@ -717,6 +777,79 @@ export function MobileApp() {
 
             <div className="mobile-settings-card">
               <div className="settings-section-title">
+                <Bell size={15} />
+                <span>Çökme &amp; Yenileme Alarmları (Telegram / Webhook)</span>
+              </div>
+              <p className="mobile-settings-hint">
+                Site erişilemez olduğunda veya domain/hosting yenilemesi yaklaştığında Telegram ya da
+                Webhook adresinize bildirim gönderir.
+              </p>
+              <div className="pin-form">
+                <input
+                  type="password"
+                  className="form-input"
+                  placeholder="Telegram Bot Token (123456:ABC...)"
+                  value={tgToken}
+                  onChange={(e) => setTgToken(e.target.value)}
+                />
+                <input
+                  type="text"
+                  className="form-input"
+                  placeholder="Telegram Chat ID (ör. 987654321)"
+                  value={tgChatId}
+                  onChange={(e) => setTgChatId(e.target.value)}
+                />
+                <input
+                  type="url"
+                  className="form-input"
+                  placeholder="Webhook URL (Discord / Slack / WhatsApp Bot / n8n)"
+                  value={webhookUrl}
+                  onChange={(e) => setWebhookUrl(e.target.value)}
+                />
+                <label className="toggle-row" style={{ margin: '4px 0' }}>
+                  <input
+                    type="checkbox"
+                    checked={notifyOnDown}
+                    onChange={(e) => setNotifyOnDown(e.target.checked)}
+                  />
+                  <span>Site çöktüğünde / açıldığında bildir</span>
+                </label>
+                <select
+                  className="form-input"
+                  value={notifyRenewalDays}
+                  onChange={(e) => setNotifyRenewalDays(Number(e.target.value))}
+                >
+                  <option value={0}>Yenileme uyarısı: Kapalı</option>
+                  <option value={3}>Yenileme uyarısı: 3 gün kala</option>
+                  <option value={7}>Yenileme uyarısı: 7 gün kala</option>
+                  <option value={14}>Yenileme uyarısı: 14 gün kala</option>
+                  <option value={30}>Yenileme uyarısı: 30 gün kala</option>
+                </select>
+                {notifMsg && <div className={`settings-msg ${notifMsg.type}`}>{notifMsg.text}</div>}
+                <div className="pin-actions">
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    disabled={notifBusy}
+                    onClick={() => void handleSaveNotifications()}
+                  >
+                    Ayarları Kaydet
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    disabled={notifBusy}
+                    onClick={() => void handleTestNotification()}
+                  >
+                    <Send size={13} />
+                    Test Gönder
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div className="mobile-settings-card">
+              <div className="settings-section-title">
                 <FolderOutput size={15} />
                 <span>Masaüstü ile Eşitle (JSON)</span>
               </div>
@@ -792,7 +925,7 @@ export function MobileApp() {
             <div className="mobile-settings-card">
               <div className="about-row">
                 <div>
-                  <div className="about-title">MasterAdmin Mobil v3.0.1</div>
+                  <div className="about-title">MasterAdmin Mobil v3.3.0</div>
                   <div className="about-author">
                     Geliştirici: <strong>İbrahim Balta</strong>
                   </div>
