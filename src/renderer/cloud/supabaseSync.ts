@@ -1,5 +1,13 @@
 import type { PlanTier } from '../../shared/plans';
-import type { Project } from '../../shared/types';
+import type {
+  Project,
+  TeamActivityAction,
+  TeamActivityLog,
+  TeamMemberRecord,
+  TeamPresenceItem,
+  TeamTelemetrySnapshot,
+} from '../../shared/types';
+import { filterActivePresence } from '../../shared/teamAnalytics';
 
 export interface CloudSession {
   accessToken: string;
@@ -232,5 +240,264 @@ export class SupabaseCloudClient {
     }
     const rows = (await res.json()) as { payload: Project }[];
     return rows.map((r) => r.payload).filter(Boolean);
+  }
+
+  private async authedFetch(
+    session: CloudSession,
+    path: string,
+    init: RequestInit = {},
+  ): Promise<{ res: Response; session: CloudSession }> {
+    let active = await this.ensureFreshToken(session);
+    const makeReq = (token: string) =>
+      fetch(`${this.supabaseUrl}${path}`, {
+        ...init,
+        headers: {
+          ...this.headers(token),
+          ...(init.headers as Record<string, string> | undefined),
+        },
+      });
+    let res = await makeReq(active.accessToken);
+    if (res.status === 401 && active.refreshToken) {
+      active = await this.refreshAccessToken(active);
+      res = await makeReq(active.accessToken);
+    }
+    return { res, session: active };
+  }
+
+  async fetchTeamTelemetry(session: CloudSession): Promise<TeamTelemetrySnapshot> {
+    if (!session.workspaceId) {
+      return { members: [], logs: [], presence: [], revokedForCurrentUser: false };
+    }
+    const ws = encodeURIComponent(session.workspaceId);
+    const emailEnc = encodeURIComponent(session.email.toLowerCase());
+
+    const [membersReq, logsReq, presenceReq, myStatusReq] = await Promise.allSettled([
+      this.authedFetch(
+        session,
+        `/rest/v1/team_members?workspace_id=eq.${ws}&order=created_at.desc`,
+      ),
+      this.authedFetch(
+        session,
+        `/rest/v1/team_activity_logs?workspace_id=eq.${ws}&order=created_at.desc&limit=120`,
+      ),
+      this.authedFetch(
+        session,
+        `/rest/v1/team_presence?workspace_id=eq.${ws}&order=last_seen_at.desc`,
+      ),
+      this.authedFetch(
+        session,
+        `/rest/v1/team_members?member_email=ilike.${emailEnc}&status=eq.revoked&select=id&limit=1`,
+      ),
+    ]);
+
+    const rawMembers =
+      membersReq.status === 'fulfilled' && membersReq.value.res.ok
+        ? ((await membersReq.value.res.json()) as Record<string, unknown>[])
+        : [];
+    const rawLogs =
+      logsReq.status === 'fulfilled' && logsReq.value.res.ok
+        ? ((await logsReq.value.res.json()) as Record<string, unknown>[])
+        : [];
+    const rawPresence =
+      presenceReq.status === 'fulfilled' && presenceReq.value.res.ok
+        ? ((await presenceReq.value.res.json()) as Record<string, unknown>[])
+        : [];
+    const revokedRows =
+      myStatusReq.status === 'fulfilled' && myStatusReq.value.res.ok
+        ? ((await myStatusReq.value.res.json()) as { id: string }[])
+        : [];
+
+    const members: TeamMemberRecord[] = rawMembers.map((r) => ({
+      id: String(r.id ?? ''),
+      workspaceId: String(r.workspace_id ?? ''),
+      ownerId: String(r.owner_id ?? ''),
+      memberEmail: String(r.member_email ?? ''),
+      displayName: String(r.display_name ?? ''),
+      role: r.role === 'manager' ? 'manager' : 'member',
+      status: r.status === 'revoked' ? 'revoked' : 'active',
+      allowedProjectIds: Array.isArray(r.allowed_project_ids)
+        ? (r.allowed_project_ids as string[])
+        : [],
+      revokedAt: r.revoked_at ? String(r.revoked_at) : null,
+      createdAt: String(r.created_at ?? new Date().toISOString()),
+    }));
+
+    const logs: TeamActivityLog[] = rawLogs.map((r) => ({
+      id: String(r.id ?? ''),
+      workspaceId: String(r.workspace_id ?? ''),
+      memberEmail: String(r.member_email ?? ''),
+      memberName: String(r.member_name ?? ''),
+      projectId: String(r.project_id ?? ''),
+      projectName: String(r.project_name ?? ''),
+      action: (r.action as TeamActivityAction) ?? 'open',
+      durationSeconds: Number(r.duration_seconds ?? 0),
+      createdAt: String(r.created_at ?? new Date().toISOString()),
+    }));
+
+    const presence: TeamPresenceItem[] = filterActivePresence(
+      rawPresence.map((r) => ({
+        workspaceId: String(r.workspace_id ?? ''),
+        memberEmail: String(r.member_email ?? ''),
+        memberName: String(r.member_name ?? ''),
+        projectId: String(r.project_id ?? ''),
+        projectName: String(r.project_name ?? ''),
+        startedAt: String(r.started_at ?? new Date().toISOString()),
+        lastSeenAt: String(r.last_seen_at ?? new Date().toISOString()),
+      })),
+    );
+
+    return {
+      members,
+      logs,
+      presence,
+      revokedForCurrentUser: revokedRows.length > 0,
+    };
+  }
+
+  async inviteTeamMember(
+    session: CloudSession,
+    input: {
+      email: string;
+      displayName: string;
+      role: 'member' | 'manager';
+      allowedProjectIds: string[];
+    },
+  ): Promise<void> {
+    if (!session.workspaceId) throw new Error('Bulut çalışma alanı bulunamadı.');
+    const email = input.email.trim().toLowerCase();
+    if (!email || !email.includes('@')) throw new Error('Geçerli bir e-posta adresi girin.');
+
+    const { res } = await this.authedFetch(
+      session,
+      '/rest/v1/team_members?on_conflict=workspace_id,member_email',
+      {
+        method: 'POST',
+        headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+        body: JSON.stringify({
+          workspace_id: session.workspaceId,
+          owner_id: session.userId,
+          member_email: email,
+          display_name: input.displayName.trim() || email.split('@')[0],
+          role: input.role,
+          status: 'active',
+          allowed_project_ids: input.allowedProjectIds,
+          revoked_at: null,
+        }),
+      },
+    );
+    if (!res.ok) {
+      const text = await res.text().catch(() => '');
+      throw new Error(
+        text.includes('team_members')
+          ? 'Supabase SQL Editöründe supabase/team_access.sql dosyasını çalıştırın.'
+          : `Ekip üyesi eklenemedi (${res.status}).`,
+      );
+    }
+  }
+
+  async setTeamMemberStatus(
+    session: CloudSession,
+    memberId: string,
+    status: 'active' | 'revoked',
+  ): Promise<void> {
+    const idEnc = encodeURIComponent(memberId);
+    const { res } = await this.authedFetch(session, `/rest/v1/team_members?id=eq.${idEnc}`, {
+      method: 'PATCH',
+      headers: { Prefer: 'return=minimal' },
+      body: JSON.stringify({
+        status,
+        revoked_at: status === 'revoked' ? new Date().toISOString() : null,
+      }),
+    });
+    if (!res.ok) {
+      throw new Error(`Üye durumu güncellenemedi (${res.status}).`);
+    }
+  }
+
+  async removeTeamMember(session: CloudSession, memberId: string): Promise<void> {
+    const idEnc = encodeURIComponent(memberId);
+    const { res } = await this.authedFetch(session, `/rest/v1/team_members?id=eq.${idEnc}`, {
+      method: 'DELETE',
+      headers: { Prefer: 'return=minimal' },
+    });
+    if (!res.ok) {
+      throw new Error(`Üye silinemedi (${res.status}).`);
+    }
+  }
+
+  async recordTeamActivity(
+    session: CloudSession,
+    input: {
+      projectId: string;
+      projectName: string;
+      action: TeamActivityAction;
+      durationSeconds?: number;
+    },
+  ): Promise<void> {
+    if (!session.workspaceId) return;
+    try {
+      await this.authedFetch(session, '/rest/v1/team_activity_logs', {
+        method: 'POST',
+        headers: { Prefer: 'return=minimal' },
+        body: JSON.stringify({
+          workspace_id: session.workspaceId,
+          member_email: session.email.toLowerCase(),
+          member_name: session.email.split('@')[0],
+          project_id: input.projectId,
+          project_name: input.projectName,
+          action: input.action,
+          duration_seconds: Math.max(0, Math.round(input.durationSeconds ?? 0)),
+        }),
+      });
+    } catch {
+      // Non-blocking telemetry
+    }
+  }
+
+  async upsertPresence(
+    session: CloudSession,
+    input: { projectId: string; projectName: string },
+  ): Promise<void> {
+    if (!session.workspaceId) return;
+    try {
+      const nowIso = new Date().toISOString();
+      await this.authedFetch(
+        session,
+        '/rest/v1/team_presence?on_conflict=workspace_id,member_email,project_id',
+        {
+          method: 'POST',
+          headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+          body: JSON.stringify({
+            workspace_id: session.workspaceId,
+            member_email: session.email.toLowerCase(),
+            member_name: session.email.split('@')[0],
+            project_id: input.projectId,
+            project_name: input.projectName,
+            last_seen_at: nowIso,
+          }),
+        },
+      );
+    } catch {
+      // Non-blocking telemetry
+    }
+  }
+
+  async clearPresence(session: CloudSession, projectId: string): Promise<void> {
+    if (!session.workspaceId) return;
+    try {
+      const ws = encodeURIComponent(session.workspaceId);
+      const emailEnc = encodeURIComponent(session.email.toLowerCase());
+      const pidEnc = encodeURIComponent(projectId);
+      await this.authedFetch(
+        session,
+        `/rest/v1/team_presence?workspace_id=eq.${ws}&member_email=eq.${emailEnc}&project_id=eq.${pidEnc}`,
+        {
+          method: 'DELETE',
+          headers: { Prefer: 'return=minimal' },
+        },
+      );
+    } catch {
+      // Non-blocking telemetry
+    }
   }
 }

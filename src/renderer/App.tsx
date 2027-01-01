@@ -9,6 +9,9 @@ import type {
   ProjectInput,
   SettingsPatch,
   TabsSnapshot,
+  TeamActivityAction,
+  TeamActivityLog,
+  TeamTelemetrySnapshot,
   UptimeResult,
 } from '../shared/types';
 import { canAddProject } from '../shared/plans';
@@ -29,6 +32,19 @@ import { Sidebar } from './components/Sidebar';
 import { TabBar } from './components/TabBar';
 import { Toolbar } from './components/Toolbar';
 import { I18nProvider } from './i18n';
+
+const LOCAL_EFFORT_KEY = 'masterproadmin_local_effort_v1';
+
+function loadLocalActivityLogs(): TeamActivityLog[] {
+  try {
+    const raw = localStorage.getItem(LOCAL_EFFORT_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as TeamActivityLog[]) : [];
+  } catch {
+    return [];
+  }
+}
 
 export function App() {
   const [projects, setProjects] = useState<Project[]>([]);
@@ -67,10 +83,21 @@ export function App() {
   );
   const [cloudModalOpen, setCloudModalOpen] = useState(false);
   const [cloudLimitReached, setCloudLimitReached] = useState(false);
+  const [localActivityLogs, setLocalActivityLogs] = useState<TeamActivityLog[]>(() =>
+    loadLocalActivityLogs(),
+  );
+  const [teamTelemetry, setTeamTelemetry] = useState<TeamTelemetrySnapshot>({
+    members: [],
+    logs: [],
+    presence: [],
+    revokedForCurrentUser: false,
+  });
+  const [revokedNotice, setRevokedNotice] = useState<string | null>(null);
 
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const snapshotRef = useRef(snapshot);
   snapshotRef.current = snapshot;
+  const sessionStartByProjectRef = useRef<Map<string, number>>(new Map());
 
   const isEmployeeMode = Boolean(settings.employeeMode?.enabled);
   const visibleProjects = useMemo(() => {
@@ -244,10 +271,110 @@ export function App() {
     document.documentElement.dataset.theme = settings.theme || 'midnight';
   }, [settings.theme]);
 
+  const recordActivity = useCallback(
+    (projectId: string, action: TeamActivityAction, durationSeconds = 0) => {
+      const proj = projectsById.get(projectId);
+      const projectName = proj?.name || projectId;
+      const entry: TeamActivityLog = {
+        id: `loc-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        workspaceId: cloudSession?.workspaceId || 'local',
+        memberEmail: cloudSession?.email || 'yerel@cihaz',
+        memberName: cloudSession?.email ? cloudSession.email.split('@')[0] : 'Ben',
+        projectId,
+        projectName,
+        action,
+        durationSeconds: Math.max(0, Math.round(durationSeconds)),
+        createdAt: new Date().toISOString(),
+      };
+      setLocalActivityLogs((prev) => {
+        const next = [entry, ...prev].slice(0, 300);
+        try {
+          localStorage.setItem(LOCAL_EFFORT_KEY, JSON.stringify(next));
+        } catch {
+          // ignore storage quota errors
+        }
+        return next;
+      });
+      if (cloudSession) {
+        void cloudClient.recordTeamActivity(cloudSession, {
+          projectId,
+          projectName,
+          action,
+          durationSeconds,
+        });
+      }
+    },
+    [projectsById, cloudSession],
+  );
+
+  const refreshTeamTelemetry = useCallback(async () => {
+    if (!cloudSession) return;
+    try {
+      const data = await cloudClient.fetchTeamTelemetry(cloudSession);
+      setTeamTelemetry(data);
+      if (data.revokedForCurrentUser) {
+        setRevokedNotice(
+          'Ajans yöneticiniz bu çalışma alanındaki erişiminizi kapattı. Açık oturumlarınız güvenlik nedeniyle sonlandırıldı.',
+        );
+        const openIds = snapshotRef.current.tabs.map((tb) => tb.projectId);
+        for (const pid of openIds) {
+          await window.masterAdmin.tabs.close(pid);
+        }
+        setShowDashboard(true);
+      } else {
+        setRevokedNotice(null);
+      }
+    } catch {
+      // non-blocking
+    }
+  }, [cloudSession]);
+
+  useEffect(() => {
+    if (!cloudSession) return;
+    void refreshTeamTelemetry();
+    const timer = window.setInterval(() => {
+      void refreshTeamTelemetry();
+      for (const tab of snapshotRef.current.tabs) {
+        if (!tab.suspended) {
+          const p = projectsById.get(tab.projectId);
+          void cloudClient.upsertPresence(cloudSession, {
+            projectId: tab.projectId,
+            projectName: p?.name || tab.projectId,
+          });
+        }
+      }
+    }, 45_000);
+    return () => window.clearInterval(timer);
+  }, [cloudSession, refreshTeamTelemetry, projectsById]);
+
+  const mergedActivityLogs = useMemo(() => {
+    const cloudLogs = teamTelemetry.logs;
+    if (cloudLogs.length === 0) return localActivityLogs;
+    const seen = new Set(cloudLogs.map((l) => `${l.projectId}-${l.action}-${l.createdAt.slice(0, 16)}`));
+    const extraLocal = localActivityLogs.filter(
+      (l) => !seen.has(`${l.projectId}-${l.action}-${l.createdAt.slice(0, 16)}`),
+    );
+    return [...cloudLogs, ...extraLocal]
+      .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+      .slice(0, 200);
+  }, [teamTelemetry.logs, localActivityLogs]);
+
   const handleOpenProject = async (projectId: string) => {
+    if (revokedNotice) return;
     setShowDashboard(false);
     const next = await window.masterAdmin.tabs.open(projectId);
     setSnapshot(next);
+    if (!sessionStartByProjectRef.current.has(projectId)) {
+      sessionStartByProjectRef.current.set(projectId, Date.now());
+      recordActivity(projectId, 'open', 0);
+    }
+    if (cloudSession) {
+      const p = projectsById.get(projectId);
+      void cloudClient.upsertPresence(cloudSession, {
+        projectId,
+        projectName: p?.name || projectId,
+      });
+    }
     requestAnimationFrame(syncBounds);
   };
 
@@ -259,6 +386,15 @@ export function App() {
   };
 
   const handleCloseTab = async (projectId: string) => {
+    const startedAt = sessionStartByProjectRef.current.get(projectId);
+    if (startedAt) {
+      const durationSeconds = Math.max(1, Math.round((Date.now() - startedAt) / 1000));
+      sessionStartByProjectRef.current.delete(projectId);
+      recordActivity(projectId, 'close', durationSeconds);
+    }
+    if (cloudSession) {
+      void cloudClient.clearPresence(cloudSession, projectId);
+    }
     const next = await window.masterAdmin.tabs.close(projectId);
     setSnapshot(next);
     if (!next.activeProjectId) {
@@ -301,6 +437,7 @@ export function App() {
   };
 
   const handleToggleDashboardTask = async (project: Project, taskId: string) => {
+    const targetTask = (project.tasks ?? []).find((tk) => tk.id === taskId);
     const nextTasks = (project.tasks ?? []).map((tk) =>
       tk.id === taskId ? { ...tk, done: !tk.done } : tk,
     );
@@ -319,6 +456,9 @@ export function App() {
       tasks: nextTasks,
       logs: project.logs,
     });
+    if (targetTask && !targetTask.done) {
+      recordActivity(project.id, 'task_done', 0);
+    }
   };
 
   const handleQuickAddDashboardTask = async (project: Project, text: string) => {
@@ -537,6 +677,7 @@ export function App() {
               onOpenCredentials={(project) => setCredProject(project)}
               onCaptureScreenshot={async (id) => {
                 const res = await window.masterAdmin.tabs.captureScreenshot(id);
+                if (res.ok) recordActivity(id, 'screenshot', 0);
                 return res.ok;
               }}
               onSetSplit={(id) => void handleSetSplit(id)}
@@ -548,6 +689,11 @@ export function App() {
               <Dashboard
                 projects={visibleProjects}
                 uptimeById={uptimeById}
+                cloudEmail={cloudSession?.email ?? null}
+                teamMembers={teamTelemetry.members}
+                teamPresence={teamTelemetry.presence}
+                teamActivityLogs={mergedActivityLogs}
+                revokedNotice={revokedNotice}
                 onOpenProject={(id) => void handleOpenProject(id)}
                 onOpenTracking={(project, tab) => setTrackingState({ project, tab })}
                 onOpenReport={(project) => setReportProject(project)}
@@ -556,6 +702,29 @@ export function App() {
                 onCheckUptime={() => void window.masterAdmin.uptime.checkAll()}
                 onToggleTask={(project, taskId) => void handleToggleDashboardTask(project, taskId)}
                 onQuickAddTask={(project, text) => void handleQuickAddDashboardTask(project, text)}
+                onOpenCloud={() => {
+                  setCloudLimitReached(false);
+                  setCloudModalOpen(true);
+                }}
+                onRefreshTeam={() => void refreshTeamTelemetry()}
+                onInviteTeamMember={async (input) => {
+                  if (!cloudSession) throw new Error('Önce Bulut hesabınıza giriş yapın.');
+                  await cloudClient.inviteTeamMember(cloudSession, input);
+                  await refreshTeamTelemetry();
+                }}
+                onToggleTeamMemberStatus={async (memberId, status) => {
+                  if (!cloudSession) return;
+                  await cloudClient.setTeamMemberStatus(cloudSession, memberId, status);
+                  if (status === 'revoked') {
+                    recordActivity(projects[0]?.id || 'workspace', 'revoke', 0);
+                  }
+                  await refreshTeamTelemetry();
+                }}
+                onRemoveTeamMember={async (memberId) => {
+                  if (!cloudSession) return;
+                  await cloudClient.removeTeamMember(cloudSession, memberId);
+                  await refreshTeamTelemetry();
+                }}
               />
             ) : activeTab?.loadError ? (
               <ErrorBanner

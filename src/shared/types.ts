@@ -182,6 +182,60 @@ export interface ImportSummary {
   projects: Project[];
 }
 
+export type TeamActivityAction = 'open' | 'close' | 'task_done' | 'screenshot' | 'revoke';
+
+export interface TeamMemberRecord {
+  id: string;
+  workspaceId: string;
+  ownerId: string;
+  memberEmail: string;
+  displayName: string;
+  role: 'member' | 'manager';
+  status: 'active' | 'revoked';
+  allowedProjectIds: string[];
+  revokedAt?: string | null;
+  createdAt: string;
+}
+
+export interface TeamActivityLog {
+  id: string;
+  workspaceId: string;
+  memberEmail: string;
+  memberName: string;
+  projectId: string;
+  projectName: string;
+  action: TeamActivityAction;
+  durationSeconds: number;
+  createdAt: string;
+}
+
+export interface TeamPresenceItem {
+  workspaceId: string;
+  memberEmail: string;
+  memberName: string;
+  projectId: string;
+  projectName: string;
+  startedAt: string;
+  lastSeenAt: string;
+}
+
+export interface TeamTelemetrySnapshot {
+  members: TeamMemberRecord[];
+  logs: TeamActivityLog[];
+  presence: TeamPresenceItem[];
+  revokedForCurrentUser?: boolean;
+}
+
+export interface ProjectEffortSummary {
+  projectId: string;
+  projectName: string;
+  totalSeconds: number;
+  sessionCount: number;
+  monthlyFee: number;
+  effectiveHourlyRate: number | null;
+  profitability: 'healthy' | 'tight' | 'low' | 'none';
+}
+
 export interface MasterAdminApi {
   projects: {
     list: () => Promise<Project[]>;

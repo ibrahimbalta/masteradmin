@@ -17,26 +17,44 @@ import {
   List,
   MessageCircle,
   Plus,
+  RefreshCw,
   Search,
   Shield,
+  ShieldOff,
   Sparkles,
+  Trash2,
   User,
+  UserPlus,
+  Users,
   Wallet,
   X,
   Zap,
 } from 'lucide-react';
 import { PLATFORM_TEMPLATES, type PlatformTemplate } from '../../shared/platformTemplates';
 import {
+  computeProjectEffortSummaries,
+  formatDuration,
+  groupPresenceByProject,
+} from '../../shared/teamAnalytics';
+import {
   getDashboardStats,
   getProjectRenewalAlerts,
   PROJECT_STATUS_META,
 } from '../../shared/tracking';
-import type { Project, ProjectStatus, UptimeResult } from '../../shared/types';
+import type {
+  Project,
+  ProjectStatus,
+  TeamActivityAction,
+  TeamActivityLog,
+  TeamMemberRecord,
+  TeamPresenceItem,
+  UptimeResult,
+} from '../../shared/types';
 import { buildWhatsAppUrl } from '../../shared/whatsapp';
 import { useI18n } from '../i18n';
 import { ProjectAvatar } from './ProjectAvatar';
 
-type DashboardSubTab = 'projects' | 'tasks' | 'renewals';
+type DashboardSubTab = 'projects' | 'tasks' | 'renewals' | 'team';
 type ViewMode = 'grid' | 'table';
 type SmartFilter = 'all' | 'down' | 'renewals' | 'tasks';
 type SortMode = 'default' | 'name' | 'renewal' | 'tasks' | 'latency';
@@ -44,6 +62,11 @@ type SortMode = 'default' | 'name' | 'renewal' | 'tasks' | 'latency';
 interface DashboardProps {
   projects: Project[];
   uptimeById: Record<string, UptimeResult>;
+  cloudEmail?: string | null;
+  teamMembers?: TeamMemberRecord[];
+  teamPresence?: TeamPresenceItem[];
+  teamActivityLogs?: TeamActivityLog[];
+  revokedNotice?: string | null;
   onOpenProject: (projectId: string) => void;
   onOpenTracking: (project: Project, initialTab?: 'tasks' | 'info' | 'logs' | 'notes') => void;
   onOpenReport?: (project: Project) => void;
@@ -52,6 +75,16 @@ interface DashboardProps {
   onCheckUptime: () => void;
   onToggleTask?: (project: Project, taskId: string) => void;
   onQuickAddTask?: (project: Project, text: string) => void;
+  onOpenCloud?: () => void;
+  onRefreshTeam?: () => void;
+  onInviteTeamMember?: (input: {
+    email: string;
+    displayName: string;
+    role: 'member' | 'manager';
+    allowedProjectIds: string[];
+  }) => Promise<void>;
+  onToggleTeamMemberStatus?: (memberId: string, status: 'active' | 'revoked') => Promise<void>;
+  onRemoveTeamMember?: (memberId: string) => Promise<void>;
 }
 
 function getHostname(url: string): string {
@@ -127,6 +160,11 @@ function KpiSparkline({ variant }: { variant: 'blue' | 'green' | 'amber' | 'rose
 export function Dashboard({
   projects,
   uptimeById,
+  cloudEmail,
+  teamMembers = [],
+  teamPresence = [],
+  teamActivityLogs = [],
+  revokedNotice,
   onOpenProject,
   onOpenTracking,
   onOpenReport,
@@ -135,6 +173,11 @@ export function Dashboard({
   onCheckUptime,
   onToggleTask,
   onQuickAddTask,
+  onOpenCloud,
+  onRefreshTeam,
+  onInviteTeamMember,
+  onToggleTeamMemberStatus,
+  onRemoveTeamMember,
 }: DashboardProps) {
   const { t } = useI18n();
   const [subTab, setSubTab] = useState<DashboardSubTab>('projects');
@@ -144,6 +187,61 @@ export function Dashboard({
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
   const [selectedStatus, setSelectedStatus] = useState<ProjectStatus | 'ALL'>('ALL');
   const [query, setQuery] = useState('');
+
+  // Team invite form state
+  const [inviteEmail, setInviteEmail] = useState('');
+  const [inviteName, setInviteName] = useState('');
+  const [inviteRole, setInviteRole] = useState<'member' | 'manager'>('member');
+  const [inviteFeedback, setInviteFeedback] = useState<{ ok: boolean; msg: string } | null>(null);
+  const [inviting, setInviting] = useState(false);
+
+  const presenceByProject = useMemo(
+    () => groupPresenceByProject(teamPresence, cloudEmail ?? undefined),
+    [teamPresence, cloudEmail],
+  );
+
+  const effortSummaries = useMemo(
+    () => computeProjectEffortSummaries(projects, teamActivityLogs),
+    [projects, teamActivityLogs],
+  );
+
+  const totalMonthEffortSeconds = useMemo(
+    () => effortSummaries.reduce((acc, s) => acc + s.totalSeconds, 0),
+    [effortSummaries],
+  );
+
+  const actionLabel = (action: TeamActivityAction): string => {
+    if (action === 'open') return 'Paneli açtı';
+    if (action === 'close') return 'Oturumu kapattı';
+    if (action === 'task_done') return 'Görev tamamladı';
+    if (action === 'screenshot') return 'Ekran görüntüsü aldı';
+    return 'Erişim iptal edildi';
+  };
+
+  const handleInviteSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!onInviteTeamMember) return;
+    setInviting(true);
+    setInviteFeedback(null);
+    try {
+      await onInviteTeamMember({
+        email: inviteEmail,
+        displayName: inviteName,
+        role: inviteRole,
+        allowedProjectIds: projects.map((p) => p.id),
+      });
+      setInviteEmail('');
+      setInviteName('');
+      setInviteFeedback({ ok: true, msg: 'Ekip üyesi eklendi ve yetkilendirildi.' });
+    } catch (err) {
+      setInviteFeedback({
+        ok: false,
+        msg: err instanceof Error ? err.message : 'Ekip üyesi eklenemedi.',
+      });
+    } finally {
+      setInviting(false);
+    }
+  };
 
   // Tasks Center state
   const [quickTaskProjectId, setQuickTaskProjectId] = useState<string>('');
@@ -431,6 +529,13 @@ export function Dashboard({
   return (
     <div className="dashboard">
       <div className="dashboard-inner">
+        {revokedNotice && (
+          <div className="revoked-banner" role="alert">
+            <ShieldOff size={16} />
+            <span>{revokedNotice}</span>
+          </div>
+        )}
+
         {/* Hero Header */}
         <header className="dashboard-header">
           <div className="dashboard-title-block">
@@ -640,6 +745,23 @@ export function Dashboard({
             <span>{t.tabRenewalsCenter}</span>
             {stats.upcomingRenewalsCount > 0 && (
               <span className="subtab-count rose">{stats.upcomingRenewalsCount}</span>
+            )}
+          </button>
+
+          <button
+            type="button"
+            className={`dash-subtab ${subTab === 'team' ? 'active' : ''}`}
+            onClick={() => {
+              setSubTab('team');
+              onRefreshTeam?.();
+            }}
+          >
+            <Users size={15} />
+            <span>Ekip &amp; Efor</span>
+            {(teamPresence.length > 0 || teamMembers.length > 0) && (
+              <span className="subtab-count green">
+                {teamPresence.length > 0 ? `${teamPresence.length} canlı` : teamMembers.length}
+              </span>
             )}
           </button>
         </nav>
@@ -923,6 +1045,21 @@ export function Dashboard({
                         </div>
 
                         <div className="dash-card-badges-right">
+                          {presenceByProject[project.id]?.length > 0 && (
+                            <span
+                              className="presence-live-badge"
+                              title={`Şu an açık: ${presenceByProject[project.id]
+                                .map((pr) => pr.memberName || pr.memberEmail)
+                                .join(', ')}`}
+                            >
+                              <span className="presence-live-dot" />
+                              <span>
+                                {presenceByProject[project.id][0].memberName ||
+                                  presenceByProject[project.id][0].memberEmail.split('@')[0]}{' '}
+                                açık
+                              </span>
+                            </span>
+                          )}
                           {project.proxyUrl && (
                             <span className="proxy-badge" title={`İzole Proxy: ${project.proxyUrl}`}>
                               <Shield size={10} />
@@ -1660,6 +1797,274 @@ export function Dashboard({
                 </table>
               </div>
             )}
+          </section>
+        )}
+
+        {/* ==================== SUBTAB 4: TEAM, PRESENCE, KILL SWITCH & EFFORT ==================== */}
+        {subTab === 'team' && (
+          <section className="center-panel team-suite" aria-label="Ekip ve Efor Merkezi">
+            <div className="team-suite-head">
+              <div>
+                <h2 className="team-suite-title">Ajans Ekip Komuta &amp; Efor Merkezi</h2>
+                <p className="team-suite-sub">
+                  Canlı panel çakışma önleme, uzaktan erişim iptali (Kill Switch), ekip aktivite kaydı
+                  ve müşteri bazlı otomatik saatlik kârlılık takibi.
+                </p>
+              </div>
+              <div className="team-suite-head-actions">
+                {cloudEmail ? (
+                  <button type="button" className="btn-secondary btn-xs" onClick={onRefreshTeam}>
+                    <RefreshCw size={13} />
+                    <span>Canlı Yenile</span>
+                  </button>
+                ) : (
+                  onOpenCloud && (
+                    <button type="button" className="btn-primary btn-xs" onClick={onOpenCloud}>
+                      <Users size={13} />
+                      <span>Bulut Ekibini Bağla</span>
+                    </button>
+                  )
+                )}
+              </div>
+            </div>
+
+            {/* 1. Live Presence Strip ("Who is currently inside which panel?") */}
+            <div className="team-panel-card">
+              <div className="team-card-head">
+                <div className="team-card-title">
+                  <span className="presence-live-dot" />
+                  <span>Şu An Kim Hangi Panelde? (Çakışma Önleme)</span>
+                </div>
+                <span className="rail-count">{teamPresence.length} aktif oturum</span>
+              </div>
+              {teamPresence.length > 0 ? (
+                <div className="presence-chips">
+                  {teamPresence.map((pr) => (
+                    <div
+                      key={`${pr.memberEmail}-${pr.projectId}`}
+                      className="presence-chip-card"
+                    >
+                      <span className="presence-live-dot" />
+                      <strong>{pr.memberName || pr.memberEmail.split('@')[0]}</strong>
+                      <span className="presence-arrow">→</span>
+                      <span className="presence-proj">{pr.projectName}</span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="insight-empty">
+                  Şu an başka bir ekip üyesinin açık oturumu görünmüyor. Ekip üyeleri bir paneli
+                  açtığında hem burada hem de ilgili proje kartının üzerinde canlı görünür.
+                </div>
+              )}
+            </div>
+
+            <div className="team-two-col">
+              {/* 2. Team Members & 1-Click Remote Kill Switch */}
+              <div className="team-panel-card">
+                <div className="team-card-head">
+                  <div className="team-card-title">
+                    <Shield size={14} />
+                    <span>Ekip Üyeleri &amp; Uzaktan Erişim İptali (Kill Switch)</span>
+                  </div>
+                  <span className="rail-count">{teamMembers.length} üye</span>
+                </div>
+
+                <form className="team-invite-form" onSubmit={(e) => void handleInviteSubmit(e)}>
+                  <input
+                    type="email"
+                    className="form-input"
+                    placeholder="calisan@ajans.com"
+                    value={inviteEmail}
+                    onChange={(e) => setInviteEmail(e.target.value)}
+                    required
+                  />
+                  <input
+                    type="text"
+                    className="form-input"
+                    placeholder="Ad Soyad"
+                    value={inviteName}
+                    onChange={(e) => setInviteName(e.target.value)}
+                  />
+                  <select
+                    className="status-filter-select"
+                    value={inviteRole}
+                    onChange={(e) => setInviteRole(e.target.value as 'member' | 'manager')}
+                  >
+                    <option value="member">Çalışan</option>
+                    <option value="manager">Yönetici</option>
+                  </select>
+                  <button type="submit" className="btn-primary btn-xs" disabled={inviting || !cloudEmail}>
+                    <UserPlus size={13} />
+                    <span>{inviting ? 'Ekleniyor...' : 'Ekle'}</span>
+                  </button>
+                </form>
+
+                {inviteFeedback && (
+                  <div className={`team-feedback ${inviteFeedback.ok ? 'ok' : 'err'}`}>
+                    {inviteFeedback.msg}
+                  </div>
+                )}
+
+                {!cloudEmail && (
+                  <div className="insight-empty">
+                    Ekip üyesi eklemek ve uzaktan erişim iptali kullanmak için sol alttaki{' '}
+                    <strong>Bulut</strong> butonundan hesabınıza giriş yapın.
+                  </div>
+                )}
+
+                {teamMembers.length > 0 && (
+                  <div className="team-members-list">
+                    {teamMembers.map((m) => (
+                      <div
+                        key={m.id}
+                        className={`team-member-row ${m.status === 'revoked' ? 'is-revoked' : ''}`}
+                      >
+                        <div className="tm-info">
+                          <strong>{m.displayName || m.memberEmail}</strong>
+                          <span>
+                            {m.memberEmail} · {m.role === 'manager' ? 'Yönetici' : 'Çalışan'}
+                          </span>
+                        </div>
+                        <div className="tm-actions">
+                          <span className={`tm-status ${m.status}`}>
+                            {m.status === 'active' ? 'Aktif' : 'İptal Edildi'}
+                          </span>
+                          {onToggleTeamMemberStatus && (
+                            <button
+                              type="button"
+                              className={`btn-xs ${
+                                m.status === 'active' ? 'btn-danger-soft' : 'btn-secondary'
+                              }`}
+                              onClick={() =>
+                                void onToggleTeamMemberStatus(
+                                  m.id,
+                                  m.status === 'active' ? 'revoked' : 'active',
+                                )
+                              }
+                            >
+                              <ShieldOff size={12} />
+                              <span>{m.status === 'active' ? 'Erişimi Kapat' : 'Yeniden Aç'}</span>
+                            </button>
+                          )}
+                          {onRemoveTeamMember && (
+                            <button
+                              type="button"
+                              className="btn-secondary btn-xs"
+                              title="Üyeyi Sil"
+                              onClick={() => void onRemoveTeamMember(m.id)}
+                            >
+                              <Trash2 size={12} />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* 3. Live Audit Log */}
+              <div className="team-panel-card">
+                <div className="team-card-head">
+                  <div className="team-card-title">
+                    <Clock size={14} />
+                    <span>Canlı Ekip Aktivite &amp; Denetim Kaydı</span>
+                  </div>
+                  <span className="rail-count">{teamActivityLogs.length} olay</span>
+                </div>
+
+                {teamActivityLogs.length > 0 ? (
+                  <div className="team-audit-list">
+                    {teamActivityLogs.slice(0, 18).map((log) => (
+                      <div key={log.id} className="team-audit-row">
+                        <span
+                          className={`rail-act-dot ${
+                            log.action === 'revoke'
+                              ? 'down'
+                              : log.action === 'task_done'
+                                ? 'up'
+                                : log.action === 'close'
+                                  ? 'warn'
+                                  : 'info'
+                          }`}
+                        />
+                        <div className="team-audit-body">
+                          <div className="team-audit-line">
+                            <strong>{log.memberName || log.memberEmail}</strong> ·{' '}
+                            <span className="team-audit-proj">{log.projectName}</span> ·{' '}
+                            <span>{actionLabel(log.action)}</span>
+                            {log.durationSeconds > 0 && (
+                              <span className="team-dur-pill">
+                                {formatDuration(log.durationSeconds)}
+                              </span>
+                            )}
+                          </div>
+                          <span className="rail-act-meta">{formatActivityDate(log.createdAt)}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="insight-empty">
+                    Henüz oturum kaydı yok. Bir müşteri panelini açıp kapattığınızda otomatik olarak
+                    süre ve aktivite burada görünür.
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* 4. Automatic Client Effort & Profitability Table */}
+            <div className="team-panel-card">
+              <div className="team-card-head">
+                <div className="team-card-title">
+                  <Wallet size={14} />
+                  <span>Otomatik Müşteri Efor &amp; Kârlılık Analizi (Bu Ay)</span>
+                </div>
+                <span className="rail-count">
+                  Toplam Efor: {formatDuration(totalMonthEffortSeconds)}
+                </span>
+              </div>
+
+              <div className="dash-table-wrap">
+                <table className="dash-table">
+                  <thead>
+                    <tr>
+                      <th>Proje</th>
+                      <th>Oturum</th>
+                      <th>Bu Ay Efor</th>
+                      <th>Aylık Ücret (MRR)</th>
+                      <th style={{ textAlign: 'right' }}>Efektif Saatlik Kazanç</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {effortSummaries.map((row) => (
+                      <tr key={row.projectId}>
+                        <td className="dt-proj-name">{row.projectName}</td>
+                        <td className="dt-muted">{row.sessionCount}</td>
+                        <td>
+                          <strong>{row.totalSeconds > 0 ? formatDuration(row.totalSeconds) : '—'}</strong>
+                        </td>
+                        <td>
+                          {row.monthlyFee > 0
+                            ? `₺${row.monthlyFee.toLocaleString('tr-TR')}`
+                            : '—'}
+                        </td>
+                        <td style={{ textAlign: 'right' }}>
+                          {row.effectiveHourlyRate !== null ? (
+                            <span className={`profit-pill ${row.profitability}`}>
+                              ₺{row.effectiveHourlyRate.toLocaleString('tr-TR')} / saat
+                            </span>
+                          ) : (
+                            <span className="dt-muted">—</span>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
           </section>
         )}
       </div>

@@ -4211,3 +4211,287 @@ textarea:focus-visible {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* ==========================================================================
+   Agency Team Suite — Live Presence, Kill Switch, Audit Log & Effort Analysis
+   ========================================================================== */
+.revoked-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: rgba(239, 68, 68, 0.14);
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  color: #f87171;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 14px;
+}
+
+.presence-live-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  background: rgba(16, 185, 129, 0.16);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  color: #10b981;
+  white-space: nowrap;
+}
+
+.presence-live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #10b981;
+  flex-shrink: 0;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22);
+}
+
+.subtab-count.green {
+  background: rgba(16, 185, 129, 0.16);
+  color: #10b981;
+}
+
+.team-suite {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.team-suite-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.team-suite-title {
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.team-suite-sub {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  margin-top: 3px;
+}
+
+.team-panel-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.team-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.team-card-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.presence-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.presence-chip-card {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 12px;
+  border-radius: 10px;
+  background: var(--bg-canvas);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  font-size: 12px;
+  color: var(--text-primary);
+}
+
+.presence-arrow {
+  color: var(--text-muted);
+}
+
+.presence-proj {
+  color: #10b981;
+  font-weight: 600;
+}
+
+.team-two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.team-invite-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 110px auto;
+  gap: 8px;
+  align-items: center;
+}
+
+.team-feedback {
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.team-feedback.ok { background: rgba(16, 185, 129, 0.14); color: #10b981; }
+.team-feedback.err { background: rgba(239, 68, 68, 0.14); color: #f87171; }
+
+.team-members-list,
+.team-audit-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.team-member-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bg-canvas);
+  border: 1px solid var(--border);
+}
+
+.team-member-row.is-revoked {
+  opacity: 0.72;
+  border-color: rgba(239, 68, 68, 0.3);
+}
+
+.tm-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.tm-info strong {
+  font-size: 12.5px;
+  color: var(--text-primary);
+}
+
+.tm-info span {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.tm-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tm-status {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+.tm-status.active { background: rgba(16, 185, 129, 0.14); color: #10b981; }
+.tm-status.revoked { background: rgba(239, 68, 68, 0.14); color: #ef4444; }
+
+.btn-danger-soft {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 9px;
+  border-radius: 7px;
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  background: rgba(239, 68, 68, 0.12);
+  color: #f87171;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-danger-soft:hover {
+  background: rgba(239, 68, 68, 0.22);
+}
+
+.team-audit-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: var(--bg-canvas);
+  border: 1px solid var(--border);
+}
+
+.team-audit-body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.team-audit-line {
+  font-size: 12px;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.team-audit-proj {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.team-dur-pill {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(245, 158, 11, 0.15);
+  color: #f59e0b;
+}
+
+.profit-pill {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+.profit-pill.healthy { background: rgba(16, 185, 129, 0.14); color: #10b981; }
+.profit-pill.tight { background: rgba(245, 158, 11, 0.15); color: #f59e0b; }
+.profit-pill.low { background: rgba(239, 68, 68, 0.15); color: #ef4444; }
+
+@media (max-width: 960px) {
+  .team-two-col {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .team-invite-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
