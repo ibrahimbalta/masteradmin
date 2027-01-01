@@ -725,6 +725,15 @@ export function App() {
                   await cloudClient.removeTeamMember(cloudSession, memberId);
                   await refreshTeamTelemetry();
                 }}
+                onUpdateTeamMemberProjects={async (memberId, allowedProjectIds) => {
+                  if (!cloudSession) return;
+                  await cloudClient.updateTeamMemberProjects(
+                    cloudSession,
+                    memberId,
+                    allowedProjectIds,
+                  );
+                  await refreshTeamTelemetry();
+                }}
               />
             ) : activeTab?.loadError ? (
               <ErrorBanner

@@ -124,3 +124,21 @@ create policy "Workspace participants upsert own presence"
     public.is_workspace_participant(workspace_id)
     and lower(member_email) = lower(coalesce(auth.jwt() ->> 'email', ''))
   );
+
+-- RLS: Allow active team members to read assigned projects from their agency workspace
+drop policy if exists "Active team members read assigned agency projects" on public.projects;
+create policy "Active team members read assigned agency projects"
+  on public.projects
+  for select
+  using (
+    exists (
+      select 1 from public.team_members tm
+      where tm.workspace_id = projects.workspace_id
+        and lower(tm.member_email) = lower(coalesce(auth.jwt() ->> 'email', ''))
+        and tm.status = 'active'
+        and (
+          coalesce(array_length(tm.allowed_project_ids, 1), 0) = 0
+          or projects.client_id = any(tm.allowed_project_ids)
+        )
+    )
+  );

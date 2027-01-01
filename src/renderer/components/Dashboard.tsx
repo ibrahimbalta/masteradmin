@@ -85,6 +85,7 @@ interface DashboardProps {
   }) => Promise<void>;
   onToggleTeamMemberStatus?: (memberId: string, status: 'active' | 'revoked') => Promise<void>;
   onRemoveTeamMember?: (memberId: string) => Promise<void>;
+  onUpdateTeamMemberProjects?: (memberId: string, allowedProjectIds: string[]) => Promise<void>;
 }
 
 function getHostname(url: string): string {
@@ -178,6 +179,7 @@ export function Dashboard({
   onInviteTeamMember,
   onToggleTeamMemberStatus,
   onRemoveTeamMember,
+  onUpdateTeamMemberProjects,
 }: DashboardProps) {
   const { t } = useI18n();
   const [subTab, setSubTab] = useState<DashboardSubTab>('projects');
@@ -188,12 +190,51 @@ export function Dashboard({
   const [selectedStatus, setSelectedStatus] = useState<ProjectStatus | 'ALL'>('ALL');
   const [query, setQuery] = useState('');
 
-  // Team invite form state
+  // Team invite & project assignment picker state
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteName, setInviteName] = useState('');
   const [inviteRole, setInviteRole] = useState<'member' | 'manager'>('member');
   const [inviteFeedback, setInviteFeedback] = useState<{ ok: boolean; msg: string } | null>(null);
   const [inviting, setInviting] = useState(false);
+  const [editingMemberId, setEditingMemberId] = useState<string | null>(null);
+  const [memberDraftProjectIds, setMemberDraftProjectIds] = useState<string[]>([]);
+  const [savingMemberProjects, setSavingMemberProjects] = useState(false);
+
+  const openMemberProjectPicker = (member: TeamMemberRecord) => {
+    if (editingMemberId === member.id) {
+      setEditingMemberId(null);
+      return;
+    }
+    setEditingMemberId(member.id);
+    setMemberDraftProjectIds(
+      member.allowedProjectIds.length > 0
+        ? member.allowedProjectIds
+        : projects.map((p) => p.id),
+    );
+  };
+
+  const toggleDraftProject = (projectId: string) => {
+    setMemberDraftProjectIds((prev) =>
+      prev.includes(projectId) ? prev.filter((id) => id !== projectId) : [...prev, projectId],
+    );
+  };
+
+  const saveMemberProjects = async (memberId: string) => {
+    if (!onUpdateTeamMemberProjects) return;
+    setSavingMemberProjects(true);
+    try {
+      await onUpdateTeamMemberProjects(memberId, memberDraftProjectIds);
+      setEditingMemberId(null);
+      setInviteFeedback({ ok: true, msg: 'Üyenin proje yetkileri güncellendi.' });
+    } catch (err) {
+      setInviteFeedback({
+        ok: false,
+        msg: err instanceof Error ? err.message : 'Proje yetkileri kaydedilemedi.',
+      });
+    } finally {
+      setSavingMemberProjects(false);
+    }
+  };
 
   const presenceByProject = useMemo(
     () => groupPresenceByProject(teamPresence, cloudEmail ?? undefined),
@@ -815,141 +856,152 @@ export function Dashboard({
               </section>
             )}
 
-            {/* Smart Quick Filters + View Switcher + Sort */}
-            <section className="smart-toolbar" aria-label="Hızlı Filtreler">
-              <div className="smart-pills">
-                <button
-                  type="button"
-                  className={`smart-pill ${smartFilter === 'all' ? 'active' : ''}`}
-                  onClick={() => setSmartFilter('all')}
-                >
-                  {t.smartAll}
-                </button>
-                <button
-                  type="button"
-                  className={`smart-pill ${smartFilter === 'down' ? 'active' : ''}`}
-                  onClick={() => setSmartFilter('down')}
-                >
-                  <span>{t.smartDown}</span>
-                  {stats.downCount > 0 && <span className="smart-badge rose">{stats.downCount}</span>}
-                </button>
-                <button
-                  type="button"
-                  className={`smart-pill ${smartFilter === 'renewals' ? 'active' : ''}`}
-                  onClick={() => setSmartFilter('renewals')}
-                >
-                  <span>{t.smartRenewals}</span>
-                  {derivedMetrics.projectsWithRenewals > 0 && (
-                    <span className="smart-badge amber">{derivedMetrics.projectsWithRenewals}</span>
+            {/* Unified Clean Filter Toolbar (Single Surface, Zero Duplicate Pills) */}
+            <section className="dash-filter-card" aria-label={t.projects}>
+              <div className="dash-filter-top">
+                <div className="search-box dash-search-box">
+                  <Search size={14} className="search-icon" />
+                  <input
+                    type="text"
+                    className="search-input dash-search-input"
+                    placeholder={t.searchProjectsPlaceholder}
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                  />
+                  {query && (
+                    <button
+                      type="button"
+                      className="search-clear-btn"
+                      title={t.clearSearch}
+                      onClick={() => setQuery('')}
+                    >
+                      <X size={12} />
+                    </button>
                   )}
-                </button>
-                <button
-                  type="button"
-                  className={`smart-pill ${smartFilter === 'tasks' ? 'active' : ''}`}
-                  onClick={() => setSmartFilter('tasks')}
-                >
-                  <span>{t.smartOpenTasks}</span>
-                  {derivedMetrics.projectsWithOpenTasks > 0 && (
-                    <span className="smart-badge blue">{derivedMetrics.projectsWithOpenTasks}</span>
-                  )}
-                </button>
-              </div>
+                </div>
 
-              <div className="smart-controls">
-                <div className="sort-select-wrap">
-                  <ArrowUpDown size={13} className="sort-icon" />
+                <div className="dash-filter-right">
                   <select
-                    className="status-filter-select sort-select"
-                    value={sortMode}
-                    onChange={(e) => setSortMode(e.target.value as SortMode)}
-                    aria-label="Sıralama"
+                    className="status-filter-select"
+                    value={selectedStatus}
+                    onChange={(e) => setSelectedStatus(e.target.value as ProjectStatus | 'ALL')}
+                    aria-label="Proje Durumu"
                   >
-                    <option value="default">{t.sortDefault}</option>
-                    <option value="name">{t.sortName}</option>
-                    <option value="renewal">{t.sortRenewal}</option>
-                    <option value="tasks">{t.sortTasks}</option>
-                    <option value="latency">{t.sortLatency}</option>
+                    <option value="ALL">{t.allStatuses}</option>
+                    {(Object.keys(PROJECT_STATUS_META) as ProjectStatus[]).map((st) => (
+                      <option key={st} value={st}>
+                        {t.statusLabels[st]}
+                      </option>
+                    ))}
                   </select>
+
+                  <div className="sort-select-wrap">
+                    <ArrowUpDown size={13} className="sort-icon" />
+                    <select
+                      className="status-filter-select sort-select"
+                      value={sortMode}
+                      onChange={(e) => setSortMode(e.target.value as SortMode)}
+                      aria-label="Sıralama"
+                    >
+                      <option value="default">{t.sortDefault}</option>
+                      <option value="name">{t.sortName}</option>
+                      <option value="renewal">{t.sortRenewal}</option>
+                      <option value="tasks">{t.sortTasks}</option>
+                      <option value="latency">{t.sortLatency}</option>
+                    </select>
+                  </div>
+
+                  <div className="view-toggle" role="group" aria-label="Görünüm Modu">
+                    <button
+                      type="button"
+                      className={`view-toggle-btn ${viewMode === 'grid' ? 'active' : ''}`}
+                      title={t.viewGrid}
+                      onClick={() => setViewMode('grid')}
+                    >
+                      <LayoutGrid size={15} />
+                    </button>
+                    <button
+                      type="button"
+                      className={`view-toggle-btn ${viewMode === 'table' ? 'active' : ''}`}
+                      title={t.viewTable}
+                      onClick={() => setViewMode('table')}
+                    >
+                      <List size={15} />
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div className="dash-filter-bottom">
+                <div className="filter-pills">
+                  <button
+                    type="button"
+                    className={`category-pill ${
+                      selectedCategory === 'ALL' && smartFilter === 'all' ? 'active' : ''
+                    }`}
+                    onClick={() => {
+                      setSelectedCategory('ALL');
+                      setSmartFilter('all');
+                    }}
+                  >
+                    <span>{t.all}</span>
+                    <span className="pill-count">{projects.length}</span>
+                  </button>
+                  {categoryCounts.map(([cat, count]) => (
+                    <button
+                      key={cat}
+                      type="button"
+                      className={`category-pill ${selectedCategory === cat ? 'active' : ''}`}
+                      onClick={() => {
+                        setSelectedCategory(cat);
+                        setSmartFilter('all');
+                      }}
+                    >
+                      <span>{cat}</span>
+                      <span className="pill-count">{count}</span>
+                    </button>
+                  ))}
                 </div>
 
-                <div className="view-toggle" role="group" aria-label="Görünüm Modu">
+                <div className="dash-filter-divider" aria-hidden="true" />
+
+                <div className="smart-pills compact">
                   <button
                     type="button"
-                    className={`view-toggle-btn ${viewMode === 'grid' ? 'active' : ''}`}
-                    title={t.viewGrid}
-                    onClick={() => setViewMode('grid')}
+                    className={`smart-pill ${smartFilter === 'down' ? 'active' : ''}`}
+                    onClick={() => setSmartFilter(smartFilter === 'down' ? 'all' : 'down')}
                   >
-                    <LayoutGrid size={15} />
+                    <span>{t.smartDown}</span>
+                    {stats.downCount > 0 && (
+                      <span className="smart-badge rose">{stats.downCount}</span>
+                    )}
                   </button>
                   <button
                     type="button"
-                    className={`view-toggle-btn ${viewMode === 'table' ? 'active' : ''}`}
-                    title={t.viewTable}
-                    onClick={() => setViewMode('table')}
+                    className={`smart-pill ${smartFilter === 'renewals' ? 'active' : ''}`}
+                    onClick={() => setSmartFilter(smartFilter === 'renewals' ? 'all' : 'renewals')}
                   >
-                    <List size={15} />
+                    <span>{t.smartRenewals}</span>
+                    {derivedMetrics.projectsWithRenewals > 0 && (
+                      <span className="smart-badge amber">
+                        {derivedMetrics.projectsWithRenewals}
+                      </span>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    className={`smart-pill ${smartFilter === 'tasks' ? 'active' : ''}`}
+                    onClick={() => setSmartFilter(smartFilter === 'tasks' ? 'all' : 'tasks')}
+                  >
+                    <span>{t.smartOpenTasks}</span>
+                    {derivedMetrics.projectsWithOpenTasks > 0 && (
+                      <span className="smart-badge blue">
+                        {derivedMetrics.projectsWithOpenTasks}
+                      </span>
+                    )}
                   </button>
                 </div>
               </div>
-            </section>
-
-            {/* Search & Category Filter Bar */}
-            <section className="dashboard-filters" aria-label={t.projects}>
-              <div className="search-box dash-search-box">
-                <Search size={14} className="search-icon" />
-                <input
-                  type="text"
-                  className="search-input dash-search-input"
-                  placeholder={t.searchProjectsPlaceholder}
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                />
-                {query && (
-                  <button
-                    type="button"
-                    className="search-clear-btn"
-                    title={t.clearSearch}
-                    onClick={() => setQuery('')}
-                  >
-                    <X size={12} />
-                  </button>
-                )}
-              </div>
-
-              <div className="filter-pills">
-                <button
-                  type="button"
-                  className={`category-pill ${selectedCategory === 'ALL' ? 'active' : ''}`}
-                  onClick={() => setSelectedCategory('ALL')}
-                >
-                  <span>{t.all}</span>
-                  <span className="pill-count">{projects.length}</span>
-                </button>
-                {categoryCounts.map(([cat, count]) => (
-                  <button
-                    key={cat}
-                    type="button"
-                    className={`category-pill ${selectedCategory === cat ? 'active' : ''}`}
-                    onClick={() => setSelectedCategory(cat)}
-                  >
-                    <span>{cat}</span>
-                    <span className="pill-count">{count}</span>
-                  </button>
-                ))}
-              </div>
-
-              <select
-                className="status-filter-select"
-                value={selectedStatus}
-                onChange={(e) => setSelectedStatus(e.target.value as ProjectStatus | 'ALL')}
-              >
-                <option value="ALL">{t.allStatuses}</option>
-                {(Object.keys(PROJECT_STATUS_META) as ProjectStatus[]).map((st) => (
-                  <option key={st} value={st}>
-                    {t.statusLabels[st]}
-                  </option>
-                ))}
-              </select>
             </section>
 
             {/* 2-Column Command Center Workspace: Main Projects + Right Telemetry Rail */}
@@ -1915,51 +1967,142 @@ export function Dashboard({
 
                 {teamMembers.length > 0 && (
                   <div className="team-members-list">
-                    {teamMembers.map((m) => (
-                      <div
-                        key={m.id}
-                        className={`team-member-row ${m.status === 'revoked' ? 'is-revoked' : ''}`}
-                      >
-                        <div className="tm-info">
-                          <strong>{m.displayName || m.memberEmail}</strong>
-                          <span>
-                            {m.memberEmail} · {m.role === 'manager' ? 'Yönetici' : 'Çalışan'}
-                          </span>
-                        </div>
-                        <div className="tm-actions">
-                          <span className={`tm-status ${m.status}`}>
-                            {m.status === 'active' ? 'Aktif' : 'İptal Edildi'}
-                          </span>
-                          {onToggleTeamMemberStatus && (
-                            <button
-                              type="button"
-                              className={`btn-xs ${
-                                m.status === 'active' ? 'btn-danger-soft' : 'btn-secondary'
-                              }`}
-                              onClick={() =>
-                                void onToggleTeamMemberStatus(
-                                  m.id,
-                                  m.status === 'active' ? 'revoked' : 'active',
-                                )
-                              }
-                            >
-                              <ShieldOff size={12} />
-                              <span>{m.status === 'active' ? 'Erişimi Kapat' : 'Yeniden Aç'}</span>
-                            </button>
+                    {teamMembers.map((m) => {
+                      const assignedCount =
+                        m.allowedProjectIds.length > 0
+                          ? m.allowedProjectIds.length
+                          : projects.length;
+                      const isEditing = editingMemberId === m.id;
+                      return (
+                        <div
+                          key={m.id}
+                          className={`team-member-wrap ${m.status === 'revoked' ? 'is-revoked' : ''}`}
+                        >
+                          <div className="team-member-row">
+                            <div className="tm-info">
+                              <strong>{m.displayName || m.memberEmail}</strong>
+                              <span>
+                                {m.memberEmail} · {m.role === 'manager' ? 'Yönetici' : 'Çalışan'} ·{' '}
+                                {assignedCount}/{projects.length} proje
+                              </span>
+                            </div>
+                            <div className="tm-actions">
+                              <span className={`tm-status ${m.status}`}>
+                                {m.status === 'active' ? 'Aktif' : 'İptal Edildi'}
+                              </span>
+                              {onUpdateTeamMemberProjects && (
+                                <button
+                                  type="button"
+                                  className={`btn-xs ${isEditing ? 'btn-primary' : 'btn-secondary'}`}
+                                  onClick={() => openMemberProjectPicker(m)}
+                                >
+                                  <FolderKanban size={12} />
+                                  <span>Projeler ({assignedCount})</span>
+                                </button>
+                              )}
+                              {onToggleTeamMemberStatus && (
+                                <button
+                                  type="button"
+                                  className={`btn-xs ${
+                                    m.status === 'active' ? 'btn-danger-soft' : 'btn-secondary'
+                                  }`}
+                                  onClick={() =>
+                                    void onToggleTeamMemberStatus(
+                                      m.id,
+                                      m.status === 'active' ? 'revoked' : 'active',
+                                    )
+                                  }
+                                >
+                                  <ShieldOff size={12} />
+                                  <span>
+                                    {m.status === 'active' ? 'Erişimi Kapat' : 'Yeniden Aç'}
+                                  </span>
+                                </button>
+                              )}
+                              {onRemoveTeamMember && (
+                                <button
+                                  type="button"
+                                  className="btn-secondary btn-xs"
+                                  title="Üyeyi Sil"
+                                  onClick={() => void onRemoveTeamMember(m.id)}
+                                >
+                                  <Trash2 size={12} />
+                                </button>
+                              )}
+                            </div>
+                          </div>
+
+                          {isEditing && (
+                            <div className="tm-project-picker">
+                              <div className="tm-picker-head">
+                                <span>
+                                  {m.displayName || m.memberEmail} hangi projeleri görebilsin?
+                                </span>
+                                <div className="tm-picker-quick">
+                                  <button
+                                    type="button"
+                                    className="insight-link-btn"
+                                    onClick={() =>
+                                      setMemberDraftProjectIds(projects.map((p) => p.id))
+                                    }
+                                  >
+                                    Tümünü Seç
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="insight-link-btn"
+                                    onClick={() => setMemberDraftProjectIds([])}
+                                  >
+                                    Temizle
+                                  </button>
+                                </div>
+                              </div>
+                              <div className="tm-picker-grid">
+                                {projects.map((proj) => {
+                                  const checked = memberDraftProjectIds.includes(proj.id);
+                                  return (
+                                    <label
+                                      key={proj.id}
+                                      className={`tm-picker-item ${checked ? 'checked' : ''}`}
+                                    >
+                                      <input
+                                        type="checkbox"
+                                        checked={checked}
+                                        onChange={() => toggleDraftProject(proj.id)}
+                                      />
+                                      <span className="tm-picker-name">{proj.name}</span>
+                                      <span className="tm-picker-cat">{proj.category}</span>
+                                    </label>
+                                  );
+                                })}
+                              </div>
+                              <div className="tm-picker-foot">
+                                <button
+                                  type="button"
+                                  className="btn-secondary btn-xs"
+                                  onClick={() => setEditingMemberId(null)}
+                                >
+                                  Vazgeç
+                                </button>
+                                <button
+                                  type="button"
+                                  className="btn-primary btn-xs"
+                                  disabled={savingMemberProjects}
+                                  onClick={() => void saveMemberProjects(m.id)}
+                                >
+                                  <CheckCircle2 size={12} />
+                                  <span>
+                                    {savingMemberProjects
+                                      ? 'Kaydediliyor...'
+                                      : `Kaydet (${memberDraftProjectIds.length} proje)`}
+                                  </span>
+                                </button>
+                              </div>
+                            </div>
                           )}
-                          {onRemoveTeamMember && (
-                            <button
-                              type="button"
-                              className="btn-secondary btn-xs"
-                              title="Üyeyi Sil"
-                              onClick={() => void onRemoveTeamMember(m.id)}
-                            >
-                              <Trash2 size={12} />
-                            </button>
-                          )}
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
               </div>

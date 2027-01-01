@@ -16,6 +16,8 @@ export interface CloudSession {
   email: string;
   plan: PlanTier;
   workspaceId: string | null;
+  isTeamMember?: boolean;
+  allowedProjectIds?: string[];
 }
 
 const SESSION_KEY = 'masteradmin_cloud_session_v1';
@@ -158,25 +160,42 @@ export class SupabaseCloudClient {
     userId: string,
     email: string,
   ): Promise<CloudSession> {
-    const [profileRes, wsRes] = await Promise.all([
+    const emailEnc = encodeURIComponent(email.toLowerCase());
+    const [profileRes, wsRes, memberRes] = await Promise.all([
       fetch(`${this.supabaseUrl}/rest/v1/profiles?id=eq.${userId}&select=plan`, {
         headers: this.headers(accessToken),
       }),
-      fetch(`${this.supabaseUrl}/rest/v1/workspaces?select=id&limit=1`, {
+      fetch(`${this.supabaseUrl}/rest/v1/workspaces?owner_id=eq.${userId}&select=id&limit=1`, {
         headers: this.headers(accessToken),
       }),
+      fetch(
+        `${this.supabaseUrl}/rest/v1/team_members?member_email=ilike.${emailEnc}&status=eq.active&select=workspace_id,allowed_project_ids&limit=1`,
+        {
+          headers: this.headers(accessToken),
+        },
+      ),
     ]);
 
     const profiles = profileRes.ok ? ((await profileRes.json()) as { plan?: PlanTier }[]) : [];
     const workspaces = wsRes.ok ? ((await wsRes.json()) as { id: string }[]) : [];
+    const memberships = memberRes.ok
+      ? ((await memberRes.json()) as { workspace_id: string; allowed_project_ids?: string[] }[])
+      : [];
+
+    const activeMembership = memberships[0];
+    const isTeamMember = Boolean(activeMembership?.workspace_id);
 
     return {
       accessToken,
       refreshToken,
       userId,
       email,
-      plan: profiles[0]?.plan ?? 'starter',
-      workspaceId: workspaces[0]?.id ?? null,
+      plan: isTeamMember ? 'agency' : (profiles[0]?.plan ?? 'starter'),
+      workspaceId: activeMembership?.workspace_id ?? workspaces[0]?.id ?? null,
+      isTeamMember,
+      allowedProjectIds: Array.isArray(activeMembership?.allowed_project_ids)
+        ? activeMembership.allowed_project_ids
+        : undefined,
     };
   }
 
@@ -239,7 +258,16 @@ export class SupabaseCloudClient {
       throw new Error('Bulut projeleri indirilemedi.');
     }
     const rows = (await res.json()) as { payload: Project }[];
-    return rows.map((r) => r.payload).filter(Boolean);
+    const list = rows.map((r) => r.payload).filter(Boolean);
+    if (
+      active.isTeamMember &&
+      Array.isArray(active.allowedProjectIds) &&
+      active.allowedProjectIds.length > 0
+    ) {
+      const allowed = new Set(active.allowedProjectIds);
+      return list.filter((p) => allowed.has(p.id));
+    }
+    return list;
   }
 
   private async authedFetch(
@@ -411,6 +439,24 @@ export class SupabaseCloudClient {
     });
     if (!res.ok) {
       throw new Error(`Üye durumu güncellenemedi (${res.status}).`);
+    }
+  }
+
+  async updateTeamMemberProjects(
+    session: CloudSession,
+    memberId: string,
+    allowedProjectIds: string[],
+  ): Promise<void> {
+    const idEnc = encodeURIComponent(memberId);
+    const { res } = await this.authedFetch(session, `/rest/v1/team_members?id=eq.${idEnc}`, {
+      method: 'PATCH',
+      headers: { Prefer: 'return=minimal' },
+      body: JSON.stringify({
+        allowed_project_ids: allowedProjectIds,
+      }),
+    });
+    if (!res.ok) {
+      throw new Error(`Proje atamaları kaydedilemedi (${res.status}).`);
     }
   }
 
