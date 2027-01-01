@@ -1646,6 +1646,107 @@ export function Dashboard({
                     )}
                   </section>
                 )}
+
+                {/* Team Members & Assigned Projects Card (fills right rail cleanly) */}
+                <section className="rail-card">
+                  <div className="rail-card-head">
+                    <div className="rail-card-title">
+                      <Users size={14} />
+                      <span>Çalışan Ekip &amp; Projeler</span>
+                    </div>
+                    <button
+                      type="button"
+                      className="insight-link-btn"
+                      onClick={() => {
+                        setSubTab('team');
+                        onRefreshTeam?.();
+                      }}
+                    >
+                      <span>Yönet</span>
+                      <ArrowRight size={12} />
+                    </button>
+                  </div>
+
+                  {teamMembers.length > 0 ? (
+                    <div className="rail-team-list">
+                      {teamMembers.map((m) => {
+                        const liveSessions = teamPresence.filter(
+                          (pr) =>
+                            pr.memberEmail.trim().toLowerCase() ===
+                            m.memberEmail.trim().toLowerCase(),
+                        );
+                        const assignedProjects =
+                          m.allowedProjectIds.length > 0
+                            ? projects.filter((p) => m.allowedProjectIds.includes(p.id))
+                            : projects;
+                        const assignedNames = assignedProjects.map((p) => p.name);
+                        const previewText =
+                          liveSessions.length > 0
+                            ? `Şu an açık: ${liveSessions.map((s) => s.projectName).join(', ')}`
+                            : assignedNames.length === 0
+                              ? 'Atanan proje yok'
+                              : assignedNames.length <= 3
+                                ? assignedNames.join(', ')
+                                : `${assignedNames.slice(0, 2).join(', ')} +${assignedNames.length - 2} proje`;
+
+                        return (
+                          <button
+                            key={m.id}
+                            type="button"
+                            className={`rail-team-row ${m.status === 'revoked' ? 'is-revoked' : ''}`}
+                            onClick={() => {
+                              setSubTab('team');
+                              onRefreshTeam?.();
+                            }}
+                          >
+                            <span
+                              className={`rail-act-dot ${
+                                m.status === 'revoked'
+                                  ? 'down'
+                                  : liveSessions.length > 0
+                                    ? 'up'
+                                    : 'info'
+                              }`}
+                            />
+                            <div className="rail-team-body">
+                              <div className="rail-team-top">
+                                <strong>{m.displayName || m.memberEmail.split('@')[0]}</strong>
+                                <span
+                                  className={`rail-team-badge ${
+                                    m.status === 'revoked'
+                                      ? 'revoked'
+                                      : liveSessions.length > 0
+                                        ? 'live'
+                                        : 'ok'
+                                  }`}
+                                >
+                                  {m.status === 'revoked'
+                                    ? 'Kapalı'
+                                    : liveSessions.length > 0
+                                      ? 'Canlı'
+                                      : `${assignedProjects.length} proje`}
+                                </span>
+                              </div>
+                              <span
+                                className={`rail-team-projects ${
+                                  liveSessions.length > 0 ? 'live' : ''
+                                }`}
+                                title={assignedNames.join(', ')}
+                              >
+                                {previewText}
+                              </span>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div className="insight-empty">
+                      Henüz ekip üyesi eklenmemiş. <strong>Yönet</strong> üzerinden çalışan ekleyip
+                      proje atayabilirsiniz.
+                    </div>
+                  )}
+                </section>
               </aside>
             </div>
           </>
