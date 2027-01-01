@@ -289,6 +289,88 @@ export function Dashboard({
     return { totalMrr, overdueCount, dueSoonTotal };
   }, [projects]);
 
+  const telemetryOverview = useMemo(() => {
+    const latencies: { name: string; ms: number; status: 'up' | 'down' }[] = [];
+    let pendingCount = 0;
+    for (const p of projects) {
+      const u = uptimeById[p.id];
+      if (!u || u.status === 'unknown' || u.status === 'checking') {
+        pendingCount++;
+      } else if (u.status === 'up' && typeof u.latencyMs === 'number') {
+        latencies.push({ name: p.name, ms: u.latencyMs, status: 'up' });
+      } else if (u.status === 'down') {
+        latencies.push({ name: p.name, ms: 0, status: 'down' });
+      }
+    }
+    const upLatencies = latencies.filter((l) => l.status === 'up' && l.ms > 0);
+    const avgLatencyMs =
+      upLatencies.length > 0
+        ? Math.round(upLatencies.reduce((acc, item) => acc + item.ms, 0) / upLatencies.length)
+        : 0;
+
+    // Build real activity feed from project logs + live uptime events
+    const feed: {
+      id: string;
+      project: Project;
+      title: string;
+      meta: string;
+      tone: 'up' | 'down' | 'warn' | 'info';
+    }[] = [];
+
+    for (const p of projects) {
+      const u = uptimeById[p.id];
+      if (u?.status === 'down') {
+        feed.push({
+          id: `down-${p.id}`,
+          project: p,
+          title: `${p.name} erişilemiyor`,
+          meta: 'Canlı Uptime',
+          tone: 'down',
+        });
+      }
+      if (p.logs && p.logs.length > 0) {
+        const latest = p.logs[0];
+        feed.push({
+          id: `log-${p.id}-${latest.id}`,
+          project: p,
+          title: `${p.name}: ${latest.text}`,
+          meta: latest.date || 'Kayıt',
+          tone: 'info',
+        });
+      }
+    }
+    for (const r of allRenewals.slice(0, 3)) {
+      if (r.daysLeft <= 30) {
+        feed.push({
+          id: `ren-${r.project.id}-${r.kind}`,
+          project: r.project,
+          title: `${r.project.name} · ${r.kind} (${formatDaysLeftLocal(r.daysLeft)})`,
+          meta: r.date,
+          tone: r.daysLeft <= 7 ? 'down' : 'warn',
+        });
+      }
+    }
+    if (feed.length === 0) {
+      for (const p of projects.slice(0, 4)) {
+        const u = uptimeById[p.id];
+        feed.push({
+          id: `proj-${p.id}`,
+          project: p,
+          title: `${p.name} izole oturum hazır`,
+          meta: u?.status === 'up' && u.latencyMs ? `${u.latencyMs}ms · Çevrimiçi` : p.category,
+          tone: u?.status === 'up' ? 'up' : 'info',
+        });
+      }
+    }
+
+    return {
+      avgLatencyMs,
+      pendingCount,
+      latencyBars: upLatencies.slice(0, 7),
+      activityFeed: feed.slice(0, 5),
+    };
+  }, [projects, uptimeById, allRenewals]);
+
   const openWhatsappPaymentReminder = (project: Project, kind: string, date: string) => {
     const feePart = project.renewals?.monthlyFee
       ? ` (₺${project.renewals.monthlyFee.toLocaleString('tr-TR')})`
@@ -349,6 +431,20 @@ export function Dashboard({
           </div>
 
           <div className="dashboard-header-actions">
+            <div
+              className={`dash-health-pill ${stats.downCount > 0 ? 'warn' : 'ok'}`}
+              title="Canlı sistem erişilebilirlik özeti"
+            >
+              <span className="dash-health-dot" />
+              <span>
+                {stats.downCount > 0
+                  ? `${stats.downCount} Site Erişilemiyor`
+                  : 'Sistem Çalışıyor'}
+              </span>
+              {telemetryOverview.avgLatencyMs > 0 && (
+                <span className="dash-health-ms">· {telemetryOverview.avgLatencyMs}ms</span>
+              )}
+            </div>
             <button type="button" className="btn-secondary btn-elevated" onClick={onCheckUptime}>
               <Activity size={14} className={isChecking ? 'spin' : ''} />
               <span>{isChecking ? t.checkingStatus : t.checkStatus}</span>
@@ -719,8 +815,11 @@ export function Dashboard({
               </select>
             </section>
 
-            {/* Projects Empty / Grid / Table */}
-            {filtered.length === 0 ? (
+            {/* 2-Column Command Center Workspace: Main Projects + Right Telemetry Rail */}
+            <div className="dash-command-layout">
+              <div className="dash-command-main">
+                {/* Projects Empty / Grid / Table */}
+                {filtered.length === 0 ? (
               <div className="dashboard-empty">
                 {projects.length === 0 ? (
                   <>
@@ -880,17 +979,57 @@ export function Dashboard({
                           className="telemetry-cell clickable"
                           onClick={() => onOpenTracking(project, 'info')}
                         >
-                          <span className="telemetry-lbl">Yenileme</span>
+                          <span className="telemetry-lbl">SSL &amp; Yenileme</span>
                           {alerts[0] ? (
                             <span className={`telemetry-val ${alerts[0].severity}`}>
                               {formatDaysLeftLocal(alerts[0].daysLeft)}
                             </span>
-                          ) : project.renewals?.domainExpiry || project.renewals?.hostingExpiry ? (
-                            <span className="telemetry-val up">Güncel</span>
+                          ) : project.renewals?.sslExpiry ||
+                            project.renewals?.domainExpiry ||
+                            project.renewals?.hostingExpiry ? (
+                            <span className="telemetry-val up">Geçerli SSL</span>
                           ) : (
                             <span className="telemetry-val muted">Tarih yok</span>
                           )}
                         </button>
+                      </div>
+
+                      {/* Uptime Health Bar */}
+                      <div className="dash-card-uptime-bar" aria-hidden="true">
+                        <div className="dash-uptime-track">
+                          <div
+                            className={`dash-uptime-fill ${
+                              uptime?.status === 'down'
+                                ? 'down'
+                                : uptime?.status === 'up'
+                                  ? 'up'
+                                  : 'idle'
+                            }`}
+                            style={{
+                              width:
+                                uptime?.status === 'up'
+                                  ? '100%'
+                                  : uptime?.status === 'down'
+                                    ? '18%'
+                                    : '45%',
+                            }}
+                          />
+                        </div>
+                        <span
+                          className={`dash-uptime-pct ${
+                            uptime?.status === 'down'
+                              ? 'down'
+                              : uptime?.status === 'up'
+                                ? 'up'
+                                : ''
+                          }`}
+                        >
+                          {uptime?.status === 'up'
+                            ? '%100'
+                            : uptime?.status === 'down'
+                              ? '%0'
+                              : '—'}
+                        </span>
                       </div>
 
                       {(project.client?.name || lastLog) && (
@@ -1066,6 +1205,245 @@ export function Dashboard({
                 </table>
               </section>
             )}
+
+                {/* Bottom Insights Strip: Latency Overview + Upcoming Renewals */}
+                {projects.length > 0 && (
+                  <div className="dash-bottom-insights">
+                    <section className="insight-panel">
+                      <div className="insight-head">
+                        <div>
+                          <h3>Performans &amp; Yanıt Süresi</h3>
+                          <p>
+                            {telemetryOverview.avgLatencyMs > 0
+                              ? `Ortalama yanıt: ${telemetryOverview.avgLatencyMs}ms (${stats.upCount} çevrimiçi site)`
+                              : 'Canlı yanıt sürelerini görmek için Durum Kontrolü yapın'}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          className="insight-link-btn"
+                          onClick={onCheckUptime}
+                        >
+                          <Activity size={12} className={isChecking ? 'spin' : ''} />
+                          <span>Yenile</span>
+                        </button>
+                      </div>
+
+                      {telemetryOverview.latencyBars.length > 0 ? (
+                        <div className="latency-bars">
+                          {telemetryOverview.latencyBars.map((bar) => {
+                            const maxMs = Math.max(
+                              ...telemetryOverview.latencyBars.map((b) => b.ms),
+                              300,
+                            );
+                            const pct = Math.max(14, Math.min(100, Math.round((bar.ms / maxMs) * 100)));
+                            const tone = bar.ms > 800 ? 'warn' : 'ok';
+                            return (
+                              <div key={bar.name} className="latency-bar-row">
+                                <span className="latency-bar-name" title={bar.name}>
+                                  {bar.name}
+                                </span>
+                                <div className="latency-bar-track">
+                                  <div
+                                    className={`latency-bar-fill ${tone}`}
+                                    style={{ width: `${pct}%` }}
+                                  />
+                                </div>
+                                <span className="latency-bar-ms">{bar.ms}ms</span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <div className="insight-empty">
+                          Henüz canlı yanıt ölçümü yok. Üstteki <strong>Durum Kontrolü</strong> ile tüm
+                          siteleri anında tarayabilirsiniz.
+                        </div>
+                      )}
+                    </section>
+
+                    <section className="insight-panel">
+                      <div className="insight-head">
+                        <div>
+                          <h3>Yaklaşan Yenilemeler</h3>
+                          <p>Domain, hosting, SSL ve ödeme tarihleri</p>
+                        </div>
+                        <button
+                          type="button"
+                          className="insight-link-btn"
+                          onClick={() => setSubTab('renewals')}
+                        >
+                          <span>Tümünü Gör</span>
+                          <ArrowRight size={12} />
+                        </button>
+                      </div>
+
+                      {allRenewals.length > 0 ? (
+                        <div className="insight-renewals-list">
+                          {allRenewals.slice(0, 4).map((item) => (
+                            <button
+                              key={`${item.project.id}-${item.kind}-${item.date}`}
+                              type="button"
+                              className="insight-renewal-row"
+                              onClick={() => onOpenTracking(item.project, 'info')}
+                            >
+                              <div className="insight-renewal-left">
+                                <strong>{item.project.name}</strong>
+                                <span>
+                                  {item.kind} · {item.date}
+                                </span>
+                              </div>
+                              <span
+                                className={`insight-days-pill ${
+                                  item.severity === 'safe' ? 'ok' : item.severity
+                                }`}
+                              >
+                                {formatDaysLeftLocal(item.daysLeft)}
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      ) : (
+                        <div className="insight-empty">
+                          Kayıtlı yenileme tarihi bulunmuyor. Proje Takip ekranından otomatik SSL/Domain
+                          taraması yapabilirsiniz.
+                        </div>
+                      )}
+                    </section>
+                  </div>
+                )}
+              </div>
+
+              {/* Right Telemetry Rail (System Health Donut + Live Activity + Agency Quick Card) */}
+              <aside className="dash-telemetry-rail" aria-label="Sistem Telemetrisi">
+                {/* System Health Donut */}
+                <section className="rail-card">
+                  <div className="rail-card-head">
+                    <div className="rail-card-title">
+                      <Activity size={14} />
+                      <span>Sistem Durumu</span>
+                    </div>
+                    <button
+                      type="button"
+                      className="insight-link-btn"
+                      onClick={onCheckUptime}
+                    >
+                      Tara
+                    </button>
+                  </div>
+
+                  <div className="donut-wrap">
+                    <div className="donut-ring">
+                      <svg viewBox="0 0 100 100" aria-hidden="true">
+                        <circle className="donut-track" cx="50" cy="50" r="40" />
+                        <circle
+                          className={`donut-fill ${stats.downCount > 0 ? 'warn' : 'ok'}`}
+                          cx="50"
+                          cy="50"
+                          r="40"
+                          strokeDasharray={`${Math.round((derivedMetrics.uptimePct / 100) * 251.2)} 251.2`}
+                        />
+                      </svg>
+                      <div className="donut-center">
+                        <strong>%{derivedMetrics.uptimePct}</strong>
+                        <span>Erişilebilirlik</span>
+                      </div>
+                    </div>
+
+                    <div className="donut-legend">
+                      <div className="donut-legend-row">
+                        <span className="dl-dot ok" />
+                        <span className="dl-lbl">Çalışıyor</span>
+                        <strong>{stats.upCount}</strong>
+                      </div>
+                      <div className="donut-legend-row">
+                        <span className="dl-dot idle" />
+                        <span className="dl-lbl">Bekliyor</span>
+                        <strong>{telemetryOverview.pendingCount}</strong>
+                      </div>
+                      <div className="donut-legend-row">
+                        <span className="dl-dot down" />
+                        <span className="dl-lbl">Hata</span>
+                        <strong>{stats.downCount}</strong>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+                {/* Live Activity Feed */}
+                <section className="rail-card">
+                  <div className="rail-card-head">
+                    <div className="rail-card-title">
+                      <Clock size={14} />
+                      <span>Son Aktiviteler</span>
+                    </div>
+                    <span className="rail-count">{telemetryOverview.activityFeed.length}</span>
+                  </div>
+
+                  {telemetryOverview.activityFeed.length > 0 ? (
+                    <div className="rail-activity-list">
+                      {telemetryOverview.activityFeed.map((item) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          className="rail-activity-item"
+                          onClick={() => onOpenTracking(item.project, 'logs')}
+                        >
+                          <span className={`rail-act-dot ${item.tone}`} />
+                          <div className="rail-act-body">
+                            <span className="rail-act-title">{item.title}</span>
+                            <span className="rail-act-meta">{item.meta}</span>
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="insight-empty">Henüz aktivite kaydı yok.</div>
+                  )}
+                </section>
+
+                {/* Agency MRR & 1-Click Report Executive Card */}
+                <section className="rail-card rail-card-accent">
+                  <div className="rail-card-head">
+                    <div className="rail-card-title">
+                      <Wallet size={14} />
+                      <span>Ajans Özeti</span>
+                    </div>
+                    <span className="rail-pro-tag">v3.5</span>
+                  </div>
+                  <div className="rail-mrr-val">
+                    {agencyRevenue.totalMrr > 0
+                      ? `₺${agencyRevenue.totalMrr.toLocaleString('tr-TR')} / ay`
+                      : `${projects.length} Aktif Panel`}
+                  </div>
+                  <p className="rail-mrr-sub">
+                    {agencyRevenue.overdueCount > 0
+                      ? `${agencyRevenue.overdueCount} müşterinin ödemesi gecikti — tek tıkla WhatsApp hatırlat.`
+                      : 'Tek tıkla AI müşteri raporu oluşturun veya tahsilat takvimini yönetin.'}
+                  </p>
+                  <div className="rail-mrr-actions">
+                    <button
+                      type="button"
+                      className="btn-primary btn-xs"
+                      onClick={() => setSubTab('renewals')}
+                    >
+                      <CalendarClock size={12} />
+                      <span>Tahsilat &amp; Takvim</span>
+                    </button>
+                    {onOpenReport && projects[0] && (
+                      <button
+                        type="button"
+                        className="btn-secondary btn-xs"
+                        onClick={() => onOpenReport(projects[0])}
+                      >
+                        <FileText size={12} />
+                        <span>AI Rapor</span>
+                      </button>
+                    )}
+                  </div>
+                </section>
+              </aside>
+            </div>
           </>
         )}
 
