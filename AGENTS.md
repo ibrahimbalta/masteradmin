@@ -37,7 +37,7 @@ Activate the relevant global skills from `~/.gemini/config/skills/` as needed:
 ---
 
 ## Project-Specific Context (Customize per Project)
-- **Project Name:** `MasterAdmin` (`v3.4.0`)
+- **Project Name:** `MasterProAdmin` (`v3.4.0`)
 - **Tech Stack:** `Electron 35`, `React 19`, `TypeScript 5.7 (strict)`, `Vite 6`, `Capacitor 6 (Android APK)`, `Vitest 3`, `Supabase (PostgreSQL + Auth + RLS + Edge Functions)`, `Netlify (Static Landing & SuperAdmin)`
 - **Run Dev:** `npm run dev`
 - **Run Typecheck:** `npm run typecheck`

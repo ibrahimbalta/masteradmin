@@ -161,7 +161,7 @@ export function CloudAccountModal({
         <div className="modal-header">
           <div className="cloud-modal-title">
             <Cloud size={18} />
-            <h3>{isEn ? 'MasterAdmin Cloud & Plan' : 'MasterAdmin Bulut & Hesap'}</h3>
+            <h3>{isEn ? 'MasterProAdmin Cloud & Plan' : 'MasterProAdmin Bulut & Hesap'}</h3>
           </div>
           <button type="button" className="icon-btn" onClick={onClose}>
             <X size={16} />

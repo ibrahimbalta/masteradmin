@@ -63,7 +63,7 @@ export async function sendAlertNotification(
             title,
             text: fullText,
             content: fullText,
-            source: 'MasterAdmin',
+            source: 'MasterProAdmin',
             timestamp: new Date().toISOString(),
           }),
         });

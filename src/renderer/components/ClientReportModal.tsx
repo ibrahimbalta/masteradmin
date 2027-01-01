@@ -86,7 +86,7 @@ export function ClientReportModal({ project, uptime, onClose }: ClientReportModa
       lines.push('', `💬 *Not:* ${project.notes.trim()}`);
     }
 
-    lines.push('', '_MasterAdmin ile oluşturuldu_');
+    lines.push('', '_MasterProAdmin ile oluşturuldu_');
 
     return {
       today,
@@ -158,7 +158,7 @@ export function ClientReportModal({ project, uptime, onClose }: ClientReportModa
 <body>
   <div class="head">
     <div>
-      <div class="brand">MasterAdmin · Müşteri Durum Raporu</div>
+      <div class="brand">MasterProAdmin · Müşteri Durum Raporu</div>
       <h1>${project.name.replace(/</g, '&lt;')}</h1>
       <div class="meta">${project.url.replace(/</g, '&lt;')}${project.client?.name ? ` · Müşteri: ${project.client.name.replace(/</g, '&lt;')}` : ''}</div>
     </div>
@@ -180,7 +180,7 @@ export function ClientReportModal({ project, uptime, onClose }: ClientReportModa
   ${reportData.openTasks.length > 0 ? `<h2>Planlanan / Açık İşler</h2><ul>${reportData.openTasks.map((t) => `<li>${t.text.replace(/</g, '&lt;')}</li>`).join('')}</ul>` : ''}
   ${(project.logs ?? []).length > 0 ? `<h2>Son İşlemler</h2><ul>${(project.logs ?? []).slice(0, 8).map((l) => `<li><strong>${formatDateTr(l.date)}:</strong> ${l.text.replace(/</g, '&lt;')}</li>`).join('')}</ul>` : ''}
   ${project.notes?.trim() ? `<h2>Notlar</h2><p style="font-size:13.5px">${project.notes.replace(/</g, '&lt;').replace(/\n/g, '<br/>')}</p>` : ''}
-  <div class="foot"><span>MasterAdmin Agency Workspace</span><span>${reportData.today}</span></div>
+  <div class="foot"><span>MasterProAdmin Agency Workspace</span><span>${reportData.today}</span></div>
   <script>window.onload = () => { setTimeout(() => window.print(), 180); };</script>
 </body>
 </html>`;

@@ -102,7 +102,7 @@ export function registerIpcHandlers(
   handle('projects:exportToFile', async () => {
     const result = await dialog.showSaveDialog(mainWindow, {
       title: 'Proje Listesini Dışa Aktar',
-      defaultPath: 'masteradmin-projeler.json',
+      defaultPath: 'masterproadmin-projeler.json',
       filters: [{ name: 'JSON Dosyası', extensions: ['json'] }],
     });
     if (result.canceled || !result.filePath) {
@@ -221,7 +221,7 @@ export function registerIpcHandlers(
     const notif = settingsStore.getPublic().notifications;
     return sendAlertNotification(
       notif,
-      '✅ MasterAdmin Test Bildirimi',
+      '✅ MasterProAdmin Test Bildirimi',
       'Telegram / Webhook bağlantı testiniz başarıyla çalıştı. Çökme ve yenileme uyarıları artık bu kanala iletilecek.',
     );
   });

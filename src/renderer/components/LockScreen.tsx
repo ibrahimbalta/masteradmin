@@ -32,7 +32,7 @@ export function LockScreen({ onUnlock }: LockScreenProps) {
         <div className="lock-icon-wrap">
           <Lock size={28} />
         </div>
-        <h2>MasterAdmin Kilitli</h2>
+        <h2>MasterProAdmin Kilitli</h2>
         <p>Devam etmek için PIN kodunuzu girin.</p>
 
         <input

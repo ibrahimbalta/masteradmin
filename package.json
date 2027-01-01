@@ -1,5 +1,5 @@
 {
-  "name": "masteradmin",
+  "name": "masterproadmin",
   "version": "3.4.0",
   "private": true,
   "author": "İbrahim Balta",
@@ -21,7 +21,7 @@
   },
   "build": {
     "appId": "com.kolaywebci.masteradmin",
-    "productName": "MasterAdmin",
+    "productName": "MasterProAdmin",
     "directories": {
       "output": "release"
     },
@@ -55,7 +55,7 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "MasterAdmin",
+      "shortcutName": "MasterProAdmin",
       "installerIcon": "build/icon.ico",
       "uninstallerIcon": "build/icon.ico"
     },

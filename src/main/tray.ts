@@ -35,7 +35,7 @@ export class TrayController {
     const size = isMac ? 18 : 16;
     const img = nativeImage.createFromPath(iconPath).resize({ width: size, height: size });
     this.tray = new Tray(img);
-    this.tray.setToolTip('MasterAdmin');
+    this.tray.setToolTip('MasterProAdmin');
 
     if (!isMac) {
       this.tray.on('click', () => this.showWindow());
@@ -49,7 +49,7 @@ export class TrayController {
     const lockShortcut = process.platform === 'darwin' ? '⌘L' : 'Ctrl+L';
     const menu = Menu.buildFromTemplate([
       {
-        label: "MasterAdmin'i Aç",
+        label: "MasterProAdmin'i Aç",
         click: () => this.showWindow(),
       },
       {

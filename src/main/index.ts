@@ -48,7 +48,7 @@ function createMainWindow(): void {
     height: 860,
     minWidth: 960,
     minHeight: 620,
-    title: 'MasterAdmin',
+    title: 'MasterProAdmin',
     icon: resolveIconPath(),
     backgroundColor: '#0b1120',
     autoHideMenuBar: true,

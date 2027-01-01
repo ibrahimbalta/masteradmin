@@ -483,7 +483,7 @@ export function MobileApp() {
             </svg>
           </span>
           <div>
-            <div className="mobile-brand-name">MasterAdmin</div>
+            <div className="mobile-brand-name">MasterProAdmin</div>
             <div className="mobile-brand-sub">{projects.length} proje • Mobil</div>
           </div>
         </div>
@@ -950,7 +950,7 @@ export function MobileApp() {
                 <span>Masaüstü ile Eşitle (JSON)</span>
               </div>
               <p className="mobile-settings-hint">
-                Bilgisayarındaki MasterAdmin'den JSON dışa aktarıp buradan tek dokunuşla içe
+                Bilgisayarındaki MasterProAdmin'den JSON dışa aktarıp buradan tek dokunuşla içe
                 aktarabilirsin.
               </p>
               <div className="backup-actions">
@@ -1021,7 +1021,7 @@ export function MobileApp() {
             <div className="mobile-settings-card">
               <div className="about-row">
                 <div>
-                  <div className="about-title">MasterAdmin Mobil v3.4.0</div>
+                  <div className="about-title">MasterProAdmin Mobil v3.4.0</div>
                   <div className="about-author">
                     Geliştirici: <strong>İbrahim Balta</strong>
                   </div>

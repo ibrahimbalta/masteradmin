@@ -306,7 +306,7 @@ export function Sidebar({
                 />
               </svg>
             </span>
-            <span className="brand-text">MasterAdmin</span>
+            <span className="brand-text">MasterProAdmin</span>
           </div>
           <div className="brand-actions">
             <button

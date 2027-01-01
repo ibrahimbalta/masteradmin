@@ -37,7 +37,7 @@ jobs:
       - name: Upload macOS build artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: MasterAdmin-macOS
+          name: MasterProAdmin-macOS
           path: |
             release/*.dmg
             release/*.zip
@@ -50,13 +50,13 @@ jobs:
           files: |
             release/*.dmg
           body: |
-            ## MasterAdmin macOS Kurulumu
-            - **Apple Silicon (M1 / M2 / M3 / M4):** `MasterAdmin-*-arm64.dmg`
-            - **Intel Mac:** `MasterAdmin-*.dmg`
+            ## MasterProAdmin macOS Kurulumu
+            - **Apple Silicon (M1 / M2 / M3 / M4):** `MasterProAdmin-*-arm64.dmg`
+            - **Intel Mac:** `MasterProAdmin-*.dmg`
 
             ### İlk Açılışta Güvenlik Uyarısı Alırsanız
-            1. `.dmg` dosyasını açıp **MasterAdmin**'i **Applications** klasörüne sürükleyin.
+            1. `.dmg` dosyasını açıp **MasterProAdmin**'i **Applications** klasörüne sürükleyin.
             2. Terminal'de aşağıdaki komutu çalıştırın:
             ```bash
-            xattr -cr /Applications/MasterAdmin.app
+            xattr -cr /Applications/MasterProAdmin.app
             ```

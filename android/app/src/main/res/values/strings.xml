@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">MasterAdmin</string>
-    <string name="title_activity_main">MasterAdmin</string>
+    <string name="app_name">MasterProAdmin</string>
+    <string name="title_activity_main">MasterProAdmin</string>
     <string name="package_name">com.kolaywebci.masteradmin</string>
     <string name="custom_url_scheme">com.kolaywebci.masteradmin</string>
 </resources>

@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'com.kolaywebci.masteradmin',
-  appName: 'MasterAdmin',
+  appName: 'MasterProAdmin',
   webDir: 'dist',
   android: {
     allowMixedContent: true,

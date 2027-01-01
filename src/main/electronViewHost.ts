@@ -169,7 +169,7 @@ export class ElectronViewHost implements ViewHost {
     const cleanUa = ses
       .getUserAgent()
       .replace(/\s*Electron\/[^\s]+/gi, '')
-      .replace(/\s*masteradmin\/[^\s]+/gi, '');
+      .replace(/\s*master(?:pro)?admin\/[^\s]+/gi, '');
     ses.setUserAgent(cleanUa);
     this.applyProxy(partition, proxyUrl);
 

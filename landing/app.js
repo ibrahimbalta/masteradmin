@@ -62,7 +62,7 @@ const COPY = {
     secKicker: 'GÜVENLİK MİMARİSİ',
     secTitle: 'Güvenlik Bir Özellik Değil, Temelimizdir.',
     secLead:
-      'Müşteri admin panelleri ve reklam hesapları en kritik varlıklarınızdır. MasterAdmin yerel öncelikli çalışır; şifreleriniz ve oturum çerezleriniz asla sunucularımıza gönderilmez.',
+      'Müşteri admin panelleri ve reklam hesapları en kritik varlıklarınızdır. MasterProAdmin yerel öncelikli çalışır; şifreleriniz ve oturum çerezleriniz asla sunucularımıza gönderilmez.',
     sp1Title: 'İzole Oturum Mimarisi',
     sp1Desc:
       'Her proje ayrı bir Chromium bölümünde çalışır; çerezler ve oturum verileri birbirine karışmaz.',
@@ -127,7 +127,7 @@ const COPY = {
     q1: 'Admin şifrelerim ve oturum çerezlerim buluta gönderiliyor mu?',
     a1: 'Hayır. Müşteri panellerine ait admin şifreleri ve açık oturum çerezleri asla sunucularımıza gönderilmez; yalnızca kendi cihazınızda Windows DPAPI veya macOS Keychain ile donanım düzeyinde şifrelenerek saklanır. Bulut senkronizasyonda yalnızca proje listesi, görevler ve yenileme tarihleri eşitlenir.',
     q2: 'Geliştirici veya sunucu yöneticileri şifrelerimi görebilir mi?',
-    a2: 'Hayır. Müşteri paneli şifreleriniz cihazınızdan hiç çıkmaz. MasterAdmin hesap giriş şifreniz ise Supabase Auth üzerinde endüstri standardı tek yönlü bcrypt algoritmasıyla özetlenir; veritabanı sahibi dahil hiç kimse şifrenizi okuyamaz.',
+    a2: 'Hayır. Müşteri paneli şifreleriniz cihazınızdan hiç çıkmaz. MasterProAdmin hesap giriş şifreniz ise Supabase Auth üzerinde endüstri standardı tek yönlü bcrypt algoritmasıyla özetlenir; veritabanı sahibi dahil hiç kimse şifrenizi okuyamaz.',
     q3: 'Sosyal medya ve reklam hesaplarını da izole yönetebilir miyim?',
     a3: 'Evet. Instagram, Meta Business Suite, TikTok Business, LinkedIn, Google Ads ve YouTube Studio dahil her hesap kendi ayrı Chromium oturumunda çalışır; çerezler asla birbirine karışmaz.',
     q4: 'Bilgisayardaki projelerimi Android telefona nasıl aktarırım?',
@@ -212,7 +212,7 @@ const COPY = {
     secKicker: 'SECURITY ARCHITECTURE',
     secTitle: 'Security Is Not a Feature. It Is Our Foundation.',
     secLead:
-      'Client admin panels and ad accounts are mission-critical assets. MasterAdmin is local-first—your passwords and session cookies never leave your device.',
+      'Client admin panels and ad accounts are mission-critical assets. MasterProAdmin is local-first—your passwords and session cookies never leave your device.',
     sp1Title: 'Isolated Session Architecture',
     sp1Desc:
       'Every project runs in a separate Chromium partition so cookies and login states never intersect.',
@@ -277,13 +277,13 @@ const COPY = {
     q1: 'Are my admin passwords and session cookies ever uploaded to the cloud?',
     a1: 'No. Client admin passwords and active browser session cookies never leave your device—they stay encrypted locally via Windows DPAPI or macOS Keychain. Cloud sync only transfers your project list, tasks, and renewal dates.',
     q2: 'Can the developer or server admins see my passwords?',
-    a2: 'No. Client panel credentials never leave your machine, and your MasterAdmin account password is one-way hashed with bcrypt via Supabase Auth—nobody, including database administrators, can read it.',
+    a2: 'No. Client panel credentials never leave your machine, and your MasterProAdmin account password is one-way hashed with bcrypt via Supabase Auth—nobody, including database administrators, can read it.',
     q3: 'Can I manage social media and ad accounts in isolated sessions?',
     a3: 'Yes. Instagram, Meta Business Suite, TikTok Business, LinkedIn, Google Ads, and YouTube Studio each run in their own isolated Chromium partition with zero cookie overlap.',
     q4: 'How do I transfer desktop projects to the Android app?',
     a4: 'Sign in with your cloud account to Push/Pull in one tap, or transfer offline anytime via Settings → JSON Export/Import.',
     q5: 'Why might macOS or Windows show an unsigned app prompt?',
-    a5: 'Public beta builds are unsigned. On macOS drag MasterAdmin to Applications then right-click → Open; on Windows click "More info → Run anyway".',
+    a5: 'Public beta builds are unsigned. On macOS drag MasterProAdmin to Applications then right-click → Open; on Windows click "More info → Run anyway".',
     q6: 'Is the Free plan permanent and does it require a credit card?',
     a6: 'Yes. Up to 5 projects on desktop and Android are permanently free with no credit card required; upgrade to Pro or Agency whenever you need more.',
     footerDesc:

@@ -524,7 +524,7 @@ export function ensureMobileApi(): void {
           return { ok: false, message: 'Telegram Bot Token veya Webhook URL girilmemiş.' };
         }
         const text =
-          '✅ MasterAdmin Mobil Test Bildirimi\nTelegram / Webhook bağlantınız başarıyla doğrulandı.';
+          '✅ MasterProAdmin Mobil Test Bildirimi\nTelegram / Webhook bağlantınız başarıyla doğrulandı.';
         const delivered: string[] = [];
         const errors: string[] = [];
         if (token && chatId) {
@@ -555,10 +555,10 @@ export function ensureMobileApi(): void {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
-                title: 'MasterAdmin Mobil Test Bildirimi',
+                title: 'MasterProAdmin Mobil Test Bildirimi',
                 text,
                 content: text,
-                source: 'MasterAdmin Mobile',
+                source: 'MasterProAdmin Mobile',
               }),
             });
             if (!res.ok) errors.push(`Webhook: HTTP ${res.status}`);
