@@ -1021,7 +1021,7 @@ export function MobileApp() {
             <div className="mobile-settings-card">
               <div className="about-row">
                 <div>
-                  <div className="about-title">MasterProAdmin Mobil v3.4.0</div>
+                  <div className="about-title">MasterProAdmin Mobil v3.5.0</div>
                   <div className="about-author">
                     Geliştirici: <strong>İbrahim Balta</strong>
                   </div>

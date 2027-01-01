@@ -7,7 +7,7 @@ const COPY = {
     navPricing: 'Fiyatlandırma',
     ctaDownload: 'Ücretsiz İndir',
     ctaExplore: 'Özellikleri Keşfet',
-    heroBadge: 'v3.4.0 Yayında · Proje Bazlı Proxy, Telegram Alarmları & 1-Tık Rapor',
+    heroBadge: 'v3.5.0 Yayında · Proje Bazlı Proxy, Telegram Alarmları & 1-Tık Rapor',
     heroTitle:
       'Tüm Dijital Platformlarınız.<br /><span class="title-muted">Tek Bir Güçlü Yönetim Merkezi.</span>',
     heroLead:
@@ -75,7 +75,7 @@ const COPY = {
     sp4Title: 'Yalnızca Metadata Senkronizasyonu',
     sp4Desc:
       'Bulut eşitlemede sadece proje listesi, görevler ve yenileme tarihleri taşınır; şifreler cihazda kalır.',
-    dlKicker: 'DOĞRUDAN İNDİR · v3.4.0',
+    dlKicker: 'DOĞRUDAN İNDİR · v3.5.0',
     dlTitle: 'Her Cihazda, Tek Bir Yönetim Deneyimi.',
     dlSub:
       'Windows, macOS (Apple Silicon & Intel) ve Android için resmi kurulum dosyalarını tek tıkla indirin.',
@@ -139,7 +139,7 @@ const COPY = {
     footerDesc:
       'Web, sosyal medya, reklam ve e-ticaret operasyonları için izole çoklu oturum yönetim merkezi.',
     fcProduct: 'Ürün',
-    fcDownloads: 'İndir (v3.4.0)',
+    fcDownloads: 'İndir (v3.5.0)',
     fcConnect: 'Destek & Bağlantılar',
     fcAdmin: 'Yönetici Girişi',
     modalTitle: 'Pro & Ajans Erken Erişimi',
@@ -157,7 +157,7 @@ const COPY = {
     navPricing: 'Pricing',
     ctaDownload: 'Download Free',
     ctaExplore: 'Explore Features',
-    heroBadge: 'v3.4.0 Live · Per-Project Proxy, Telegram Alerts & 1-Click Reports',
+    heroBadge: 'v3.5.0 Live · Per-Project Proxy, Telegram Alerts & 1-Click Reports',
     heroTitle:
       'All Your Digital Platforms.<br /><span class="title-muted">One Powerful Command Center.</span>',
     heroLead:
@@ -225,7 +225,7 @@ const COPY = {
     sp4Title: 'Metadata-Only Cloud Sync',
     sp4Desc:
       'Cloud sync only transfers project names, URLs, tasks, and renewal dates—credentials stay strictly local.',
-    dlKicker: 'DIRECT DOWNLOAD · v3.4.0',
+    dlKicker: 'DIRECT DOWNLOAD · v3.5.0',
     dlTitle: 'One Management Experience on Every Device.',
     dlSub:
       'Download official installers for Windows, macOS (Apple Silicon & Intel), and Android in one click.',
@@ -289,7 +289,7 @@ const COPY = {
     footerDesc:
       'Isolated multi-session command center for web, social media, ad, and e-commerce operations.',
     fcProduct: 'Product',
-    fcDownloads: 'Download (v3.4.0)',
+    fcDownloads: 'Download (v3.5.0)',
     fcConnect: 'Support & Links',
     fcAdmin: 'Admin Sign In',
     modalTitle: 'Pro & Agency Early Access',
