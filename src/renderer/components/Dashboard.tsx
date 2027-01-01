@@ -32,6 +32,7 @@ import {
   PROJECT_STATUS_META,
 } from '../../shared/tracking';
 import type { Project, ProjectStatus, UptimeResult } from '../../shared/types';
+import { buildWhatsAppUrl } from '../../shared/whatsapp';
 import { useI18n } from '../i18n';
 import { ProjectAvatar } from './ProjectAvatar';
 
@@ -289,13 +290,6 @@ export function Dashboard({
   }, [projects]);
 
   const openWhatsappPaymentReminder = (project: Project, kind: string, date: string) => {
-    const rawPhone = (project.client?.phone || '').replace(/\D/g, '');
-    const phone =
-      rawPhone.startsWith('0') && rawPhone.length === 11
-        ? `9${rawPhone}`
-        : rawPhone.length === 10 && rawPhone.startsWith('5')
-          ? `90${rawPhone}`
-          : rawPhone;
     const feePart = project.renewals?.monthlyFee
       ? ` (₺${project.renewals.monthlyFee.toLocaleString('tr-TR')})`
       : project.renewals?.feeNote
@@ -310,8 +304,7 @@ export function Dashboard({
       '',
       'İyi çalışmalar dileriz.',
     ].join('\n');
-    const url = `${phone ? `https://wa.me/${phone}` : 'https://wa.me/'}?text=${encodeURIComponent(text)}`;
-    void window.masterAdmin.shell.openExternal(url);
+    void window.masterAdmin.shell.openExternal(buildWhatsAppUrl(project.client?.phone, text));
   };
 
   const isChecking = Object.values(uptimeById).some((u) => u.status === 'checking');

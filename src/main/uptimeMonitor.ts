@@ -59,7 +59,15 @@ export class UptimeMonitor {
     }
     this.emit();
 
-    await Promise.all(projects.map((p) => this.checkOne(p)));
+    const concurrency = 6;
+    let cursor = 0;
+    const workers = Array.from({ length: Math.min(concurrency, projects.length) }, async () => {
+      while (cursor < projects.length) {
+        const idx = cursor++;
+        await this.checkOne(projects[idx]);
+      }
+    });
+    await Promise.all(workers);
     return this.getAll();
   }
 

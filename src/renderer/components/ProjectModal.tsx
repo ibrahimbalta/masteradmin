@@ -75,12 +75,15 @@ export function ProjectModal({ initial, template, categories, onClose, onSubmit 
     <div className="modal-backdrop" onClick={onClose}>
       <form
         className="modal-card project-modal-wide"
+        role="dialog"
+        aria-modal="true"
+        aria-label={initial ? 'Projeyi Düzenle' : 'Yeni Proje Ekle'}
         onClick={(e) => e.stopPropagation()}
         onSubmit={handleSubmit}
       >
         <div className="modal-header">
           <h3>{initial ? 'Projeyi Düzenle' : 'Yeni Proje / Hesap Ekle'}</h3>
-          <button type="button" className="icon-btn" onClick={onClose}>
+          <button type="button" className="icon-btn" aria-label="Kapat" onClick={onClose}>
             <X size={16} />
           </button>
         </div>

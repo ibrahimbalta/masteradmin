@@ -1,7 +1,10 @@
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
+import type { SecretCipher } from './credentialStore';
 import type { AiSettings, AiTone, AppSettings, EmployeeModeSettings, Language, NotificationSettings, SettingsPatch, ThemeId } from '../shared/types';
+
+const ENC_PREFIX = 'enc:';
 
 const VALID_THEMES: ThemeId[] = ['midnight', 'obsidian', 'emerald', 'ocean', 'light'];
 const VALID_LANGUAGES: Language[] = ['tr', 'en'];
@@ -64,8 +67,36 @@ function hashPin(pin: string, salt: string): string {
 export class SettingsStore {
   private data: StoredSettings = { ...DEFAULT_STORED };
 
-  constructor(private readonly filePath: string) {
+  constructor(
+    private readonly filePath: string,
+    private readonly cipher?: SecretCipher,
+  ) {
     this.load();
+  }
+
+  private encryptSecret(plain: string): string {
+    if (!plain) return '';
+    if (this.cipher?.isAvailable()) {
+      try {
+        return `${ENC_PREFIX}${this.cipher.encrypt(plain)}`;
+      } catch {
+        return plain;
+      }
+    }
+    return plain;
+  }
+
+  private decryptSecret(stored: string): string {
+    if (!stored) return '';
+    if (stored.startsWith(ENC_PREFIX)) {
+      if (!this.cipher?.isAvailable()) return '';
+      try {
+        return this.cipher.decrypt(stored.slice(ENC_PREFIX.length));
+      } catch {
+        return '';
+      }
+    }
+    return stored;
   }
 
   getPublic(): AppSettings {
@@ -165,8 +196,16 @@ export class SettingsStore {
     }
     if (patch.employeeMode && typeof patch.employeeMode === 'object') {
       const em = patch.employeeMode;
+      const currentlyEnabled = Boolean(this.data.employeeMode?.enabled);
+      const nextEnabled = typeof em.enabled === 'boolean' ? em.enabled : currentlyEnabled;
+      // Require owner PIN verification to disable or modify an active Employee Mode when a PIN is set
+      if (currentlyEnabled && this.hasPin()) {
+        if (!patch.employeeModePin || !this.verifyPin(patch.employeeModePin)) {
+          throw new Error('Çalışan modunu değiştirmek için mevcut yönetici PIN kodu gereklidir.');
+        }
+      }
       this.data.employeeMode = {
-        enabled: typeof em.enabled === 'boolean' ? em.enabled : Boolean(this.data.employeeMode?.enabled),
+        enabled: nextEnabled,
         allowedProjectIds: Array.isArray(em.allowedProjectIds)
           ? em.allowedProjectIds.filter((x): x is string => typeof x === 'string')
           : (this.data.employeeMode?.allowedProjectIds ?? []),
@@ -199,7 +238,10 @@ export class SettingsStore {
         theme: VALID_THEMES.includes(parsed?.theme) ? parsed.theme : 'midnight',
         language: VALID_LANGUAGES.includes(parsed?.language) ? parsed.language : 'tr',
         notifications: {
-          telegramBotToken: typeof rawNotif.telegramBotToken === 'string' ? rawNotif.telegramBotToken : '',
+          telegramBotToken:
+            typeof rawNotif.telegramBotToken === 'string'
+              ? this.decryptSecret(rawNotif.telegramBotToken)
+              : '',
           telegramChatId: typeof rawNotif.telegramChatId === 'string' ? rawNotif.telegramChatId : '',
           webhookUrl: typeof rawNotif.webhookUrl === 'string' ? rawNotif.webhookUrl : '',
           notifyOnDown: typeof rawNotif.notifyOnDown === 'boolean' ? rawNotif.notifyOnDown : true,
@@ -209,7 +251,8 @@ export class SettingsStore {
               : 7,
         },
         ai: {
-          geminiApiKey: typeof rawAi.geminiApiKey === 'string' ? rawAi.geminiApiKey : '',
+          geminiApiKey:
+            typeof rawAi.geminiApiKey === 'string' ? this.decryptSecret(rawAi.geminiApiKey) : '',
           aiTone: VALID_TONES.includes(rawAi.aiTone) ? rawAi.aiTone : 'formal',
         },
         employeeMode: {
@@ -234,8 +277,19 @@ export class SettingsStore {
     if (!existsSync(dir)) {
       mkdirSync(dir, { recursive: true });
     }
+    const serialized: StoredSettings = {
+      ...this.data,
+      notifications: {
+        ...this.data.notifications,
+        telegramBotToken: this.encryptSecret(this.data.notifications.telegramBotToken || ''),
+      },
+      ai: {
+        ...this.data.ai,
+        geminiApiKey: this.encryptSecret(this.data.ai.geminiApiKey || ''),
+      },
+    };
     const tmp = `${this.filePath}.tmp`;
-    writeFileSync(tmp, JSON.stringify(this.data, null, 2), 'utf8');
+    writeFileSync(tmp, JSON.stringify(serialized, null, 2), 'utf8');
     renameSync(tmp, this.filePath);
   }
 }

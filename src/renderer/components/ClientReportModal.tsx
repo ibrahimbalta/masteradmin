@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Check, Copy, FileText, MessageCircle, Printer, RotateCcw, Sparkles, X } from 'lucide-react';
 import { getProjectRenewalAlerts } from '../../shared/tracking';
 import type { AiTone, Project, UptimeResult } from '../../shared/types';
+import { buildWhatsAppUrl } from '../../shared/whatsapp';
 
 interface ClientReportModalProps {
   project: Project;
@@ -14,18 +15,6 @@ function formatDateTr(iso?: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
   return d.toLocaleDateString('tr-TR', { day: '2-digit', month: 'long', year: 'numeric' });
-}
-
-function cleanWhatsappPhone(raw?: string): string {
-  if (!raw) return '';
-  const digits = raw.replace(/\D/g, '');
-  if (digits.startsWith('0') && digits.length === 11) {
-    return `9${digits}`;
-  }
-  if (digits.length === 10 && digits.startsWith('5')) {
-    return `90${digits}`;
-  }
-  return digits;
 }
 
 export function ClientReportModal({ project, uptime, onClose }: ClientReportModalProps) {
@@ -139,9 +128,7 @@ export function ClientReportModal({ project, uptime, onClose }: ClientReportModa
   };
 
   const handleOpenWhatsApp = () => {
-    const phone = cleanWhatsappPhone(project.client?.phone);
-    const base = phone ? `https://wa.me/${phone}` : 'https://wa.me/';
-    const url = `${base}?text=${encodeURIComponent(activeText)}`;
+    const url = buildWhatsAppUrl(project.client?.phone, activeText);
     void window.masterAdmin.shell.openExternal(url);
   };
 
@@ -208,13 +195,19 @@ export function ClientReportModal({ project, uptime, onClose }: ClientReportModa
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal-card report-modal" onClick={(e) => e.stopPropagation()}>
+      <div
+        className="modal-card report-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Müşteri Raporu"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="modal-header">
           <div className="cloud-modal-title">
             <FileText size={17} />
             <h3>Tek Tıkla Müşteri Raporu — {project.name}</h3>
           </div>
-          <button type="button" className="icon-btn" onClick={onClose}>
+          <button type="button" className="icon-btn" aria-label="Kapat" onClick={onClose}>
             <X size={16} />
           </button>
         </div>

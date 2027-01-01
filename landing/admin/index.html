@@ -700,24 +700,27 @@
           return;
         }
 
-        tbody.innerHTML = rows.map((u) => `
+        tbody.innerHTML = rows.map((u) => {
+          const safePlan = ['starter', 'pro', 'agency'].includes(u.plan) ? u.plan : 'starter';
+          return `
           <tr>
             <td>
-              <div class="user-email">${u.email}</div>
-              ${u.full_name ? `<div class="user-name">${u.full_name}</div>` : ''}
+              <div class="user-email">${esc(u.email)}</div>
+              ${u.full_name ? `<div class="user-name">${esc(u.full_name)}</div>` : ''}
             </td>
-            <td><span class="badge ${u.plan}">${u.plan}</span></td>
-            <td class="mono">${u.project_count || 0}</td>
-            <td class="mono" style="color:var(--muted)">${String(u.created_at || '').slice(0, 10)}</td>
+            <td><span class="badge ${safePlan}">${esc(safePlan)}</span></td>
+            <td class="mono">${Number(u.project_count || 0)}</td>
+            <td class="mono" style="color:var(--muted)">${esc(String(u.created_at || '').slice(0, 10))}</td>
             <td style="text-align:right">
-              <select class="plan-select" data-uid="${u.id}">
-                <option value="starter" ${u.plan === 'starter' ? 'selected' : ''}>Starter (5 proje)</option>
-                <option value="pro" ${u.plan === 'pro' ? 'selected' : ''}>Pro (₺199/ay)</option>
-                <option value="agency" ${u.plan === 'agency' ? 'selected' : ''}>Ajans (₺699/ay)</option>
+              <select class="plan-select" data-uid="${esc(u.id)}" aria-label="${esc(u.email)} planı">
+                <option value="starter" ${safePlan === 'starter' ? 'selected' : ''}>Starter (5 proje)</option>
+                <option value="pro" ${safePlan === 'pro' ? 'selected' : ''}>Pro (₺199/ay)</option>
+                <option value="agency" ${safePlan === 'agency' ? 'selected' : ''}>Ajans (₺699/ay)</option>
               </select>
             </td>
           </tr>
-        `).join('');
+        `;
+        }).join('');
 
         tbody.querySelectorAll('.plan-select').forEach((sel) => {
           sel.addEventListener('change', async (e) => {

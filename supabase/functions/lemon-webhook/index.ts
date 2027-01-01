@@ -4,7 +4,17 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
+function timingSafeEqualStr(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
 async function verifySignature(rawBody: string, signature: string, secret: string): Promise<boolean> {
+  if (!signature || !secret) return false;
   const enc = new TextEncoder();
   const key = await crypto.subtle.importKey(
     'raw',
@@ -17,7 +27,7 @@ async function verifySignature(rawBody: string, signature: string, secret: strin
   const computed = Array.from(new Uint8Array(sigBuf))
     .map((b) => b.toString(16).padStart(2, '0'))
     .join('');
-  return computed === signature;
+  return timingSafeEqualStr(computed, signature.toLowerCase());
 }
 
 function resolvePlanFromVariant(variantName: string): 'pro' | 'agency' {
@@ -39,7 +49,12 @@ Deno.serve(async (req) => {
     return new Response('Invalid signature', { status: 401 });
   }
 
-  const event = JSON.parse(rawBody);
+  let event: Record<string, any>;
+  try {
+    event = JSON.parse(rawBody);
+  } catch {
+    return new Response('Invalid JSON payload', { status: 400 });
+  }
   const eventName: string = event?.meta?.event_name ?? '';
   const userId: string | undefined = event?.meta?.custom_data?.user_id;
   const attrs = event?.data?.attributes ?? {};
@@ -61,7 +76,7 @@ Deno.serve(async (req) => {
     const isActive = attrs.status === 'active' || attrs.status === 'on_trial';
     const plan = isActive ? resolvePlanFromVariant(String(attrs.variant_name ?? '')) : 'starter';
 
-    await supabase
+    const { error } = await supabase
       .from('profiles')
       .update({
         plan,
@@ -72,8 +87,11 @@ Deno.serve(async (req) => {
         updated_at: new Date().toISOString(),
       })
       .eq('id', userId);
+    if (error) {
+      return new Response(JSON.stringify({ error: error.message }), { status: 500 });
+    }
   } else if (eventName === 'subscription_expired' || eventName === 'subscription_cancelled') {
-    await supabase
+    const { error } = await supabase
       .from('profiles')
       .update({
         plan: 'starter',
@@ -81,6 +99,9 @@ Deno.serve(async (req) => {
         updated_at: new Date().toISOString(),
       })
       .eq('id', userId);
+    if (error) {
+      return new Response(JSON.stringify({ error: error.message }), { status: 500 });
+    }
   }
 
   return new Response(JSON.stringify({ received: true }), {

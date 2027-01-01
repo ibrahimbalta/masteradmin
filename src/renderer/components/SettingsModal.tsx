@@ -63,6 +63,27 @@ export function SettingsModal({
   const [aiMsg, setAiMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [aiBusy, setAiBusy] = useState(false);
 
+  // Employee Mode PIN verification state
+  const [empPin, setEmpPin] = useState('');
+  const [empMsg, setEmpMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+
+  const handleUpdateEmployeeMode = async (next: { enabled: boolean; allowedProjectIds: string[] }) => {
+    setEmpMsg(null);
+    try {
+      await onUpdateSettings({
+        employeeMode: next,
+        employeeModePin: empPin || undefined,
+      });
+      setEmpPin('');
+      setEmpMsg({
+        type: 'ok',
+        text: next.enabled ? 'Çalışan modu aktif edildi.' : 'Çalışan modu kapatıldı.',
+      });
+    } catch (err) {
+      setEmpMsg({ type: 'err', text: cleanIpcError(err) });
+    }
+  };
+
   const handleSaveAi = async () => {
     setAiMsg(null);
     setAiBusy(true);
@@ -202,10 +223,16 @@ export function SettingsModal({
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal-card settings-modal" onClick={(e) => e.stopPropagation()}>
+      <div
+        className="modal-card settings-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-label={t.settings}
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="modal-header">
           <h3>{t.settings}</h3>
-          <button type="button" className="icon-btn" onClick={onClose}>
+          <button type="button" className="icon-btn" aria-label="Kapat" onClick={onClose}>
             <X size={16} />
           </button>
         </div>
@@ -520,16 +547,32 @@ export function SettingsModal({
               type="checkbox"
               checked={Boolean(settings.employeeMode?.enabled)}
               onChange={(e) =>
-                void onUpdateSettings({
-                  employeeMode: {
-                    enabled: e.target.checked,
-                    allowedProjectIds: settings.employeeMode?.allowedProjectIds ?? [],
-                  },
+                void handleUpdateEmployeeMode({
+                  enabled: e.target.checked,
+                  allowedProjectIds: settings.employeeMode?.allowedProjectIds ?? [],
                 })
               }
             />
             <span>Çalışan Modunu Aktif Et (Şifreler Gizli)</span>
           </label>
+          {settings.employeeMode?.enabled && settings.hasPin && (
+            <div className="form-field" style={{ marginTop: 8 }}>
+              <label htmlFor="emp-pin">Yönetici PIN (Çalışan modunu kapatmak/değiştirmek için)</label>
+              <input
+                id="emp-pin"
+                type="password"
+                inputMode="numeric"
+                maxLength={8}
+                className="form-input"
+                placeholder="Yönetici PIN girin..."
+                value={empPin}
+                onChange={(e) => setEmpPin(e.target.value.replace(/\D/g, ''))}
+              />
+            </div>
+          )}
+          {empMsg && (
+            <div className={empMsg.type === 'err' ? 'form-error' : 'form-success'}>{empMsg.text}</div>
+          )}
           {projects.length > 0 && (
             <div className="employee-project-picker">
               <div className="field-hint" style={{ marginBottom: 6 }}>
@@ -548,11 +591,9 @@ export function SettingsModal({
                         const nextIds = selected
                           ? prev.filter((id) => id !== p.id)
                           : [...prev, p.id];
-                        void onUpdateSettings({
-                          employeeMode: {
-                            enabled: Boolean(settings.employeeMode?.enabled),
-                            allowedProjectIds: nextIds,
-                          },
+                        void handleUpdateEmployeeMode({
+                          enabled: Boolean(settings.employeeMode?.enabled),
+                          allowedProjectIds: nextIds,
                         });
                       }}
                     >

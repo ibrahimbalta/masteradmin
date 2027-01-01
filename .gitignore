@@ -12,3 +12,5 @@ android/capacitor-cordova-android-plugins/build/
 
 .env
 .env.local
+landing/deploy-*.zip
+landing/.netlify/

@@ -35,12 +35,12 @@ if (!gotLock) {
 function createMainWindow(): void {
   const userData = app.getPath('userData');
   const store = new ProjectStore(join(userData, 'projects.json'));
-  const settingsStore = new SettingsStore(join(userData, 'settings.json'));
   const cipher: SecretCipher = {
     isAvailable: () => safeStorage.isEncryptionAvailable(),
     encrypt: (plain) => safeStorage.encryptString(plain).toString('base64'),
     decrypt: (encoded) => safeStorage.decryptString(Buffer.from(encoded, 'base64')),
   };
+  const settingsStore = new SettingsStore(join(userData, 'settings.json'), cipher);
   const credentialStore = new CredentialStore(join(userData, 'credentials.json'), cipher);
 
   mainWindow = new BrowserWindow({

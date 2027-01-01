@@ -36,14 +36,54 @@ export class SupabaseCloudClient {
   }
 
   async refreshProfile(session: CloudSession): Promise<CloudSession> {
+    const active = await this.ensureFreshToken(session);
     const refreshed = await this.hydrateSession(
-      session.accessToken,
-      session.refreshToken,
-      session.userId,
-      session.email,
+      active.accessToken,
+      active.refreshToken,
+      active.userId,
+      active.email,
     );
     localStorage.setItem(SESSION_KEY, JSON.stringify(refreshed));
     return refreshed;
+  }
+
+  private async refreshAccessToken(session: CloudSession): Promise<CloudSession> {
+    if (!session.refreshToken) return session;
+    try {
+      const res = await fetch(`${this.supabaseUrl}/auth/v1/token?grant_type=refresh_token`, {
+        method: 'POST',
+        headers: this.headers(),
+        body: JSON.stringify({ refresh_token: session.refreshToken }),
+      });
+      if (!res.ok) return session;
+      const data = await res.json();
+      if (!data?.access_token) return session;
+      const next: CloudSession = {
+        ...session,
+        accessToken: data.access_token,
+        refreshToken: data.refresh_token || session.refreshToken,
+      };
+      localStorage.setItem(SESSION_KEY, JSON.stringify(next));
+      return next;
+    } catch {
+      return session;
+    }
+  }
+
+  private async ensureFreshToken(session: CloudSession): Promise<CloudSession> {
+    // Check JWT exp claim locally; refresh if expiring within 60s
+    try {
+      const parts = session.accessToken.split('.');
+      if (parts.length === 3) {
+        const payload = JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/')));
+        if (typeof payload?.exp === 'number' && payload.exp * 1000 - Date.now() < 60_000) {
+          return this.refreshAccessToken(session);
+        }
+      }
+    } catch {
+      // ignore malformed JWT inspection
+    }
+    return session;
   }
 
   private headers(accessToken?: string): Record<string, string> {
@@ -134,28 +174,37 @@ export class SupabaseCloudClient {
 
   async pushProjects(session: CloudSession, projects: Project[]): Promise<void> {
     if (!session.workspaceId) return;
-    const rows = projects.map((p) => ({
-      workspace_id: session.workspaceId,
-      client_id: p.id,
-      name: p.name,
-      url: p.url,
-      category: p.category,
-      status: p.status ?? 'active',
-      payload: p,
-      updated_at: new Date().toISOString(),
-    }));
+    let active = await this.ensureFreshToken(session);
+    // Security: never sync per-project proxy credentials to cloud
+    const rows = projects.map((p) => {
+      const { proxyUrl: _omitProxy, ...safePayload } = p;
+      return {
+        workspace_id: active.workspaceId,
+        client_id: p.id,
+        name: p.name,
+        url: p.url,
+        category: p.category,
+        status: p.status ?? 'active',
+        payload: safePayload,
+        updated_at: new Date().toISOString(),
+      };
+    });
 
-    const res = await fetch(
-      `${this.supabaseUrl}/rest/v1/projects?on_conflict=workspace_id,client_id`,
-      {
+    const doPush = (token: string) =>
+      fetch(`${this.supabaseUrl}/rest/v1/projects?on_conflict=workspace_id,client_id`, {
         method: 'POST',
         headers: {
-          ...this.headers(session.accessToken),
+          ...this.headers(token),
           Prefer: 'resolution=merge-duplicates',
         },
         body: JSON.stringify(rows),
-      },
-    );
+      });
+
+    let res = await doPush(active.accessToken);
+    if (res.status === 401 && active.refreshToken) {
+      active = await this.refreshAccessToken(active);
+      res = await doPush(active.accessToken);
+    }
     if (!res.ok) {
       const errBody = await res.text().catch(() => '');
       throw new Error(`Bulut yükleme hatası (${res.status}): ${errBody.slice(0, 140)}`);
@@ -164,12 +213,20 @@ export class SupabaseCloudClient {
 
   async pullProjects(session: CloudSession): Promise<Project[]> {
     if (!session.workspaceId) return [];
-    const res = await fetch(
-      `${this.supabaseUrl}/rest/v1/projects?workspace_id=eq.${session.workspaceId}&deleted_at=is.null&select=payload`,
-      {
-        headers: this.headers(session.accessToken),
-      },
-    );
+    let active = await this.ensureFreshToken(session);
+    const doPull = (token: string) =>
+      fetch(
+        `${this.supabaseUrl}/rest/v1/projects?workspace_id=eq.${active.workspaceId}&deleted_at=is.null&select=payload`,
+        {
+          headers: this.headers(token),
+        },
+      );
+
+    let res = await doPull(active.accessToken);
+    if (res.status === 401 && active.refreshToken) {
+      active = await this.refreshAccessToken(active);
+      res = await doPull(active.accessToken);
+    }
     if (!res.ok) {
       throw new Error('Bulut projeleri indirilemedi.');
     }

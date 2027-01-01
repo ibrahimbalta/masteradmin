@@ -141,6 +141,7 @@ export interface SettingsPatch {
   notifications?: NotificationSettings;
   ai?: AiSettings;
   employeeMode?: EmployeeModeSettings;
+  employeeModePin?: string;
 }
 
 export interface ProjectCredentials {
