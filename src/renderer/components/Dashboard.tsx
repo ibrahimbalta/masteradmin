@@ -2137,7 +2137,8 @@ export function Dashboard({
                             <div className="tm-project-picker">
                               <div className="tm-picker-head">
                                 <span>
-                                  {m.displayName || m.memberEmail} hangi projeleri görebilsin?
+                                  {m.displayName || m.memberEmail} ({memberDraftProjectIds.length}/
+                                  {projects.length} seçili)
                                 </span>
                                 <div className="tm-picker-quick">
                                   <button
@@ -2147,7 +2148,7 @@ export function Dashboard({
                                       setMemberDraftProjectIds(projects.map((p) => p.id))
                                     }
                                   >
-                                    Tümünü Seç
+                                    Tümü
                                   </button>
                                   <button
                                     type="button"
@@ -2155,6 +2156,19 @@ export function Dashboard({
                                     onClick={() => setMemberDraftProjectIds([])}
                                   >
                                     Temizle
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="btn-primary btn-xs"
+                                    disabled={savingMemberProjects}
+                                    onClick={() => void saveMemberProjects(m.id)}
+                                  >
+                                    <CheckCircle2 size={12} />
+                                    <span>
+                                      {savingMemberProjects
+                                        ? 'Kaydediliyor...'
+                                        : `Kaydet (${memberDraftProjectIds.length})`}
+                                    </span>
                                   </button>
                                 </div>
                               </div>

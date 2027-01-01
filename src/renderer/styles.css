@@ -4360,12 +4360,17 @@ textarea:focus-visible {
 .team-feedback.ok { background: rgba(16, 185, 129, 0.14); color: #10b981; }
 .team-feedback.err { background: rgba(239, 68, 68, 0.14); color: #f87171; }
 
-.team-members-list,
+.team-members-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
 .team-audit-list {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  max-height: 320px;
+  max-height: 360px;
   overflow-y: auto;
 }
 

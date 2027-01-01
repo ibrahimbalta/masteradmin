@@ -448,15 +448,26 @@ export class SupabaseCloudClient {
     allowedProjectIds: string[],
   ): Promise<void> {
     const idEnc = encodeURIComponent(memberId);
-    const { res } = await this.authedFetch(session, `/rest/v1/team_members?id=eq.${idEnc}`, {
-      method: 'PATCH',
-      headers: { Prefer: 'return=minimal' },
-      body: JSON.stringify({
-        allowed_project_ids: allowedProjectIds,
-      }),
-    });
+    const { res } = await this.authedFetch(
+      session,
+      `/rest/v1/team_members?id=eq.${idEnc}&select=id,allowed_project_ids`,
+      {
+        method: 'PATCH',
+        headers: { Prefer: 'return=representation' },
+        body: JSON.stringify({
+          allowed_project_ids: allowedProjectIds,
+        }),
+      },
+    );
     if (!res.ok) {
-      throw new Error(`Proje atamaları kaydedilemedi (${res.status}).`);
+      const body = await res.text().catch(() => '');
+      throw new Error(`Proje atamaları kaydedilemedi (${res.status}): ${body.slice(0, 100)}`);
+    }
+    const updated = (await res.json().catch(() => [])) as { id?: string }[];
+    if (!Array.isArray(updated) || updated.length === 0) {
+      throw new Error(
+        'Kayıt güncellenemedi (RLS yetkisi). Supabase hesabınızın bu çalışma alanının sahibi olduğundan emin olun.',
+      );
     }
   }
 

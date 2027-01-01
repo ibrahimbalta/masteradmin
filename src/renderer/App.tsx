@@ -732,6 +732,12 @@ export function App() {
                     memberId,
                     allowedProjectIds,
                   );
+                  setTeamTelemetry((prev) => ({
+                    ...prev,
+                    members: prev.members.map((m) =>
+                      m.id === memberId ? { ...m, allowedProjectIds } : m,
+                    ),
+                  }));
                   await refreshTeamTelemetry();
                 }}
               />
