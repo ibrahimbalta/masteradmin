@@ -321,10 +321,18 @@ select {
 .hero-backdrop {
   position: absolute;
   inset: 0;
-  background-image: radial-gradient(rgba(23, 26, 25, 0.08) 1px, transparent 1px);
-  background-size: 24px 24px;
-  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.65) 0%, rgba(0, 0, 0, 0) 78%);
-  -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.65) 0%, rgba(0, 0, 0, 0) 78%);
+  background-image:
+    linear-gradient(
+      to bottom,
+      rgba(250, 250, 248, 0.14) 0%,
+      rgba(250, 250, 248, 0.08) 46%,
+      rgba(250, 250, 248, 0.88) 82%,
+      var(--bg) 100%
+    ),
+    url('./hero-bg.jpg');
+  background-size: cover;
+  background-position: center top;
+  background-repeat: no-repeat;
   pointer-events: none;
 }
 
