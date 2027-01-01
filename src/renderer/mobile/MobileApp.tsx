@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
@@ -35,6 +35,7 @@ import type {
   Project,
   ProjectInput,
   SettingsPatch,
+  TeamTelemetrySnapshot,
   ThemeId,
   UptimeResult,
 } from '../../shared/types';
@@ -99,6 +100,43 @@ export function MobileApp() {
   );
   const [cloudModalOpen, setCloudModalOpen] = useState(false);
   const [cloudLimitReached, setCloudLimitReached] = useState(false);
+  const [teamTelemetry, setTeamTelemetry] = useState<TeamTelemetrySnapshot>({
+    members: [],
+    logs: [],
+    presence: [],
+    revokedForCurrentUser: false,
+  });
+  const [revokedNotice, setRevokedNotice] = useState<string | null>(null);
+
+  const refreshTeamTelemetry = useCallback(async () => {
+    if (!cloudSession) {
+      setTeamTelemetry({ members: [], logs: [], presence: [], revokedForCurrentUser: false });
+      setRevokedNotice(null);
+      return;
+    }
+    try {
+      const data = await cloudClient.fetchTeamTelemetry(cloudSession);
+      setTeamTelemetry(data);
+      if (data.revokedForCurrentUser) {
+        setRevokedNotice(
+          'Ajans yöneticiniz bu çalışma alanındaki erişiminizi kapattı.',
+        );
+      } else {
+        setRevokedNotice(null);
+      }
+    } catch {
+      // non-blocking
+    }
+  }, [cloudSession]);
+
+  useEffect(() => {
+    void refreshTeamTelemetry();
+    if (!cloudSession) return;
+    const timer = window.setInterval(() => {
+      void refreshTeamTelemetry();
+    }, 45_000);
+    return () => window.clearInterval(timer);
+  }, [cloudSession, refreshTeamTelemetry]);
 
   // Settings PIN & Backup state
   const [currentPin, setCurrentPin] = useState('');
@@ -539,6 +577,11 @@ export function MobileApp() {
           <Dashboard
             projects={projects}
             uptimeById={uptimeById}
+            cloudEmail={cloudSession?.email ?? null}
+            teamMembers={teamTelemetry.members}
+            teamPresence={teamTelemetry.presence}
+            teamActivityLogs={teamTelemetry.logs}
+            revokedNotice={revokedNotice}
             onOpenProject={(id) => void handleOpenProject(id)}
             onOpenTracking={(project, tab) => setTrackingState({ project, tab })}
             onOpenReport={(project) => setReportProject(project)}
@@ -555,6 +598,41 @@ export function MobileApp() {
             onCheckUptime={() => void window.masterAdmin.uptime.checkAll()}
             onToggleTask={(project, taskId) => void handleToggleTaskDone(project, taskId)}
             onQuickAddTask={(project, text) => void handleQuickAddTask(project, text)}
+            onOpenCloud={() => {
+              setCloudLimitReached(false);
+              setCloudModalOpen(true);
+            }}
+            onRefreshTeam={() => void refreshTeamTelemetry()}
+            onInviteTeamMember={async (input) => {
+              if (!cloudSession) throw new Error('Önce Bulut hesabınıza giriş yapın.');
+              await cloudClient.inviteTeamMember(cloudSession, input);
+              await refreshTeamTelemetry();
+            }}
+            onToggleTeamMemberStatus={async (memberId, status) => {
+              if (!cloudSession) return;
+              await cloudClient.setTeamMemberStatus(cloudSession, memberId, status);
+              await refreshTeamTelemetry();
+            }}
+            onRemoveTeamMember={async (memberId) => {
+              if (!cloudSession) return;
+              await cloudClient.removeTeamMember(cloudSession, memberId);
+              await refreshTeamTelemetry();
+            }}
+            onUpdateTeamMemberProjects={async (memberId, allowedProjectIds) => {
+              if (!cloudSession) return;
+              await cloudClient.updateTeamMemberProjects(
+                cloudSession,
+                memberId,
+                allowedProjectIds,
+              );
+              setTeamTelemetry((prev) => ({
+                ...prev,
+                members: prev.members.map((m) =>
+                  m.id === memberId ? { ...m, allowedProjectIds } : m,
+                ),
+              }));
+              await refreshTeamTelemetry();
+            }}
           />
         )}
 
