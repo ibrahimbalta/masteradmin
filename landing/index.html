@@ -6,24 +6,47 @@
     <title>MasterProAdmin — Tüm Dijital Platformlarınız Tek Yönetim Merkezinde</title>
     <meta
       name="description"
-      content="WordPress, Instagram, Meta Business, Google Ads, YouTube Studio, Shopify, LinkedIn, TikTok ve Cloudflare panellerinizi izole oturumlarla tek merkezden yönetin. Windows, macOS ve Android."
+      content="WordPress, Instagram, Meta Business, Google Ads, YouTube Studio, Shopify, LinkedIn, TikTok ve Cloudflare panellerinizi izole oturumlar, proje bazlı proxy, otomatik SSL/domain takibi ve AI müşteri raporlarıyla tek merkezden yönetin."
     />
     <meta property="og:title" content="MasterProAdmin — Tüm Dijital Platformlarınız Tek Yönetim Merkezinde" />
     <meta
       property="og:description"
-      content="Çoklu dijital platform yönetimi, izole oturumlar, proje bazlı proxy, canlı uptime ve Telegram alarmları. Windows, macOS ve Android."
+      content="İzole oturumlar, proje bazlı proxy, otomatik SSL/domain takibi, ajans tahsilat/MRR, çalışan şifresiz modu ve 1-tık AI müşteri raporu. Windows, macOS ve Android."
     />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://masteradmin-app.netlify.app/" />
     <meta name="theme-color" content="#FAFAF8" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect width='28' height='28' rx='7' fill='%23171A19'/%3E%3Cpath d='M7.5 19.5V8.5L14 15L20.5 8.5V19.5' fill='none' stroke='%23FAFAF8' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"
+    />
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="./styles.css" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "MasterProAdmin",
+        "applicationCategory": "BusinessApplication",
+        "operatingSystem": "Windows 10/11, macOS 12+, Android 8.0+",
+        "softwareVersion": "3.5.0",
+        "url": "https://masteradmin-app.netlify.app/",
+        "author": { "@type": "Person", "name": "İbrahim Balta" },
+        "offers": [
+          { "@type": "Offer", "name": "Başlangıç", "price": "0", "priceCurrency": "TRY" },
+          { "@type": "Offer", "name": "Pro", "price": "199", "priceCurrency": "TRY" },
+          { "@type": "Offer", "name": "Ajans", "price": "699", "priceCurrency": "TRY" }
+        ]
+      }
+    </script>
   </head>
   <body>
     <!-- Sticky Compact Header -->
@@ -94,14 +117,14 @@
     </header>
 
     <main>
-      <!-- HERO SECTION -->
+      <!-- HERO SECTION — Editorial Statement + Spacious Full-Width Interactive Showcase -->
       <section class="hero">
+        <div class="hero-backdrop" aria-hidden="true"></div>
         <div class="container hero-container">
-          <div class="hero-split">
-          <div class="hero-copy reveal">
+          <div class="hero-copy reveal is-visible">
             <a href="#download" class="announce-pill">
               <span class="announce-dot" aria-hidden="true"></span>
-              <span class="mono" data-i18n="heroBadge">v3.5.0 Yayında · Proje Bazlı Proxy, Telegram Alarmları &amp; 1-Tık Rapor</span>
+              <span class="mono" data-i18n="heroBadge">v3.5.0 Yayında · Otomatik SSL/Domain, AI Rapor &amp; Çalışan Modu</span>
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
                 <path d="M5 12h14M13 6l6 6-6 6" />
               </svg>
@@ -113,8 +136,8 @@
             </h1>
 
             <p class="hero-lead" data-i18n="heroLead">
-              WordPress, sosyal medya, reklam ve e-ticaret platformlarınızı tek bir merkezden güvenli,
-              hızlı ve birbirinden izole oturumlarla yönetin.
+              WordPress, Instagram, Meta Business, Google Ads ve e-ticaret panellerinizi izole oturumlarla
+              tek pencerede yönetin; SSL/domain yenilemelerini, tahsilatları ve AI müşteri raporlarını otomatikleştirin.
             </p>
 
             <div class="hero-ctas">
@@ -142,10 +165,9 @@
             </div>
           </div>
 
-          <!-- Centerpiece Realistic Product Interface Showcase -->
-          <div class="showcase-shell reveal">
+          <!-- Spacious Full-Width Interactive Product Showcase -->
+          <div class="showcase-shell reveal is-visible">
             <div class="app-frame" role="region" aria-label="MasterProAdmin Çalışma Alanı Önizlemesi">
-              <!-- Window Chrome & Tabs -->
               <div class="app-chrome">
                 <div class="win-dots" aria-hidden="true">
                   <span></span><span></span><span></span>
@@ -154,19 +176,19 @@
                 <div class="app-tabs" role="tablist">
                   <button type="button" class="pg-tab active" data-pg="dashboard" role="tab" aria-selected="true">
                     <span class="tab-dot accent"></span>
-                    <span data-i18n="pgTabDash">Pano</span>
+                    <span data-i18n="pgTabDash">Komuta Panosu</span>
+                  </button>
+                  <button type="button" class="pg-tab" data-pg="mrr" role="tab" aria-selected="false">
+                    <span class="tab-dot amber"></span>
+                    <span data-i18n="pgTabMrr">Tahsilat &amp; Yenileme</span>
+                  </button>
+                  <button type="button" class="pg-tab" data-pg="aireport" role="tab" aria-selected="false">
+                    <span class="tab-dot blue"></span>
+                    <span data-i18n="pgTabAi">AI Müşteri Raporu</span>
                   </button>
                   <button type="button" class="pg-tab" data-pg="instagram" role="tab" aria-selected="false">
                     <span class="tab-dot rose"></span>
-                    <span>Instagram · @kardly</span>
-                  </button>
-                  <button type="button" class="pg-tab" data-pg="ads" role="tab" aria-selected="false">
-                    <span class="tab-dot blue"></span>
-                    <span>Meta &amp; Google Ads</span>
-                  </button>
-                  <button type="button" class="pg-tab" data-pg="wp" role="tab" aria-selected="false">
-                    <span class="tab-dot teal"></span>
-                    <span>kolaywebci.com/admin</span>
+                    <span>Instagram · Proxy</span>
                   </button>
                 </div>
 
@@ -180,9 +202,7 @@
                 </button>
               </div>
 
-              <!-- App Workspace Body -->
               <div class="app-body">
-                <!-- Sidebar -->
                 <aside class="app-sidebar">
                   <div class="sb-section">
                     <div class="sb-label mono" data-i18n="pgGroupNav">ÇALIŞMA ALANI</div>
@@ -191,11 +211,21 @@
                       <span class="sb-title" data-i18n="pgTabDash">Komuta Panosu</span>
                       <span class="sb-pill mono">18</span>
                     </button>
+                    <button type="button" class="pgs-row" data-pg="mrr">
+                      <span class="sb-badge amber">₺</span>
+                      <span class="sb-title" data-i18n="pgTabMrr">Tahsilat &amp; MRR</span>
+                      <span class="sb-pill mono">2</span>
+                    </button>
+                    <button type="button" class="pgs-row" data-pg="aireport">
+                      <span class="sb-badge blue">AI</span>
+                      <span class="sb-title" data-i18n="pgTabAi">AI Rapor</span>
+                      <span class="sb-dot up"></span>
+                    </button>
                   </div>
 
                   <div class="sb-section">
                     <div class="sb-label mono" data-i18n="pgGroupWeb">WEB &amp; E-TİCARET</div>
-                    <button type="button" class="pgs-row" data-pg="wp">
+                    <button type="button" class="pgs-row" data-pg="dashboard">
                       <span class="sb-badge teal">KW</span>
                       <span class="sb-title">kolaywebci.com</span>
                       <span class="sb-dot up" title="Çevrimiçi"></span>
@@ -203,11 +233,6 @@
                     <button type="button" class="pgs-row" data-pg="dashboard">
                       <span class="sb-badge ink">SH</span>
                       <span class="sb-title">nordicstore.shop</span>
-                      <span class="sb-dot up" title="Çevrimiçi"></span>
-                    </button>
-                    <button type="button" class="pgs-row" data-pg="dashboard">
-                      <span class="sb-badge amber">CF</span>
-                      <span class="sb-title">Cloudflare · DNS</span>
                       <span class="sb-dot up" title="Çevrimiçi"></span>
                     </button>
                   </div>
@@ -219,12 +244,7 @@
                       <span class="sb-title">@kardly.official</span>
                       <span class="sb-dot up" title="İzole Oturum"></span>
                     </button>
-                    <button type="button" class="pgs-row" data-pg="ads">
-                      <span class="sb-badge blue">GA</span>
-                      <span class="sb-title">Google Ads · TR/EU</span>
-                      <span class="sb-dot up" title="İzole Oturum"></span>
-                    </button>
-                    <button type="button" class="pgs-row" data-pg="ads">
+                    <button type="button" class="pgs-row" data-pg="instagram">
                       <span class="sb-badge slate">MB</span>
                       <span class="sb-title">Meta Business</span>
                       <span class="sb-dot up" title="İzole Oturum"></span>
@@ -233,22 +253,21 @@
 
                   <div class="sb-foot">
                     <span class="sb-vault-dot"></span>
-                    <span class="mono">DPAPI · Kasa Kilitli</span>
+                    <span class="mono">DPAPI · Şifre Gizli</span>
                   </div>
                 </aside>
 
-                <!-- Main Stage -->
                 <div class="app-stage">
                   <!-- Pane 1: Dashboard Overview -->
                   <div class="pg-pane active" data-pg-pane="dashboard">
                     <div class="stage-head">
                       <div>
                         <div class="stage-title" data-i18n="pgStageTitle">Ajans Komuta Merkezi</div>
-                        <div class="stage-sub" data-i18n="pgStageSub">18 bağlı hesap · 4 izole oturum aktif · Son kontrol: 12 sn önce</div>
+                        <div class="stage-sub" data-i18n="pgStageSub">18 bağlı hesap · 4 izole oturum aktif · Otomatik SSL/RDAP açık</div>
                       </div>
                       <div class="stage-badges">
                         <span class="stage-chip ok mono">● %99.8 Uptime</span>
-                        <span class="stage-chip mono">Telegram Alarmı: Açık</span>
+                        <span class="stage-chip mono">Ctrl+Shift+S Ekran Görüntüsü</span>
                       </div>
                     </div>
 
@@ -260,183 +279,192 @@
                       </div>
                       <div class="sk-card">
                         <span class="sk-lbl" data-i18n="pgKpi2">Canlı Uptime</span>
-                        <strong class="sk-val ok">18 / 18</strong>
-                        <span class="sk-meta">Ort. 114ms</span>
+                        <strong class="sk-val accent">17/18</strong>
+                        <span class="sk-meta">Ort. 112ms</span>
                       </div>
                       <div class="sk-card">
-                        <span class="sk-lbl" data-i18n="pgKpi3">Açık Görev</span>
-                        <strong class="sk-val">5</strong>
-                        <span class="sk-meta">3 proje</span>
+                        <span class="sk-lbl" data-i18n="pgKpi3">Aylık Gelir (MRR)</span>
+                        <strong class="sk-val">₺42.500</strong>
+                        <span class="sk-meta">2 tahsilat yaklaştı</span>
                       </div>
                       <div class="sk-card">
-                        <span class="sk-lbl" data-i18n="pgKpi4">Yenileme (30g)</span>
-                        <strong class="sk-val warn">2</strong>
-                        <span class="sk-meta">Domain · SSL</span>
+                        <span class="sk-lbl" data-i18n="pgKpi4">SSL &amp; Domain</span>
+                        <strong class="sk-val warn">3</strong>
+                        <span class="sk-meta">30 gün içinde</span>
                       </div>
                     </div>
 
                     <div class="stage-cards">
                       <div class="sc-item">
                         <div class="sc-top">
-                          <div>
-                            <div class="sc-name">Instagram — @kardly.official</div>
-                            <div class="sc-host mono">instagram.com · persist:ig-kardly</div>
-                          </div>
-                          <span class="sc-tag ok mono">İzole · Proxy</span>
+                          <span class="sc-tag">WordPress</span>
+                          <span class="sc-stat ok mono">● 84ms · SSL 142g</span>
                         </div>
-                        <div class="sc-metrics">
-                          <div><span>Durum</span><strong class="ok">92ms</strong></div>
-                          <div><span>Görev</span><strong>2 / 3</strong></div>
-                          <div><span>Oturum</span><strong>Açık</strong></div>
+                        <div class="sc-name">kolaywebci.com/wp-admin</div>
+                        <div class="sc-foot">
+                          <span class="mono">persist:wp-1</span>
+                          <span class="sc-action">Paneli Aç →</span>
                         </div>
                       </div>
 
                       <div class="sc-item">
                         <div class="sc-top">
-                          <div>
-                            <div class="sc-name">KolayWebci WordPress</div>
-                            <div class="sc-host mono">kolaywebci.com/wp-admin</div>
-                          </div>
-                          <span class="sc-tag mono">Web</span>
+                          <span class="sc-tag">Instagram</span>
+                          <span class="sc-stat ok mono">● SOCKS5 Proxy</span>
                         </div>
-                        <div class="sc-metrics">
-                          <div><span>Durum</span><strong class="ok">84ms</strong></div>
-                          <div><span>Görev</span><strong>4 / 4</strong></div>
-                          <div><span>Domain</span><strong class="warn">9 gün</strong></div>
+                        <div class="sc-name">@kardly.official · Sosyal</div>
+                        <div class="sc-foot">
+                          <span class="mono">persist:ig-4</span>
+                          <span class="sc-action">Paneli Aç →</span>
                         </div>
                       </div>
 
                       <div class="sc-item">
                         <div class="sc-top">
-                          <div>
-                            <div class="sc-name">Meta Business &amp; Google Ads</div>
-                            <div class="sc-host mono">business.facebook.com</div>
-                          </div>
-                          <span class="sc-tag mono">Reklam</span>
+                          <span class="sc-tag">Shopify</span>
+                          <span class="sc-stat warn mono">● Domain 9g</span>
                         </div>
-                        <div class="sc-metrics">
-                          <div><span>Durum</span><strong class="ok">118ms</strong></div>
-                          <div><span>Görev</span><strong>1 / 2</strong></div>
-                          <div><span>Rapor</span><strong>PDF Hazır</strong></div>
+                        <div class="sc-name">nordicstore.shop/admin</div>
+                        <div class="sc-foot">
+                          <span class="mono">persist:sh-7</span>
+                          <span class="sc-action">AI Rapor →</span>
                         </div>
                       </div>
                     </div>
                   </div>
 
-                  <!-- Pane 2: Instagram -->
+                  <!-- Pane 2: MRR & Renewals -->
+                  <div class="pg-pane" data-pg-pane="mrr">
+                    <div class="sim-panel">
+                      <div class="sim-head">
+                        <div class="sim-title-group">
+                          <span class="sb-badge amber">₺</span>
+                          <div>
+                            <div class="stage-title" data-i18n="pgMrrTitle">Ajans Tahsilat &amp; Yenileme Takvimi</div>
+                            <div class="stage-sub mono">Otomatik SSL + RDAP taraması · Tek tık WhatsApp hatırlatıcı</div>
+                          </div>
+                        </div>
+                        <span class="stage-chip ok mono">MRR: ₺42.500 / ay</span>
+                      </div>
+                      <div class="sim-list">
+                        <div class="sim-row">
+                          <div>
+                            <strong>Kardly E-Ticaret · Aylık Bakım</strong>
+                            <span class="mono sim-meta">₺6.500 · Ödeme tarihi 2 gün geçti</span>
+                          </div>
+                          <span class="sim-cta">WhatsApp Hatırlat →</span>
+                        </div>
+                        <div class="sim-row">
+                          <div>
+                            <strong>nordicstore.shop · Domain + SSL</strong>
+                            <span class="mono sim-meta">RDAP Otomatik · Yenilemeye 9 gün kaldı</span>
+                          </div>
+                          <span class="sim-badge warn mono">9 gün</span>
+                        </div>
+                        <div class="sim-row">
+                          <div>
+                            <strong>kolaywebci.com · TLS Sertifikası</strong>
+                            <span class="mono sim-meta">Let's Encrypt · 142 gün geçerli</span>
+                          </div>
+                          <span class="sim-badge ok mono">Güvenli</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Pane 3: AI Report -->
+                  <div class="pg-pane" data-pg-pane="aireport">
+                    <div class="sim-panel">
+                      <div class="sim-head">
+                        <div class="sim-title-group">
+                          <span class="sb-badge blue">AI</span>
+                          <div>
+                            <div class="stage-title" data-i18n="pgAiTitle">Gemini AI · 1-Tık Müşteri Raporu</div>
+                            <div class="stage-sub mono">Kendi API anahtarınız (BYOK) · Kurumsal / Samimi / Kısa / EN</div>
+                          </div>
+                        </div>
+                        <span class="stage-chip ok mono">WhatsApp &amp; PDF Hazır</span>
+                      </div>
+                      <div class="ai-preview-box">
+                        <p data-i18n="pgAiSample">
+                          "Merhaba Ayşe Hanım, kolaywebci.com siteniz bu ay %99.98 kesintisiz çalıştı (ort. 84ms).
+                          Planlanan 4 bakım görevinin tamamı eksiksiz tamamlandı, SSL sertifikanız 142 gün daha güncel.
+                          İyi çalışmalar dileriz."
+                        </p>
+                        <div class="ai-preview-actions">
+                          <span class="stage-chip ok mono">✓ Panoya Kopyala</span>
+                          <span class="stage-chip mono">WhatsApp'ta Aç</span>
+                          <span class="stage-chip mono">PDF Yazdır</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Pane 4: Instagram Proxy -->
                   <div class="pg-pane" data-pg-pane="instagram">
-                    <div class="sim-urlbar mono">
-                      <span class="url-pill">İZOLE</span>
-                      <span>https://www.instagram.com/kardly.official/</span>
-                      <span class="url-right">Proxy: TR-İstanbul · Çerez İzolasyonu</span>
-                    </div>
-                    <div class="sim-grid">
-                      <div class="sim-box">
-                        <span class="sim-k mono">AYRI OTURUM BÖLÜMÜ</span>
-                        <h4>@kardly.official · Bağımsız Oturum</h4>
-                        <p data-i18n="pgIgDesc">
-                          Diğer müşteri Instagram hesaplarından tamamen bağımsız Chromium oturumu. Çıkış
-                          yapmadan DM, Reels ve istatistik yönetimi.
-                        </p>
+                    <div class="sim-panel">
+                      <div class="sim-head">
+                        <div class="sim-title-group">
+                          <span class="sb-badge rose">IG</span>
+                          <div>
+                            <div class="stage-title">Instagram · @kardly.official</div>
+                            <div class="stage-sub mono">partition: persist:project-ig-kardly · IP: TR-Residential Proxy</div>
+                          </div>
+                        </div>
+                        <span class="stage-chip ok mono">● İzole Oturum</span>
                       </div>
-                      <div class="sim-box">
-                        <span class="sim-k mono">PROJE BAZLI PROXY</span>
-                        <h4>Hesaplara Özel İzole IP</h4>
-                        <p data-i18n="pgIgDesc2">
-                          Çoklu sosyal medya ve reklam hesapları için her oturuma ayrı HTTP/SOCKS5 proxy
-                          atayarak güvenli çalışın.
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-
-                  <!-- Pane 3: Meta & Google Ads -->
-                  <div class="pg-pane" data-pg-pane="ads">
-                    <div class="sim-urlbar mono">
-                      <span class="url-pill">CHROME UA</span>
-                      <span>https://ads.google.com/aw/overview</span>
-                      <span class="url-right">Keychain / DPAPI · Otomatik Doldur</span>
-                    </div>
-                    <div class="sim-grid">
-                      <div class="sim-box">
-                        <span class="sim-k mono">UYUMLU TARAYICI KİMLİĞİ</span>
-                        <h4>Google Ads &amp; Meta Business</h4>
-                        <p data-i18n="pgAdsDesc">
-                          Temizlenmiş güncel Chrome kimliği sayesinde Google ve Meta hesapları sorunsuz açılır.
-                        </p>
-                      </div>
-                      <div class="sim-box">
-                        <span class="sim-k mono">YEREL ŞİFRE KASASI</span>
-                        <h4>Şifreler Cihazdan Çıkmaz</h4>
-                        <p data-i18n="pgAdsDesc2">
-                          Reklam hesap şifreleriniz Windows DPAPI veya macOS Keychain ile yerel olarak şifrelenir.
-                        </p>
+                      <div class="sim-grid">
+                        <div class="sim-box">
+                          <strong data-i18n="pgIgBox1">Çerezler Asla Karışmaz</strong>
+                          <p data-i18n="pgIgDesc">
+                            Diğer müşteri Instagram ve Meta hesaplarından tamamen bağımsız Chromium oturumu.
+                            Çıkış yapmadan DM, Reels ve reklam yönetimi.
+                          </p>
+                        </div>
+                        <div class="sim-box">
+                          <strong data-i18n="pgIgBox2">Proje Bazlı Proxy &amp; Ekran Görüntüsü</strong>
+                          <p data-i18n="pgIgDesc2">
+                            Her hesaba ayrı HTTP/SOCKS5 proxy atayın; yaptığınız güncellemeyi Ctrl+Shift+S ile
+                            anında panoya kopyalayıp müşteriye gönderin.
+                          </p>
+                        </div>
                       </div>
                     </div>
                   </div>
 
-                  <!-- Pane 4: WordPress -->
-                  <div class="pg-pane" data-pg-pane="wp">
-                    <div class="sim-urlbar mono">
-                      <span class="url-pill">CANLI 84ms</span>
-                      <span>https://kolaywebci.com/wp-admin/</span>
-                      <span class="url-right">Domain: 9 gün · 1-Tık Rapor</span>
-                    </div>
-                    <div class="sim-grid">
-                      <div class="sim-box">
-                        <span class="sim-k mono">RAM TASARRUFU</span>
-                        <h4>Sekme Uyutma &amp; Hızlı Devam</h4>
-                        <p data-i18n="pgWpDesc">
-                          Sekmeyi uyuttuğunuzda RAM anında boşalır; tekrar tıkladığınızda oturumunuz
-                          kapanmadan kaldığınız yerden devam edersiniz.
-                        </p>
+                  <!-- In-App ⌘K Overlay -->
+                  <div class="pg-cmd-overlay" id="pgCmdOverlay" hidden>
+                    <div class="pg-cmd-box" role="dialog" aria-modal="true" aria-label="Komut Paleti">
+                      <div class="pg-cmd-top">
+                        <span class="mono">⌘K · Komut Paleti</span>
+                        <button type="button" id="pgCmdClose" aria-label="Kapat">×</button>
                       </div>
-                      <div class="sim-box">
-                        <span class="sim-k mono">MÜŞTERİ RAPORU</span>
-                        <h4>Tek Tıkla WhatsApp &amp; PDF Özeti</h4>
-                        <p data-i18n="pgWpDesc2">
-                          Canlı uptime, yapılan görevler ve domain/hosting durumunu tek tıkla müşteriye
-                          paylaşılabilir rapora dönüştürün.
-                        </p>
-                      </div>
+                      <button type="button" class="pg-cmd-item" data-pg-jump="dashboard">
+                        <span>Komuta Panosu — 18 Hesap</span>
+                        <span class="mono">Pano</span>
+                      </button>
+                      <button type="button" class="pg-cmd-item" data-pg-jump="mrr">
+                        <span>Ajans Tahsilat (MRR) &amp; SSL Takvimi</span>
+                        <span class="mono">Finans</span>
+                      </button>
+                      <button type="button" class="pg-cmd-item" data-pg-jump="aireport">
+                        <span>Gemini AI · 1-Tık Müşteri Raporu</span>
+                        <span class="mono">AI</span>
+                      </button>
+                      <button type="button" class="pg-cmd-item" data-pg-jump="instagram">
+                        <span>Instagram · @kardly.official (Proxy)</span>
+                        <span class="mono">Sosyal</span>
+                      </button>
                     </div>
                   </div>
                 </div>
               </div>
 
-              <!-- Live ⌘K Overlay -->
-              <div class="cmd-overlay" id="pgCmdOverlay" hidden>
-                <div class="cmd-box">
-                  <div class="cmd-head">
-                    <span class="mono">⌘K</span>
-                    <input type="text" readonly value="Proje, sosyal hesap veya komut ara..." />
-                    <button type="button" class="cmd-close" id="pgCmdClose">ESC</button>
-                  </div>
-                  <div class="cmd-list">
-                    <button type="button" class="cmd-row" data-pg-jump="instagram">
-                      <span>Instagram · @kardly.official</span>
-                      <span class="mono">İzole Oturum →</span>
-                    </button>
-                    <button type="button" class="cmd-row" data-pg-jump="ads">
-                      <span>Meta Business &amp; Google Ads</span>
-                      <span class="mono">Reklam Paneli →</span>
-                    </button>
-                    <button type="button" class="cmd-row" data-pg-jump="wp">
-                      <span>kolaywebci.com/wp-admin</span>
-                      <span class="mono">84ms · Çevrimiçi →</span>
-                    </button>
-                    <button type="button" class="cmd-row" data-pg-jump="dashboard">
-                      <span>Ajans Komuta Panosu</span>
-                      <span class="mono">Pano →</span>
-                    </button>
-                  </div>
-                </div>
+              <div class="app-statusbar">
+                <span class="mono" data-i18n="pgHint">Yukarıdaki sekmelere veya ⌘K butonuna tıklayarak çalışma alanını canlı deneyimleyin.</span>
+                <span class="mono status-right">MasterProAdmin v3.5.0</span>
               </div>
             </div>
-            <p class="showcase-caption" data-i18n="pgHint">
-              Yukarıdaki sekmelere veya ⌘K butonuna tıklayarak çalışma alanını canlı deneyimleyin.
-            </p>
-          </div>
           </div>
         </div>
       </section>
@@ -444,7 +472,7 @@
       <!-- TRUST & INTEGRATIONS SECTION -->
       <section class="section integrations-section" id="integrations">
         <div class="container">
-          <div class="integrations-head reveal">
+          <div class="section-head center reveal">
             <span class="kicker mono" data-i18n="intKicker">ENTEGRASYONLAR</span>
             <h2 data-i18n="intTitle">Tek Merkezden Yönetin</h2>
             <p data-i18n="intSub">
@@ -527,163 +555,207 @@
         </div>
       </section>
 
-      <!-- KEY FEATURES SECTION (Editorial Varied Grid) -->
-      <section class="section" id="features">
+      <!-- BEFORE / AFTER COMPARISON SECTION -->
+      <section class="section compare-section" id="compare">
         <div class="container">
-          <div class="section-head reveal">
-            <span class="kicker mono" data-i18n="featKicker">TEMEL YETENEKLER</span>
-            <h2 data-i18n="featTitle">Dijital Yönetimde Karmaşıklığı Ortadan Kaldırın.</h2>
+          <div class="section-head center reveal">
+            <span class="kicker mono" data-i18n="cmpKicker">NEDEN MASTERPROADMIN?</span>
+            <h2 data-i18n="cmpTitle">Dağınık Sekmelerden Komuta Merkezine Geçin.</h2>
+            <p data-i18n="cmpSub">
+              Her gün onlarca müşteri paneli arasında oturum kapatıp açmak, şifre aramak ve yenileme takip
+              etmek için saatler harcamayın.
+            </p>
           </div>
 
-          <div class="editorial-grid">
-            <!-- Feature 1 (Large 7-col) -->
-            <article class="ed-card span-7 reveal">
-              <div class="ed-top">
-                <span class="ed-icon" aria-hidden="true">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <rect x="3" y="3" width="7" height="7" rx="1.5" />
-                    <rect x="14" y="3" width="7" height="7" rx="1.5" />
-                    <rect x="3" y="14" width="7" height="7" rx="1.5" />
-                    <rect x="14" y="14" width="7" height="7" rx="1.5" />
-                  </svg>
-                </span>
-                <span class="ed-eyebrow mono" data-i18n="f1Kicker">MERKEZİ YÖNETİM</span>
+          <div class="compare-grid">
+            <article class="compare-card old reveal">
+              <div class="compare-head">
+                <span class="compare-badge old mono" data-i18n="cmpOldTag">ESKİ YÖNTEM</span>
+                <h3 data-i18n="cmpOldTitle">Tarayıcı Profilleri + Excel Kaosu</h3>
               </div>
-              <h3 data-i18n="f1Title">Birden fazla dijital platformu tek bir kontrol merkezinden yönetin.</h3>
+              <ul class="compare-list">
+                <li data-i18n="cmpO1">20+ açık Chrome sekmesi, karışan oturumlar ve sürekli çıkış yeme</li>
+                <li data-i18n="cmpO2">Not defterinde veya Excel'de duran güvensiz müşteri şifreleri</li>
+                <li data-i18n="cmpO3">Çalışan ayrıldığında tüm Instagram ve WordPress şifrelerini değiştirme derdi</li>
+                <li data-i18n="cmpO4">Süresi dolunca fark edilen SSL sertifikaları ve düşen müşteri siteleri</li>
+                <li data-i18n="cmpO5">Ay sonu her müşteri için tek tek ekran görüntüsü alıp rapor yazma</li>
+              </ul>
+            </article>
+
+            <article class="compare-card next reveal">
+              <div class="compare-head">
+                <span class="compare-badge next mono" data-i18n="cmpNewTag">MASTERPROADMIN v3.5</span>
+                <h3 data-i18n="cmpNewTitle">Tek Pencere, Sıfır Karışıklık</h3>
+              </div>
+              <ul class="compare-list">
+                <li data-i18n="cmpN1">Her proje için izole Chromium bölümü ve isteğe özel HTTP/SOCKS5 proxy</li>
+                <li data-i18n="cmpN2">Windows DPAPI &amp; macOS Keychain ile cihazda şifreli yerel kasa</li>
+                <li data-i18n="cmpN3">Çalışan Modu: şifreleri gizle, sadece yetkili projelere erişim ver</li>
+                <li data-i18n="cmpN4">Otomatik SSL + RDAP domain taraması ve anlık Telegram çökme alarmı</li>
+                <li data-i18n="cmpN5">Tek tıkla Gemini AI müşteri raporu, MRR tahsilat özeti ve Ctrl+Shift+S görüntü</li>
+              </ul>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- KEY FEATURES SECTION (Symmetric 6-Card Grid) -->
+      <section class="section" id="features">
+        <div class="container">
+          <div class="section-head center reveal">
+            <span class="kicker mono" data-i18n="featKicker">v3.5.0 YETENEKLERİ</span>
+            <h2 data-i18n="featTitle">Ajans ve Freelancer İş Akışı İçin Tasarlandı.</h2>
+            <p data-i18n="featSub">
+              Sadece oturum açma aracı değil; teknik izleme, yenileme takibi, tahsilat ve müşteri raporlaması
+              tek çatı altında.
+            </p>
+          </div>
+
+          <div class="features-grid">
+            <article class="feat-card reveal">
+              <div class="feat-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 3 4 7v6c0 5 3.4 7.8 8 9 4.6-1.2 8-4 8-9V7l-8-4Z" />
+                </svg>
+              </div>
+              <span class="ed-eyebrow mono" data-i18n="f1Kicker">İZOLE OTURUM &amp; PROXY</span>
+              <h3 data-i18n="f1Title">Ayrı Chromium Bölümü + Özel Proxy</h3>
               <p data-i18n="f1Desc">
-                Tarayıcı profilleri, gizli sekmeler ve dağınık yer imleri arasında kaybolmayın. Hazır
-                platform şablonlarıyla saniyeler içinde yeni web, sosyal medya veya reklam hesabı ekleyin;
-                kart veya yüksek yoğunluklu tablo görünümüyle yönetin.
+                Her web, sosyal medya veya reklam hesabı kendi bağımsız bölümünde çalışır. Çoklu Instagram,
+                TikTok ve Ads hesapları için proje bazlı HTTP/SOCKS5 proxy tanımlayın.
               </p>
-              <div class="ed-visual session-list-vis" aria-hidden="true">
-                <div class="sv-row">
-                  <span class="sv-dot ok"></span>
-                  <strong>Instagram · @kardly</strong>
-                  <span class="mono sv-meta">Sosyal Medya</span>
-                </div>
-                <div class="sv-row">
-                  <span class="sv-dot ok"></span>
-                  <strong>WordPress · kolaywebci.com</strong>
-                  <span class="mono sv-meta">84ms · Çevrimiçi</span>
-                </div>
-                <div class="sv-row">
-                  <span class="sv-dot ok"></span>
-                  <strong>Google Ads · EU Hesabı</strong>
-                  <span class="mono sv-meta">Reklam · Aktif</span>
-                </div>
+              <div class="feat-pill-row mono">
+                <span>persist:project-id</span>
+                <span>SOCKS5 / HTTP</span>
               </div>
             </article>
 
-            <!-- Feature 2 (Medium 5-col) -->
-            <article class="ed-card span-5 reveal">
-              <div class="ed-top">
-                <span class="ed-icon" aria-hidden="true">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M12 3 4 7v6c0 5 3.4 7.8 8 9 4.6-1.2 8-4 8-9V7l-8-4Z" />
-                  </svg>
-                </span>
-                <span class="ed-eyebrow mono" data-i18n="f2Kicker">İZOLE İŞLEM ALANLARI</span>
+            <article class="feat-card reveal">
+              <div class="feat-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="4" width="18" height="18" rx="2" />
+                  <path d="M16 2v4M8 2v4M3 10h18" />
+                </svg>
               </div>
-              <h3 data-i18n="f2Title">Her platform için güvenli ve birbirinden bağımsız oturumlar.</h3>
+              <span class="ed-eyebrow mono" data-i18n="f2Kicker">OTOMATİK SSL &amp; DOMAIN</span>
+              <h3 data-i18n="f2Title">Sıfır Elle Girişle Bitiş Takvimi</h3>
               <p data-i18n="f2Desc">
-                Her proje kendi ayrı Chromium bölümünde yaşar; çerezler asla karışmaz. İsterseniz her
-                hesaba özel HTTP/SOCKS5 proxy atayabilirsiniz.
+                URL eklediğinizde TLS sertifikasının ve domainin (RDAP) bitiş tarihi otomatik okunur;
+                30g / 7g / 1g kala yenileme takviminde ve Telegram'da uyarır.
               </p>
-              <div class="ed-visual partition-vis" aria-hidden="true">
-                <span class="pv-pill mono">persist:ig-client-1 · Proxy</span>
-                <span class="pv-pill mono">persist:meta-ads-2</span>
-                <span class="pv-pill mono">persist:wp-client-3</span>
-                <span class="pv-pill mono">persist:shopify-4</span>
+              <div class="feat-pill-row mono">
+                <span>TLS Auto-Scan</span>
+                <span>RDAP / WHOIS</span>
               </div>
             </article>
 
-            <!-- Feature 3 (Medium 5-col) -->
-            <article class="ed-card span-5 reveal">
-              <div class="ed-top">
-                <span class="ed-icon" aria-hidden="true">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
-                  </svg>
-                </span>
-                <span class="ed-eyebrow mono" data-i18n="f3Kicker">CANLI İZLEME &amp; ALARMLAR</span>
+            <article class="feat-card reveal">
+              <div class="feat-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <line x1="12" y1="1" x2="12" y2="23" />
+                  <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+                </svg>
               </div>
-              <h3 data-i18n="f3Title">Bağlantı durumlarını, yenilemeleri ve görevleri anlık takip edin.</h3>
+              <span class="ed-eyebrow mono" data-i18n="f3Kicker">TAHSİLAT &amp; MRR</span>
+              <h3 data-i18n="f3Title">Aylık Gelir Özeti &amp; WhatsApp Hatırlatıcı</h3>
               <p data-i18n="f3Desc">
-                Bir müşteri sitesi erişilemez olduğunda veya domain bitişine 7 gün kaldığında Telegram
-                ya da Webhook üzerinden anında bildirim alın.
+                Müşteri bakım ücretlerini ve ödeme günlerini takip edin. Geciken tahsilatları tek ekranda
+                görün, kibar hazır metinle tek tıkla WhatsApp hatırlatması gönderin.
               </p>
-              <div class="ed-visual alert-vis" aria-hidden="true">
-                <div class="av-line">
-                  <span class="av-badge">Telegram</span>
-                  <span>kolaywebci.com · 84ms Çevrimiçi</span>
-                </div>
-                <div class="av-line">
-                  <span class="av-badge warn">Yenileme</span>
-                  <span>Domain bitişine 9 gün kaldı</span>
-                </div>
+              <div class="feat-pill-row mono">
+                <span>Aylık MRR</span>
+                <span>1-Tık WhatsApp</span>
               </div>
             </article>
 
-            <!-- Feature 4 (Large 7-col) -->
-            <article class="ed-card span-7 reveal">
-              <div class="ed-top">
-                <span class="ed-icon" aria-hidden="true">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <rect x="2" y="4" width="14" height="10" rx="2" />
-                    <path d="M6 18h6" />
-                    <rect x="16" y="8" width="6" height="12" rx="1.5" />
-                  </svg>
-                </span>
-                <span class="ed-eyebrow mono" data-i18n="f4Kicker">ÇOKLU CİHAZ &amp; MÜŞTERİ RAPORU</span>
+            <article class="feat-card reveal">
+              <div class="feat-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                  <polyline points="14 2 14 8 20 8" />
+                  <line x1="16" y1="13" x2="8" y2="13" />
+                  <line x1="16" y1="17" x2="8" y2="17" />
+                </svg>
               </div>
-              <h3 data-i18n="f4Title">Windows, macOS ve Android desteğiyle her cihazda senkron kalın.</h3>
+              <span class="ed-eyebrow mono" data-i18n="f4Kicker">GEMINI AI RAPOR</span>
+              <h3 data-i18n="f4Title">1-Tık AI Müşteri Raporu &amp; PDF</h3>
               <p data-i18n="f4Desc">
-                Masaüstündeki proje listenizi, görevlerinizi ve yenileme takviminizi bulut senkronizasyon
-                veya JSON yedeğiyle telefonunuza taşıyın; tek tıkla WhatsApp veya PDF müşteri raporu oluşturun.
+                Canlı uptime, tamamlanan görevler ve yenileme durumunu kendi Gemini API anahtarınızla (BYOK)
+                profesyonel müşteri raporuna dönüştürüp WhatsApp veya PDF olarak paylaşın.
               </p>
-              <div class="ed-visual sync-vis" aria-hidden="true">
-                <div class="sync-node">
-                  <span class="mono">Windows · macOS</span>
-                  <strong>Masaüstü Çalışma Alanı</strong>
-                </div>
-                <span class="sync-arrow mono">⇄ Sync</span>
-                <div class="sync-node">
-                  <span class="mono">Android APK</span>
-                  <strong>Mobil Takip &amp; Rapor</strong>
-                </div>
+              <div class="feat-pill-row mono">
+                <span>BYOK Gemini</span>
+                <span>PDF &amp; WhatsApp</span>
+              </div>
+            </article>
+
+            <article class="feat-card reveal">
+              <div class="feat-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+                </svg>
+              </div>
+              <span class="ed-eyebrow mono" data-i18n="f5Kicker">CANLI UPTIME &amp; ALARM</span>
+              <h3 data-i18n="f5Title">Telegram &amp; Webhook Çökme Bildirimi</h3>
+              <p data-i18n="f5Desc">
+                Müşteri siteleriniz arka planda düzenli kontrol edilir. Bir site düştüğünde veya tekrar
+                açıldığında telefonunuza anında Telegram / Slack / Discord bildirimi gelir.
+              </p>
+              <div class="feat-pill-row mono">
+                <span>Telegram Bot</span>
+                <span>Webhook</span>
+              </div>
+            </article>
+
+            <article class="feat-card reveal">
+              <div class="feat-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                  <circle cx="12" cy="13" r="4" />
+                </svg>
+              </div>
+              <span class="ed-eyebrow mono" data-i18n="f6Kicker">HIZLI İŞ AKIŞI &amp; MOBİL</span>
+              <h3 data-i18n="f6Title">Ctrl+Shift+S Ekran Görüntüsü &amp; Senkron</h3>
+              <p data-i18n="f6Desc">
+                Aktif sekmenin temiz ekran görüntüsünü tek kısayolla panoya kopyalayın. Windows, macOS ve
+                Android arasında projelerinizi bulut veya JSON ile senkron tutun.
+              </p>
+              <div class="feat-pill-row mono">
+                <span>Ctrl+Shift+S</span>
+                <span>Win · Mac · APK</span>
               </div>
             </article>
           </div>
         </div>
       </section>
 
-      <!-- SECURITY SECTION (Enterprise Two-Column) -->
-      <section class="section security-section" id="security">
+      <!-- HIGH-CONTRAST ARCHITECTURAL DARK BAND — SECURITY & EMPLOYEE MODE -->
+      <section class="section security-band" id="security">
         <div class="container sec-grid">
           <div class="sec-left reveal">
-            <span class="kicker mono" data-i18n="secKicker">GÜVENLİK MİMARİSİ</span>
+            <span class="kicker mono sec-kicker-dark" data-i18n="secKicker">GÜVENLİK MİMARİSİ</span>
             <h2 data-i18n="secTitle">Güvenlik Bir Özellik Değil, Temelimizdir.</h2>
             <p class="sec-lead" data-i18n="secLead">
               Müşteri admin panelleri ve reklam hesapları en kritik varlıklarınızdır. MasterProAdmin
-              yerel öncelikli çalışır; şifreleriniz ve oturum çerezleriniz asla sunucularımıza gönderilmez.
+              yerel öncelikli çalışır; şifreleriniz, API anahtarlarınız ve oturum çerezleriniz asla sunucularımıza gönderilmez.
             </p>
 
             <ul class="sec-pillars">
               <li>
-                <strong data-i18n="sp1Title">İzole Oturum Mimarisi</strong>
-                <span data-i18n="sp1Desc">Her proje ayrı bir Chromium bölümünde çalışır; çerezler ve oturum verileri birbirine karışmaz.</span>
+                <strong data-i18n="sp1Title">İşletim Sistemi Düzeyinde Kasa (DPAPI &amp; Keychain)</strong>
+                <span data-i18n="sp1Desc">Kayıtlı panel şifreleri, Gemini API anahtarı ve Telegram tokenı yalnızca cihazınızda donanım düzeyinde şifrelenir.</span>
               </li>
               <li>
-                <strong data-i18n="sp2Title">İşletim Sistemi Düzeyinde Kasa (DPAPI &amp; Keychain)</strong>
-                <span data-i18n="sp2Desc">Kayıtlı panel giriş bilgileri Windows DPAPI veya macOS Keychain ile yalnızca cihazınızda şifrelenir.</span>
+                <strong data-i18n="sp2Title">Şifre Göstermeden Çalışan Yetkisi (v3.5)</strong>
+                <span data-i18n="sp2Desc">Çalışan Modu açıkken ekip üyesi sadece atanan projeleri görür; şifreler gizlenir, silme kapatılır ve mod çıkışı patron PIN'i ister.</span>
               </li>
               <li>
                 <strong data-i18n="sp3Title">Tuzlanmış scrypt PIN Kilidi</strong>
                 <span data-i18n="sp3Desc">Ctrl+L / ⌘L kısayoluyla uygulamayı anında kilitleyin; açılışta PIN koruması zorunlu kılın.</span>
               </li>
               <li>
-                <strong data-i18n="sp4Title">Yalnızca Metadata Senkronizasyonu</strong>
-                <span data-i18n="sp4Desc">Bulut eşitlemede sadece proje listesi, görevler ve yenileme tarihleri taşınır; şifreler cihazda kalır.</span>
+                <strong data-i18n="sp4Title">Yalnızca Metadata Senkronizasyonu (RLS)</strong>
+                <span data-i18n="sp4Desc">Bulut eşitlemede sadece proje listesi, görevler ve yenileme tarihleri taşınır; şifreler ve proxy bilgileri cihazda kalır.</span>
               </li>
             </ul>
           </div>
@@ -697,7 +769,7 @@
 
               <div class="sec-layer">
                 <div class="sl-head">
-                  <strong>1. Yerel Kimlik Kasası</strong>
+                  <strong>1. Yerel Kimlik &amp; Token Kasası</strong>
                   <span class="mono sl-tag ok">Cihazda Şifreli</span>
                 </div>
                 <p>Windows DPAPI · macOS Keychain · Düz metin saklanmaz</p>
@@ -713,20 +785,61 @@
 
               <div class="sec-layer">
                 <div class="sl-head">
-                  <strong>3. Uygulama Erişim Kilidi</strong>
-                  <span class="mono sl-tag">scrypt PIN</span>
+                  <strong>3. Çalışan Modu &amp; scrypt PIN</strong>
+                  <span class="mono sl-tag">Patron Kilidi</span>
                 </div>
-                <p>Tuzlanmış scrypt özetleme · Anında ekran kilidi (Ctrl+L / ⌘L)</p>
+                <p>Şifreleri gizle · Proje silmeyi engelle · PIN ile korunan çıkış</p>
               </div>
 
               <div class="sec-layer">
                 <div class="sl-head">
                   <strong>4. Bulut Senkron Sınırı</strong>
-                  <span class="mono sl-tag">Şifreler Hariç</span>
+                  <span class="mono sl-tag">Şifre &amp; Proxy Hariç</span>
                 </div>
                 <p>Supabase RLS politikaları · Yalnızca proje adı, URL, görev ve yenileme tarihleri</p>
               </div>
             </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- USE CASES SECTION (Symmetric 4-Card Row) -->
+      <section class="section usecases-section" id="usecases">
+        <div class="container">
+          <div class="section-head center reveal">
+            <span class="kicker mono" data-i18n="ucKicker">KİMLER İÇİN?</span>
+            <h2 data-i18n="ucTitle">Her Dijital Ekibin İş Akışına Uyum Sağlar.</h2>
+          </div>
+
+          <div class="usecases-grid">
+            <article class="uc-card reveal">
+              <span class="uc-num mono">01</span>
+              <h3 data-i18n="uc1Title">Dijital Ajanslar</h3>
+              <p data-i18n="uc1Desc">
+                Onlarca müşteri paneli, çalışan şifresiz yetki modu, aylık MRR tahsilat takibi ve tek tıkla AI müşteri raporu.
+              </p>
+            </article>
+            <article class="uc-card reveal">
+              <span class="uc-num mono">02</span>
+              <h3 data-i18n="uc2Title">Sosyal Medya Ekipleri</h3>
+              <p data-i18n="uc2Desc">
+                Instagram, Meta Business, TikTok ve LinkedIn hesaplarını ayrı çerez bölümleri ve özel proxy ile güvenle yönetin.
+              </p>
+            </article>
+            <article class="uc-card reveal">
+              <span class="uc-num mono">03</span>
+              <h3 data-i18n="uc3Title">Freelancer Geliştiriciler</h3>
+              <p data-i18n="uc3Desc">
+                WordPress, cPanel ve Cloudflare panellerini tek merkezde toplayın; otomatik SSL ve domain bitiş uyarıları alın.
+              </p>
+            </article>
+            <article class="uc-card reveal">
+              <span class="uc-num mono">04</span>
+              <h3 data-i18n="uc4Title">E-Ticaret Operasyonları</h3>
+              <p data-i18n="uc4Desc">
+                Shopify, Trendyol ve Google Ads mağazalarınızı 7/24 uptime izleme ve anlık Telegram bildirimleriyle koruyun.
+              </p>
+            </article>
           </div>
         </div>
       </section>
@@ -744,7 +857,6 @@
           </div>
 
           <div class="dl-grid">
-            <!-- Windows -->
             <article class="dl-card reveal">
               <div class="dl-card-head">
                 <div class="dl-os-icon" aria-hidden="true">
@@ -770,12 +882,11 @@
                   class="btn btn-secondary btn-full dl-btn"
                 >
                   <span data-i18n="dlWinPortable">Windows Portable (.exe)</span>
-                  <span class="mono">82.0 MB</span>
+                  <span class="mono">81.9 MB</span>
                 </a>
               </div>
             </article>
 
-            <!-- macOS -->
             <article class="dl-card reveal">
               <div class="dl-card-head">
                 <div class="dl-os-icon" aria-hidden="true">
@@ -806,7 +917,6 @@
               </div>
             </article>
 
-            <!-- Android -->
             <article class="dl-card reveal">
               <div class="dl-card-head">
                 <div class="dl-os-icon" aria-hidden="true">
@@ -826,7 +936,7 @@
                   class="btn btn-primary btn-full dl-btn"
                 >
                   <span data-i18n="dlAndroid">Android Uygulaması (.apk)</span>
-                  <span class="mono">6.0 MB</span>
+                  <span class="mono">6.5 MB</span>
                 </a>
                 <a
                   href="https://github.com/ibrahimbalta/masteradmin/releases/latest"
@@ -866,7 +976,6 @@
           </div>
 
           <div class="pricing-grid">
-            <!-- Starter -->
             <article class="plan-card reveal">
               <div class="plan-head">
                 <h3 data-i18n="p1Name">Başlangıç</h3>
@@ -882,10 +991,9 @@
                 <li data-i18n="p1f3">Windows, macOS ve Android uygulamaları</li>
                 <li data-i18n="p1f4">JSON dışa / içe aktarma</li>
               </ul>
-              <a href="#download" class="btn btn-secondary btn-full" data-i18n="p1Cta">Ücretsiz İndir</a>
+              <a href="#download" class="btn btn-secondary btn-full plan-cta" data-i18n="p1Cta">Ücretsiz İndir</a>
             </article>
 
-            <!-- Pro (Subtly Highlighted) -->
             <article class="plan-card recommended reveal">
               <div class="plan-head">
                 <div class="plan-title-row">
@@ -902,15 +1010,14 @@
                 <li data-i18n="p2f1">Sınırsız proje, web ve sosyal medya hesabı</li>
                 <li data-i18n="p2f2">Bulut senkronizasyon (Win · Mac · Android)</li>
                 <li data-i18n="p2f3">Proje bazlı Proxy + Telegram/Webhook alarmları</li>
-                <li data-i18n="p2f4">30g / 7g / 1g otomatik yenileme bildirimleri</li>
-                <li data-i18n="p2f5">Tek tıkla WhatsApp &amp; PDF müşteri raporu</li>
+                <li data-i18n="p2f4">Otomatik SSL/Domain + 30g / 7g / 1g uyarıları</li>
+                <li data-i18n="p2f5">Tek tıkla AI, WhatsApp &amp; PDF müşteri raporu</li>
               </ul>
-              <button type="button" class="btn btn-primary btn-full js-waitlist" data-plan="Pro" data-i18n="p2Cta">
+              <button type="button" class="btn btn-primary btn-full plan-cta js-waitlist" data-plan="Pro" data-i18n="p2Cta">
                 Pro Erken Erişim Talep Et
               </button>
             </article>
 
-            <!-- Agency -->
             <article class="plan-card reveal">
               <div class="plan-head">
                 <h3 data-i18n="p3Name">Ajans</h3>
@@ -922,18 +1029,17 @@
               </div>
               <ul class="plan-list">
                 <li data-i18n="p3f1">Pro planındaki tüm özellikler</li>
-                <li data-i18n="p3f2">5 ekip üyesi ve rol bazlı yetkiler</li>
+                <li data-i18n="p3f2">Şifre gizli Çalışan Modu &amp; 5 ekip üyesi</li>
                 <li data-i18n="p3f3">Ortak çalışma alanı ve proje paylaşımı</li>
                 <li data-i18n="p3f4">Ajans markalı PDF müşteri raporları</li>
                 <li data-i18n="p3f5">Öncelikli teknik destek</li>
               </ul>
-              <button type="button" class="btn btn-secondary btn-full js-waitlist" data-plan="Agency" data-i18n="p3Cta">
+              <button type="button" class="btn btn-secondary btn-full plan-cta js-waitlist" data-plan="Agency" data-i18n="p3Cta">
                 Ajans Erken Erişim
               </button>
             </article>
           </div>
 
-          <!-- Separate Special Offer: Founding Lifetime Deal -->
           <div class="founding-card reveal" id="founding">
             <div class="founding-info">
               <div class="founding-tags">
@@ -943,8 +1049,8 @@
               <h3 data-i18n="foundingTitle">Ömür Boyu Pro Lisans — Tek Seferlik Ödeme</h3>
               <p data-i18n="foundingDesc">
                 Aylık abonelik ödemeden sınırsız web &amp; sosyal medya hesabı, proje bazlı proxy,
-                Telegram/Webhook çökme alarmları, tek tıkla WhatsApp &amp; PDF müşteri raporu ve bulut
-                senkronizasyon ömür boyu sizin olsun.
+                Telegram/Webhook çökme alarmları, AI &amp; PDF müşteri raporu ve bulut senkronizasyon
+                ömür boyu sizin olsun.
               </p>
             </div>
             <div class="founding-action">
@@ -1051,6 +1157,27 @@
                   kalıcı olarak ücretsizdir; istediğiniz zaman Pro veya Ajans planına geçebilirsiniz.
                 </p>
               </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- FINAL CTA BAND -->
+      <section class="section final-cta-section">
+        <div class="container">
+          <div class="final-cta-box reveal">
+            <div class="final-cta-copy">
+              <span class="kicker mono" data-i18n="fctaKicker">HEMEN BAŞLAYIN</span>
+              <h2 data-i18n="fctaTitle">Tüm müşteri panellerinizi 2 dakikada tek merkezde toplayın.</h2>
+              <p data-i18n="fctaSub">
+                Kredi kartı gerekmeden Windows, macOS veya Android sürümünü indirin ve ilk 5 projenizi hemen yönetin.
+              </p>
+            </div>
+            <div class="final-cta-actions">
+              <a href="#download" class="btn btn-primary btn-lg" data-i18n="ctaDownload">Ücretsiz İndir</a>
+              <button type="button" class="btn btn-secondary btn-lg js-waitlist" data-plan="Pro" data-i18n="p2Cta">
+                Pro Erken Erişim Talep Et
+              </button>
             </div>
           </div>
         </div>
