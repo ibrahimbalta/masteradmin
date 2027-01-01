@@ -82,137 +82,148 @@ export function ProjectModal({ initial, template, categories, onClose, onSubmit 
         onSubmit={handleSubmit}
       >
         <div className="modal-header">
-          <h3>{initial ? 'Projeyi Düzenle' : 'Yeni Proje / Hesap Ekle'}</h3>
+          <div className="modal-header-text">
+            <h3>{initial ? 'Projeyi Düzenle' : 'Yeni Proje / Hesap Ekle'}</h3>
+            <span className="modal-header-sub">
+              {initial
+                ? 'Panel bağlantısını, kategoriyi veya izole proxy ayarını güncelleyin.'
+                : 'Her proje kendi izole Chromium oturumunda çalışır.'}
+            </span>
+          </div>
           <button type="button" className="icon-btn" aria-label="Kapat" onClick={onClose}>
             <X size={16} />
           </button>
         </div>
 
-        {!initial && (
-          <div className="template-picker-box">
-            <div className="template-picker-label">
-              <Sparkles size={13} />
-              <span>Hızlı Platform Şablonu</span>
+        <div className="modal-scroll-body">
+          {!initial && (
+            <div className="template-picker-box">
+              <div className="template-picker-label">
+                <Sparkles size={13} />
+                <span>Hızlı Platform Şablonu</span>
+              </div>
+              <div className="template-picker-grid">
+                {PLATFORM_TEMPLATES.map((tpl) => (
+                  <button
+                    key={tpl.id}
+                    type="button"
+                    className="template-chip"
+                    onClick={() => applyTemplate(tpl)}
+                  >
+                    <span className="template-chip-dot" style={{ background: tpl.color }} />
+                    <span>{tpl.label}</span>
+                  </button>
+                ))}
+              </div>
             </div>
-            <div className="template-picker-grid">
-              {PLATFORM_TEMPLATES.map((tpl) => (
+          )}
+
+          <div className="form-row">
+            <div className="form-field">
+              <label htmlFor="project-name">Proje / Hesap Adı</label>
+              <input
+                id="project-name"
+                className="form-input"
+                placeholder="ör. E-Ticaret veya Instagram — @marka"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                autoFocus
+                required
+              />
+            </div>
+
+            <div className="form-field">
+              <label htmlFor="project-url">Admin / Panel Linki (URL)</label>
+              <input
+                id="project-url"
+                className="form-input"
+                placeholder="https://site.com/admin"
+                value={url}
+                onChange={(e) => setUrl(e.target.value)}
+                required
+              />
+            </div>
+          </div>
+
+          <div className="form-field">
+            <label htmlFor="project-category">Grup / Kategori</label>
+            <input
+              id="project-category"
+              className="form-input"
+              list="category-options"
+              placeholder="ör. Müşteri Projeleri, Sosyal Medya..."
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+            />
+            <datalist id="category-options">
+              {allCategories.map((cat) => (
+                <option key={cat} value={cat} />
+              ))}
+            </datalist>
+            <div className="category-pills">
+              {PRESET_CATEGORIES.map((preset) => (
                 <button
-                  key={tpl.id}
+                  key={preset}
                   type="button"
-                  className="template-chip"
-                  onClick={() => applyTemplate(tpl)}
+                  className={`category-pill ${category === preset ? 'active' : ''}`}
+                  onClick={() => setCategory(preset)}
                 >
-                  <span className="template-chip-dot" style={{ background: tpl.color }} />
-                  <span>{tpl.label}</span>
+                  {preset}
                 </button>
               ))}
             </div>
           </div>
-        )}
 
-        <div className="form-field">
-          <label htmlFor="project-name">Proje / Hesap Adı</label>
-          <input
-            id="project-name"
-            className="form-input"
-            placeholder="ör. E-Ticaret Paneli veya Instagram — @marka"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            autoFocus
-            required
-          />
-        </div>
+          <div className="form-row">
+            <div className="form-field">
+              <label htmlFor="project-icon">İkon (Emoji / Harf)</label>
+              <input
+                id="project-icon"
+                className="form-input"
+                maxLength={4}
+                placeholder="Boşsa site logosu/harf"
+                value={icon}
+                onChange={(e) => setIcon(e.target.value)}
+              />
+            </div>
 
-        <div className="form-field">
-          <label htmlFor="project-url">Admin / Panel Linki (URL)</label>
-          <input
-            id="project-url"
-            className="form-input"
-            placeholder="https://site.com/admin"
-            value={url}
-            onChange={(e) => setUrl(e.target.value)}
-            required
-          />
-        </div>
-
-        <div className="form-field">
-          <label htmlFor="project-category">Grup / Kategori</label>
-          <input
-            id="project-category"
-            className="form-input"
-            list="category-options"
-            placeholder="ör. Müşteri Projeleri, Sosyal Medya..."
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-          />
-          <datalist id="category-options">
-            {allCategories.map((cat) => (
-              <option key={cat} value={cat} />
-            ))}
-          </datalist>
-          <div className="category-pills">
-            {PRESET_CATEGORIES.map((preset) => (
-              <button
-                key={preset}
-                type="button"
-                className={`category-pill ${category === preset ? 'active' : ''}`}
-                onClick={() => setCategory(preset)}
-              >
-                {preset}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="form-row">
-          <div className="form-field">
-            <label htmlFor="project-icon">İkon (Emoji / Harf)</label>
-            <input
-              id="project-icon"
-              className="form-input"
-              maxLength={4}
-              placeholder="Boşsa site logosu/harf"
-              value={icon}
-              onChange={(e) => setIcon(e.target.value)}
-            />
-          </div>
-
-          <div className="form-field">
-            <label>Renk</label>
-            <div className="color-palette">
-              {PALETTE.map((swatch) => (
-                <button
-                  key={swatch}
-                  type="button"
-                  className={`color-swatch ${color === swatch ? 'selected' : ''}`}
-                  style={{ background: swatch }}
-                  onClick={() => setColor(swatch)}
-                />
-              ))}
+            <div className="form-field">
+              <label>Renk</label>
+              <div className="color-palette single-row">
+                {PALETTE.map((swatch) => (
+                  <button
+                    key={swatch}
+                    type="button"
+                    className={`color-swatch ${color === swatch ? 'selected' : ''}`}
+                    style={{ background: swatch }}
+                    onClick={() => setColor(swatch)}
+                  />
+                ))}
+              </div>
             </div>
           </div>
-        </div>
 
-        <div className="form-field">
-          <label htmlFor="project-proxy" className="label-with-badge">
-            <span>Proje Bazlı Proxy (İsteğe Bağlı)</span>
-            <span className="mini-pro-tag">
-              <Shield size={11} /> İzole IP
+          <div className="form-field">
+            <label htmlFor="project-proxy" className="label-with-badge">
+              <span>Proje Bazlı Proxy (İsteğe Bağlı)</span>
+              <span className="mini-pro-tag">
+                <Shield size={11} /> İzole IP
+              </span>
+            </label>
+            <input
+              id="project-proxy"
+              className="form-input"
+              placeholder="http://kullanici:sifre@ip:port veya socks5://ip:port"
+              value={proxyUrl}
+              onChange={(e) => setProxyUrl(e.target.value)}
+            />
+            <span className="field-hint">
+              Çoklu sosyal medya veya reklam hesapları için yalnızca bu oturuma özel proxy atar. Boş bırakılırsa doğrudan bağlantı kullanılır.
             </span>
-          </label>
-          <input
-            id="project-proxy"
-            className="form-input"
-            placeholder="http://kullanici:sifre@ip:port veya socks5://ip:port"
-            value={proxyUrl}
-            onChange={(e) => setProxyUrl(e.target.value)}
-          />
-          <span className="field-hint">
-            Çoklu sosyal medya veya reklam hesapları için yalnızca bu oturuma özel proxy atar. Boş bırakılırsa doğrudan bağlantı kullanılır.
-          </span>
-        </div>
+          </div>
 
-        {error && <div className="form-error">{error}</div>}
+          {error && <div className="form-error">{error}</div>}
+        </div>
 
         <div className="modal-footer">
           <button type="button" className="btn-secondary" onClick={onClose}>

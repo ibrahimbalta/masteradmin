@@ -607,44 +607,82 @@ input {
   margin-top: 4px;
 }
 
-/* Modal */
+/* Modal — Enterprise Sticky Header / Scrollable Body / Sticky Footer */
 .modal-backdrop {
   position: fixed;
   inset: 0;
   background: rgba(2, 6, 23, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   display: grid;
   place-items: center;
+  padding: 16px;
   z-index: 100;
 }
 
 .modal-card {
-  width: 430px;
+  width: 460px;
   max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 32px);
+  overflow: hidden;
   background: var(--bg-surface);
   border: 1px solid var(--border-strong);
-  border-radius: var(--radius-md);
-  padding: 20px;
+  border-radius: 16px;
+  padding: 20px 22px;
   display: flex;
   flex-direction: column;
   gap: 14px;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+  box-shadow:
+    0 28px 70px rgba(0, 0, 0, 0.52),
+    0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+}
+
+.project-modal-wide {
+  width: 580px;
 }
 
 .modal-header {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.modal-header-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
 }
 
 .modal-header h3 {
-  font-size: 16px;
+  font-size: 16.5px;
   font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+
+.modal-header-sub {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.modal-scroll-body {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  overflow-y: auto;
+  min-height: 0;
+  flex: 1;
+  padding-right: 4px;
 }
 
 .form-field {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 6px;
 }
 
 .form-field label {
@@ -656,47 +694,59 @@ input {
 .form-input {
   background: var(--bg-canvas);
   border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  padding: 8px 10px;
+  border-radius: 9px;
+  padding: 9px 11px;
   outline: none;
   color: var(--text-primary);
+  transition: border-color 0.14s ease, box-shadow 0.14s ease;
 }
 
 .form-input:focus {
   border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.16);
 }
 
 .form-row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
 }
 
 .color-palette {
   display: flex;
-  gap: 8px;
+  gap: 7px;
   flex-wrap: wrap;
+  align-items: center;
+  min-height: 36px;
+}
+
+.color-palette.single-row {
+  flex-wrap: nowrap;
+  gap: 6px;
 }
 
 .color-swatch {
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
   border-radius: 50%;
   border: 2px solid transparent;
   cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 0.14s ease, border-color 0.14s ease;
 }
 
 .color-swatch.selected {
   border-color: #fff;
-  transform: scale(1.1);
+  transform: scale(1.12);
+  box-shadow: 0 0 0 2px var(--accent);
 }
 
 .form-error {
   color: #f87171;
   background: rgba(239, 68, 68, 0.12);
   border: 1px solid rgba(239, 68, 68, 0.3);
-  border-radius: var(--radius-sm);
-  padding: 8px 10px;
+  border-radius: 9px;
+  padding: 9px 11px;
   font-size: 12px;
 }
 
@@ -704,7 +754,9 @@ input {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
-  margin-top: 4px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
 }
 
 /* Sidebar Footer */
@@ -2968,8 +3020,15 @@ input {
 }
 
 /* ==================== Cloud Auth & Plan UI ==================== */
+/* Sidebar Cloud Bar & Bottom Scroll Breathing Room */
+.sidebar-list {
+  padding-bottom: 18px;
+}
+
 .sidebar-cloud-bar {
-  padding: 6px 8px 0;
+  padding: 8px 8px 4px;
+  border-top: 1px solid var(--border);
+  background: var(--bg-surface);
 }
 
 .sidebar-cloud-btn {
