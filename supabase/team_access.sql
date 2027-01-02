@@ -139,6 +139,39 @@ create policy "Active team members read assigned agency projects"
         and (
           coalesce(array_length(tm.allowed_project_ids, 1), 0) = 0
           or projects.client_id = any(tm.allowed_project_ids)
+          or (projects.payload ->> 'id') = any(tm.allowed_project_ids)
+        )
+    )
+  );
+
+-- RLS: Allow active team members to update tasks/logs/notes on their assigned agency projects
+drop policy if exists "Active team members update assigned agency projects" on public.projects;
+create policy "Active team members update assigned agency projects"
+  on public.projects
+  for update
+  using (
+    exists (
+      select 1 from public.team_members tm
+      where tm.workspace_id = projects.workspace_id
+        and lower(tm.member_email) = lower(coalesce(auth.jwt() ->> 'email', ''))
+        and tm.status = 'active'
+        and (
+          coalesce(array_length(tm.allowed_project_ids, 1), 0) = 0
+          or projects.client_id = any(tm.allowed_project_ids)
+          or (projects.payload ->> 'id') = any(tm.allowed_project_ids)
+        )
+    )
+  )
+  with check (
+    exists (
+      select 1 from public.team_members tm
+      where tm.workspace_id = projects.workspace_id
+        and lower(tm.member_email) = lower(coalesce(auth.jwt() ->> 'email', ''))
+        and tm.status = 'active'
+        and (
+          coalesce(array_length(tm.allowed_project_ids, 1), 0) = 0
+          or projects.client_id = any(tm.allowed_project_ids)
+          or (projects.payload ->> 'id') = any(tm.allowed_project_ids)
         )
     )
   );

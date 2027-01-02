@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
@@ -244,20 +244,32 @@ export function MobileApp() {
     if (editingProject) {
       const updated = await window.masterAdmin.projects.update(editingProject.id, input);
       setProjects((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
+      if (cloudSession) {
+        void cloudClient.pushSingleProject(cloudSession, updated);
+      }
     } else {
       const created = await window.masterAdmin.projects.create(input);
       setProjects((prev) => [...prev, created]);
+      if (cloudSession) {
+        void cloudClient.pushSingleProject(cloudSession, created);
+      }
     }
   };
 
   const handleSaveTracking = async (id: string, input: ProjectInput) => {
     const updated = await window.masterAdmin.projects.update(id, input);
     setProjects((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
+    if (cloudSession) {
+      void cloudClient.pushSingleProject(cloudSession, updated);
+    }
   };
 
   const handleTogglePin = async (projectId: string) => {
     const updated = await window.masterAdmin.projects.togglePin(projectId);
     setProjects((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
+    if (cloudSession) {
+      void cloudClient.pushSingleProject(cloudSession, updated);
+    }
   };
 
   const handleToggleTaskDone = async (project: Project, taskId: string) => {
@@ -280,6 +292,9 @@ export function MobileApp() {
       logs: project.logs,
     });
     setProjects((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
+    if (cloudSession) {
+      void cloudClient.pushSingleProject(cloudSession, updated);
+    }
   };
 
   const handleQuickAddTask = async (project: Project, text: string) => {
@@ -316,37 +331,103 @@ export function MobileApp() {
     setModalOpen(true);
   };
 
-  const handleMergePulledProjects = async (remoteProjects: Project[]): Promise<number> => {
-    const existingUrls = new Set(projects.map((p) => p.url.toLowerCase()));
-    let added = 0;
+  const projectsRef = useRef(projects);
+  projectsRef.current = projects;
+
+  const handleMergePulledProjects = useCallback(async (remoteProjects: Project[]): Promise<number> => {
+    const current = projectsRef.current;
+    const byId = new Map(current.map((p) => [p.id, p]));
+    const byUrl = new Map(current.map((p) => [p.url.trim().toLowerCase(), p]));
+    let changed = 0;
+    const updatedMap = new Map<string, Project>();
     const createdList: Project[] = [];
+
     for (const rp of remoteProjects) {
       if (!rp?.name || !rp?.url) continue;
-      if (existingUrls.has(rp.url.toLowerCase())) continue;
-      existingUrls.add(rp.url.toLowerCase());
-      const created = await window.masterAdmin.projects.create({
-        name: rp.name,
-        url: rp.url,
-        category: rp.category,
-        color: rp.color,
-        icon: rp.icon,
-        pinned: rp.pinned,
-        notes: rp.notes,
-        extraLinks: rp.extraLinks,
-        status: rp.status,
-        client: rp.client,
-        renewals: rp.renewals,
-        tasks: rp.tasks,
-        logs: rp.logs,
-      });
-      createdList.push(created);
-      added++;
+      const existing = byId.get(rp.id) ?? byUrl.get(rp.url.trim().toLowerCase());
+      if (existing) {
+        const same =
+          existing.name === rp.name &&
+          existing.category === rp.category &&
+          existing.status === rp.status &&
+          existing.notes === rp.notes &&
+          JSON.stringify(existing.tasks ?? []) === JSON.stringify(rp.tasks ?? []) &&
+          JSON.stringify(existing.logs ?? []) === JSON.stringify(rp.logs ?? []) &&
+          JSON.stringify(existing.renewals ?? {}) === JSON.stringify(rp.renewals ?? {}) &&
+          JSON.stringify(existing.client ?? {}) === JSON.stringify(rp.client ?? {});
+        if (same) continue;
+
+        const updated = await window.masterAdmin.projects.update(existing.id, {
+          name: rp.name,
+          url: rp.url,
+          category: rp.category,
+          color: rp.color || existing.color,
+          icon: rp.icon ?? existing.icon,
+          pinned: existing.pinned,
+          notes: rp.notes ?? '',
+          extraLinks: rp.extraLinks ?? existing.extraLinks,
+          status: rp.status ?? existing.status,
+          client: rp.client ?? existing.client,
+          renewals: rp.renewals ?? existing.renewals,
+          tasks: rp.tasks ?? [],
+          logs: rp.logs ?? [],
+          proxyUrl: existing.proxyUrl,
+        });
+        updatedMap.set(updated.id, updated);
+        changed++;
+      } else {
+        const created = await window.masterAdmin.projects.create({
+          name: rp.name,
+          url: rp.url,
+          category: rp.category,
+          color: rp.color,
+          icon: rp.icon,
+          pinned: rp.pinned,
+          notes: rp.notes,
+          extraLinks: rp.extraLinks,
+          status: rp.status,
+          client: rp.client,
+          renewals: rp.renewals,
+          tasks: rp.tasks,
+          logs: rp.logs,
+        });
+        createdList.push(created);
+        byUrl.set(created.url.trim().toLowerCase(), created);
+        changed++;
+      }
     }
-    if (createdList.length > 0) {
-      setProjects((prev) => [...prev, ...createdList]);
+
+    if (updatedMap.size > 0 || createdList.length > 0) {
+      setProjects((prev) => [
+        ...prev.map((p) => updatedMap.get(p.id) ?? p),
+        ...createdList,
+      ]);
     }
-    return added;
-  };
+    return changed;
+  }, []);
+
+  // Automatic 30s two-way cloud pull on mobile
+  useEffect(() => {
+    if (!cloudSession) return;
+    let active = true;
+    const syncDown = async () => {
+      try {
+        const remote = await cloudClient.pullProjects(cloudSession);
+        if (active && remote.length > 0) {
+          await handleMergePulledProjects(remote);
+        }
+      } catch {
+        // non-blocking background sync
+      }
+    };
+    const initialTimer = window.setTimeout(() => void syncDown(), 2000);
+    const interval = window.setInterval(() => void syncDown(), 30_000);
+    return () => {
+      active = false;
+      window.clearTimeout(initialTimer);
+      window.clearInterval(interval);
+    };
+  }, [cloudSession, handleMergePulledProjects]);
 
   const handleConfirmDelete = async () => {
     if (!deleteTarget) return;

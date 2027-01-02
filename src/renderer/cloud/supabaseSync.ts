@@ -200,7 +200,16 @@ export class SupabaseCloudClient {
   }
 
   async pushProjects(session: CloudSession, projects: Project[]): Promise<void> {
-    if (!session.workspaceId) return;
+    if (!session.workspaceId || projects.length === 0) return;
+
+    // Team members update their assigned projects in place via PATCH (URL/client_id match)
+    if (session.isTeamMember) {
+      for (const p of projects) {
+        await this.pushSingleProject(session, p);
+      }
+      return;
+    }
+
     let active = await this.ensureFreshToken(session);
     // Security: never sync per-project proxy credentials to cloud
     const rows = projects.map((p) => {
@@ -238,12 +247,64 @@ export class SupabaseCloudClient {
     }
   }
 
+  async pushSingleProject(session: CloudSession, project: Project): Promise<void> {
+    if (!session.workspaceId) return;
+    const { proxyUrl: _omitProxy, ...safePayload } = project;
+    const ws = encodeURIComponent(session.workspaceId);
+    const urlEnc = encodeURIComponent(project.url);
+    const nowIso = new Date().toISOString();
+
+    // First try updating existing row in this workspace by URL (prevents cross-device duplicate rows!)
+    const { res: patchRes } = await this.authedFetch(
+      session,
+      `/rest/v1/projects?workspace_id=eq.${ws}&url=eq.${urlEnc}&deleted_at=is.null&select=id,client_id`,
+      {
+        method: 'PATCH',
+        headers: { Prefer: 'return=representation' },
+        body: JSON.stringify({
+          name: project.name,
+          category: project.category,
+          status: project.status ?? 'active',
+          payload: safePayload,
+          updated_at: nowIso,
+        }),
+      },
+    );
+
+    if (patchRes.ok) {
+      const updated = (await patchRes.json().catch(() => [])) as { id?: string }[];
+      if (Array.isArray(updated) && updated.length > 0) return;
+    }
+
+    // If not found yet and user is workspace owner, insert/upsert cleanly
+    if (!session.isTeamMember) {
+      await this.authedFetch(
+        session,
+        '/rest/v1/projects?on_conflict=workspace_id,client_id',
+        {
+          method: 'POST',
+          headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+          body: JSON.stringify({
+            workspace_id: session.workspaceId,
+            client_id: project.id,
+            name: project.name,
+            url: project.url,
+            category: project.category,
+            status: project.status ?? 'active',
+            payload: safePayload,
+            updated_at: nowIso,
+          }),
+        },
+      );
+    }
+  }
+
   async pullProjects(session: CloudSession): Promise<Project[]> {
     if (!session.workspaceId) return [];
     let active = await this.ensureFreshToken(session);
     const doPull = (token: string) =>
       fetch(
-        `${this.supabaseUrl}/rest/v1/projects?workspace_id=eq.${active.workspaceId}&deleted_at=is.null&select=payload`,
+        `${this.supabaseUrl}/rest/v1/projects?workspace_id=eq.${active.workspaceId}&deleted_at=is.null&select=client_id,payload,updated_at&order=updated_at.desc`,
         {
           headers: this.headers(token),
         },
@@ -257,8 +318,17 @@ export class SupabaseCloudClient {
     if (!res.ok) {
       throw new Error('Bulut projeleri indirilemedi.');
     }
-    const rows = (await res.json()) as { payload: Project }[];
-    const list = rows.map((r) => r.payload).filter(Boolean);
+    const rows = (await res.json()) as { client_id?: string; payload: Project }[];
+    // Deduplicate by lowercase URL keeping the most recently updated row
+    const seenUrls = new Set<string>();
+    const list: Project[] = [];
+    for (const r of rows) {
+      if (!r?.payload?.url) continue;
+      const key = r.payload.url.trim().toLowerCase();
+      if (seenUrls.has(key)) continue;
+      seenUrls.add(key);
+      list.push(r.payload);
+    }
     if (
       active.isTeamMember &&
       Array.isArray(active.allowedProjectIds) &&

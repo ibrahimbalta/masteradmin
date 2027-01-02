@@ -109,12 +109,12 @@ export function CloudAccountModal({
     setBusy(true);
     try {
       const remote = await cloudClient.pullProjects(session);
-      const added = await onMergePulledProjects(remote);
+      const changed = await onMergePulledProjects(remote);
       setMsg({
         type: 'ok',
         text: isEn
-          ? `Pulled ${remote.length} cloud projects (${added} newly added).`
-          : `Buluttan ${remote.length} proje alındı (${added} yeni eklendi).`,
+          ? `Pulled ${remote.length} cloud projects (${changed} added/updated).`
+          : `Buluttan ${remote.length} proje alındı (${changed} eklendi/güncellendi).`,
       });
     } catch (err) {
       setMsg({
