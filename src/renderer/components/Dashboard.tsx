@@ -200,6 +200,29 @@ export function Dashboard({
   const [memberDraftProjectIds, setMemberDraftProjectIds] = useState<string[]>([]);
   const [savingMemberProjects, setSavingMemberProjects] = useState(false);
 
+  const openMemberInvite = (member: TeamMemberRecord) => {
+    const namePart = member.displayName ? `Merhaba ${member.displayName},` : 'Merhaba,';
+    const text = [
+      namePart,
+      '',
+      'Seni MasterProAdmin ajans çalışma alanımıza ekledim.',
+      'Başlamak için:',
+      '1. Uygulamayı indir: https://masteradmin-app.netlify.app/#download',
+      `2. Bulut bölümünden *${member.memberEmail}* e-postasıyla kayıt ol / giriş yap.`,
+      '3. Buluttan İndir butonuna bastığında sana atanan projeler otomatik gelecektir.',
+    ].join('\n');
+    try {
+      void navigator.clipboard?.writeText(text);
+    } catch {
+      // ignore clipboard errors on mobile webview
+    }
+    setInviteFeedback({
+      ok: true,
+      msg: `${member.displayName || member.memberEmail} için davet metni kopyalandı ve WhatsApp açılıyor.`,
+    });
+    void window.masterAdmin.shell.openExternal(buildWhatsAppUrl(undefined, text));
+  };
+
   const openMemberProjectPicker = (member: TeamMemberRecord) => {
     if (editingMemberId === member.id) {
       setEditingMemberId(null);
@@ -2091,6 +2114,16 @@ export function Dashboard({
                               <span className={`tm-status ${m.status}`}>
                                 {m.status === 'active' ? 'Aktif' : 'İptal Edildi'}
                               </span>
+                              <button
+                                type="button"
+                                className="btn-secondary btn-xs"
+                                style={{ color: '#10b981', borderColor: 'rgba(16,185,129,0.35)' }}
+                                title="WhatsApp davet mesajı gönder ve panoya kopyala"
+                                onClick={() => openMemberInvite(m)}
+                              >
+                                <MessageCircle size={12} />
+                                <span>Davet</span>
+                              </button>
                               {onUpdateTeamMemberProjects && (
                                 <button
                                   type="button"

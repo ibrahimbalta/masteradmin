@@ -610,6 +610,14 @@ export function MobileApp() {
         <div className="mobile-topbar-actions">
           <button
             type="button"
+            className="mobile-icon-btn mobile-add-btn"
+            title="Yeni Proje / Hesap Ekle"
+            onClick={handleOpenAddProject}
+          >
+            <Plus size={18} />
+          </button>
+          <button
+            type="button"
             className="mobile-icon-btn"
             title="Bulut & Hesap"
             onClick={() => {
@@ -1203,8 +1211,8 @@ export function MobileApp() {
         )}
       </main>
 
-      {/* Floating Add Button */}
-      {activeTab !== 'settings' && (
+      {/* Floating Add Button (only on dedicated Projects list so it never overlaps Dashboard buttons) */}
+      {activeTab === 'projects' && (
         <button
           type="button"
           className="mobile-fab"
